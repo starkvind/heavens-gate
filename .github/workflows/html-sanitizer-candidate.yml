@@ -26,6 +26,7 @@ on:
       - 'assets/js/hg-admin-dense-tables.js'
       - 'assets/css/hg-admin.css'
       - '.github/ci/admin-table-pointer-browser.html'
+      - '.github/ci/check-admin-table-pointer.cjs'
       - '.github/ci/php-powers-write-regression.php'
       - '.github/ci/fixtures/powers-write-regression.sql.fixture'
       - 'app/controllers/admin/admin_powers.php'
@@ -89,6 +90,7 @@ on:
       - 'assets/js/hg-admin-dense-tables.js'
       - 'assets/css/hg-admin.css'
       - '.github/ci/admin-table-pointer-browser.html'
+      - '.github/ci/check-admin-table-pointer.cjs'
       - '.github/ci/php-powers-write-regression.php'
       - '.github/ci/fixtures/powers-write-regression.sql.fixture'
       - 'app/controllers/admin/admin_powers.php'
@@ -250,17 +252,4 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Verify admin actions at mobile and desktop widths
-        run: |
-          google-chrome --headless --no-sandbox --disable-gpu --disable-background-networking --no-first-run --allow-file-access-from-files --virtual-time-budget=5000 --dump-dom "file://$GITHUB_WORKSPACE/.github/ci/admin-table-pointer-browser.html" > "$RUNNER_TEMP/admin-table-pointer.html"
-          python3 - <<'PYREPORT'
-          import html, json, os, re
-          from pathlib import Path
-          page = (Path(os.environ["RUNNER_TEMP"]) / "admin-table-pointer.html").read_text()
-          match = re.search(r'<pre id="result"[^>]*>(.*?)</pre>', page, re.S)
-          if not match:
-              raise SystemExit("Missing admin table browser report")
-          report = json.loads(html.unescape(match.group(1)))
-          print(json.dumps(report))
-          if not report.get("ok") or len(report.get("cases", [])) != 4:
-              raise SystemExit("Admin table pointer regression failed")
-          PYREPORT
+        run: node .github/ci/check-admin-table-pointer.cjs
