@@ -150,8 +150,7 @@ if (isset($_GET['ajax'])) {
     $bne_lat = ($_POST['bounds_ne_lat'] ?? '')!=='' ? (float)$_POST['bounds_ne_lat'] : null;
     $bne_lng = ($_POST['bounds_ne_lng'] ?? '')!=='' ? (float)$_POST['bounds_ne_lng'] : null;
 
-    $default_tile = trim($_POST['default_tile'] ?? 'osm-standard');
-    if (!in_array($default_tile, ['osm-standard', 'esri-gray'], true)) $default_tile = 'osm-standard';
+    $default_tile = trim($_POST['default_tile'] ?? 'carto-dark');
 
     $id = hg_maps_admin_save_map($link, [
       'id'=>$id, 'name'=>$name, 'slug'=>$slug,
@@ -584,10 +583,11 @@ window.ADMIN_CSRF_TOKEN = <?= json_encode($ADMIN_CSRF_TOKEN, JSON_HEX_TAG|JSON_H
         <input type="number" name="max_zoom" id="map_max_zoom" min="1" max="22">
       </div>
       <div class="adm-flex-1">
-        <label>Mapa base</label>
+        <label>Tile</label>
         <select name="default_tile" id="map_default_tile">
-          <option value="osm-standard">OpenStreetMap</option>
-          <option value="esri-gray">Esri Gray</option>
+          <option value="carto-dark">carto-dark</option>
+          <option value="osm-standard">osm-standard</option>
+          <option value="esri-gray">esri-gray</option>
         </select>
       </div>
     </div>
@@ -807,8 +807,8 @@ let poiMap, poiMarker;
 function ensurePoiLeaflet(){
   if (poiMap) { poiMap.invalidateSize(); return; }
   poiMap = L.map('poiPickerMap', { zoomControl:true, attributionControl:true }).setView([0,0], 2);
-  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors', maxZoom: 19, referrerPolicy: 'strict-origin-when-cross-origin'
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.webp', {
+    attribution: '&copy; OpenStreetMap contributors', maxZoom: 19, subdomains:['a','b','c']
   }).addTo(poiMap);
   poiMap.on('click', e => {
     const {lat, lng} = e.latlng;
@@ -967,8 +967,8 @@ let areaMap, areaPolygon, areaLatLngs = [], areaDrawing = false;
 function ensureAreaLeaflet(){
   if (areaMap) { areaMap.invalidateSize(); return; }
   areaMap = L.map('areaPickerMap', { zoomControl:true }).setView([0,0], 2);
-  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors', maxZoom: 19, referrerPolicy: 'strict-origin-when-cross-origin'
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.webp', {
+    attribution: '&copy; OpenStreetMap contributors', maxZoom: 19, subdomains:['a','b','c']
   }).addTo(areaMap);
 
   areaMap.on('click', e=>{
@@ -1183,8 +1183,8 @@ let mapEdit, mapRect;
 function ensureMapLeaflet(){
   if (mapEdit) { mapEdit.invalidateSize(); return; }
   mapEdit = L.map('mapEditMap', { zoomControl:true }).setView([0,0], 2);
-  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors', maxZoom: 19, referrerPolicy: 'strict-origin-when-cross-origin'
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.webp', {
+    attribution: '&copy; OpenStreetMap contributors', maxZoom: 19, subdomains:['a','b','c']
   }).addTo(mapEdit);
 }
 
@@ -1220,7 +1220,7 @@ function openMap(id){
     $('#map_default_zoom').value = m.default_zoom;
     $('#map_min_zoom').value = m.min_zoom ?? '';
     $('#map_max_zoom').value = m.max_zoom ?? '';
-    $('#map_default_tile').value = ['osm-standard', 'esri-gray'].includes(m.default_tile) ? m.default_tile : 'osm-standard';
+    $('#map_default_tile').value = m.default_tile || 'carto-dark';
     $('#map_sw_lat').value = m.bounds_sw_lat ?? '';
     $('#map_sw_lng').value = m.bounds_sw_lng ?? '';
     $('#map_ne_lat').value = m.bounds_ne_lat ?? '';
@@ -1241,7 +1241,7 @@ function openMap(id){
     $('#map_default_zoom').value = '6';
     $('#map_min_zoom').value = '';
     $('#map_max_zoom').value = '';
-    $('#map_default_tile').value = 'osm-standard';
+    $('#map_default_tile').value = 'carto-dark';
     $('#map_sw_lat').value = '';
     $('#map_sw_lng').value = '';
     $('#map_ne_lat').value = '';

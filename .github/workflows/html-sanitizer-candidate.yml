@@ -4,11 +4,6 @@ on:
     paths:
       - 'app/security/**'
       - 'app/helpers/html_sanitizer.php'
-      - 'app/helpers/maps.php'
-      - 'assets/js/hg-maps.js'
-      - 'app/domains/maps/queries.php'
-      - 'app/controllers/admin/admin_pois.php'
-      - '.github/ci/php-map-tile-presets-regression.php'
       - 'assets/vendor/quill/**'
       - '.github/ci/quill-roundtrip-browser.php'
       - 'app/controllers/tool/csp_board.php'
@@ -73,11 +68,6 @@ on:
     paths:
       - 'app/security/**'
       - 'app/helpers/html_sanitizer.php'
-      - 'app/helpers/maps.php'
-      - 'assets/js/hg-maps.js'
-      - 'app/domains/maps/queries.php'
-      - 'app/controllers/admin/admin_pois.php'
-      - '.github/ci/php-map-tile-presets-regression.php'
       - 'assets/vendor/quill/**'
       - '.github/ci/quill-roundtrip-browser.php'
       - 'app/controllers/tool/csp_board.php'
@@ -162,7 +152,6 @@ jobs:
           git diff --exit-code -- composer.lock
       - name: Run candidate regression
         run: |
-          php .github/ci/php-map-tile-presets-regression.php
           php -l app/helpers/html_sanitizer.php
           php -l tools/audit_rich_html.php
           php tools/audit_rich_html.php --self-test

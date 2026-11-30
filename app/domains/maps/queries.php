@@ -46,7 +46,7 @@ function hg_maps_query_fetch_maps(mysqli $link): array
             'center_lat' => (float)$row['center_lat'],
             'center_lng' => (float)$row['center_lng'],
             'default_zoom' => (int)$row['default_zoom'],
-            'default_tile' => (string)($row['default_tile'] ?? 'osm-standard'),
+            'default_tile' => (string)($row['default_tile'] ?? 'carto-dark'),
             'bounds_sw_lat' => $row['bounds_sw_lat'],
             'bounds_sw_lng' => $row['bounds_sw_lng'],
             'bounds_ne_lat' => $row['bounds_ne_lat'],
@@ -459,7 +459,7 @@ function hg_maps_query_fetch_poi_detail(mysqli $link, array $schema, int $id): ?
             $stmt->close();
             if (is_array($row)) {
                 $poi = hg_maps_prepare_poi_row($row);
-                $poi['default_tile'] = (string)($row['default_tile'] ?? 'osm-standard');
+                $poi['default_tile'] = (string)($row['default_tile'] ?? 'carto-dark');
                 $poi['default_zoom'] = isset($row['default_zoom']) ? (int)$row['default_zoom'] : 8;
                 $poi['min_zoom'] = isset($row['min_zoom']) ? (int)$row['min_zoom'] : 3;
                 $poi['max_zoom'] = isset($row['max_zoom']) ? (int)$row['max_zoom'] : 19;
@@ -493,7 +493,7 @@ function hg_maps_query_fetch_poi_detail(mysqli $link, array $schema, int $id): ?
             $row['category_id'] = 0;
             $row['color_hex'] = '#95a5a6';
             $poi = hg_maps_prepare_poi_row($row);
-            $poi['default_tile'] = 'osm-standard';
+            $poi['default_tile'] = 'carto-dark';
             $poi['default_zoom'] = 8;
             $poi['min_zoom'] = 3;
             $poi['max_zoom'] = 19;
