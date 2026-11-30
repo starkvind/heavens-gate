@@ -809,6 +809,28 @@ function syncEditorsToTextarea(){
   });
 }
 
+// Shared by modal editing and the independent list/submit controller below.
+function hgSystemDetailsActionUrl(){
+  var url = new URL(window.location.href);
+  url.searchParams.set('tab', TAB);
+  url.searchParams.delete('ajax');
+  url.searchParams.delete('_ts');
+  var filter = document.getElementById('filterSystemDetails');
+  var value = filter ? String(filter.value || '') : '';
+  if (value) url.searchParams.set('sys', value);
+  else url.searchParams.delete('sys');
+  return url;
+}
+function hgSystemDetailsRequest(url, opts){
+  if (window.HGAdminHttp && typeof window.HGAdminHttp.request === 'function') {
+    return window.HGAdminHttp.request(url, Object.assign({method:'GET'}, opts || {}));
+  }
+  return fetch(url, Object.assign({
+    credentials:'same-origin', cache:'no-store',
+    headers:{'X-Requested-With':'XMLHttpRequest'}
+  }, opts || {})).then(function(response){ return response.json(); });
+}
+
 (function(){
   var mb = document.getElementById('mb');
   var btnNew = document.getElementById('btnNew');
@@ -1137,12 +1159,12 @@ function syncEditorsToTextarea(){
     if (action === 'update') {
       var original = ROWMAP[String(id)];
       if (!original) return;
-      var url = currentActionUrl();
-      url.searchParams.set('ajax', '1');
-      url.searchParams.set('ajax_mode', 'content');
-      url.searchParams.set('id', String(id));
       try {
-        var payload = await request(url.toString(), {method:'GET'});
+        var url = hgSystemDetailsActionUrl();
+        url.searchParams.set('ajax', '1');
+        url.searchParams.set('ajax_mode', 'content');
+        url.searchParams.set('id', String(id));
+        var payload = await hgSystemDetailsRequest(url.toString(), {method:'GET'});
         if (!payload || !payload.ok || !payload.data || !payload.data.fields) throw new Error((payload && (payload.message || payload.error)) || 'Contenido no disponible');
         if (generation !== detailEditGeneration) return;
         activeRow = Object.assign({}, original, payload.data.fields);
@@ -1356,24 +1378,10 @@ function syncEditorsToTextarea(){
     return url;
   }
   function currentActionUrl(){
-    var url = new URL(window.location.href);
-    url.searchParams.set('tab', TAB);
-    url.searchParams.delete('ajax');
-    url.searchParams.delete('_ts');
-    var v = currentSystemFilterValue();
-    if (v) url.searchParams.set('sys', v);
-    else url.searchParams.delete('sys');
-    return url;
+    return hgSystemDetailsActionUrl();
   }
   function request(url, opts){
-    if (window.HGAdminHttp && typeof window.HGAdminHttp.request === 'function') {
-      return window.HGAdminHttp.request(url, Object.assign({ method: 'GET' }, opts || {}));
-    }
-    return fetch(url, Object.assign({
-      credentials: 'same-origin',
-      cache: 'no-store',
-      headers: { 'X-Requested-With': 'XMLHttpRequest' }
-    }, opts || {})).then(function(r){ return r.json(); });
+    return hgSystemDetailsRequest(url, opts);
   }
   function renderRows(rows, rowMap){
     ROWMAP = rowMap || {};

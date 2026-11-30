@@ -2919,7 +2919,8 @@ body { font-family: Verdana, Arial, sans-serif; }
   position:fixed;
   left:0;
   bottom:0;
-  z-index:15000;
+  /* Below modal backdrops, including while a table remains focused. */
+  z-index:100;
   display:none;
   height:18px;
   overflow-x:auto;
@@ -2944,6 +2945,10 @@ body { font-family: Verdana, Arial, sans-serif; }
   }
   .adm-table-tools-help{
     width:100%;
+  }
+  /* Touch users scroll the table directly; a fixed rail covers bottom controls. */
+  .adm-table-bottom-rail.is-visible{
+    display:none;
   }
 }
 

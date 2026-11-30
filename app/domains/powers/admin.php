@@ -19,16 +19,64 @@ if (!function_exists('hg_powers_admin_slugify_pretty')) {
 }
 
 if (!function_exists('hg_powers_admin_update_pretty_id')) {
+    /** Assign a unique slug; the enclosing write transaction owns the row. */
     function hg_powers_admin_update_pretty_id(mysqli $link, string $table, int $id, string $source): void
     {
-        if ($id <= 0) return;
-        $slug = hg_powers_admin_slugify_pretty($source);
-        if ($slug === '') $slug = (string)$id;
-        $stmt = $link->prepare("UPDATE `{$table}` SET pretty_id=? WHERE id=?");
-        if (!$stmt) return;
-        $stmt->bind_param('si', $slug, $id);
-        $stmt->execute();
-        $stmt->close();
+        if (!in_array($table, ['fact_gifts', 'fact_rites', 'dim_totems', 'fact_discipline_powers'], true)) {
+            throw new InvalidArgumentException('Unknown power table');
+        }
+        if ($id <= 0) throw new InvalidArgumentException('Invalid power ID');
+        $base = hg_powers_admin_slugify_pretty($source);
+        if ($base === '') $base = (string)$id;
+        $stmt = $link->prepare('UPDATE ' . $table . ' SET pretty_id=? WHERE id=?');
+        if (!$stmt) throw new RuntimeException('Power slug query unavailable');
+        try {
+            // All four catalog schemas use VARCHAR(190). Reserve suffix space.
+            for ($attempt = 0; $attempt < 32; $attempt++) {
+                $suffix = $attempt === 0 ? '' : '-' . $id . ($attempt === 1 ? '' : '-' . $attempt);
+                $slug = substr($base, 0, 190 - strlen($suffix)) . $suffix;
+                $stmt->bind_param('si', $slug, $id);
+                try {
+                    if ($stmt->execute()) return;
+                    if ($stmt->errno === 1062) continue;
+                    throw new RuntimeException('Power slug update failed');
+                } catch (mysqli_sql_exception $e) {
+                    if ($e->getCode() !== 1062) throw $e;
+                }
+            }
+            throw new RuntimeException('Power slug allocation exhausted');
+        } finally {
+            $stmt->close();
+        }
+    }
+}
+
+if (!function_exists('hg_powers_admin_write_transaction')) {
+    /** Content and its public URL either both persist, or neither does. */
+    function hg_powers_admin_write_transaction(mysqli $link, callable $write): array
+    {
+        $started = false;
+        try {
+            if (!$link->begin_transaction()) throw new RuntimeException('Power transaction unavailable');
+            $started = true;
+            $result = $write();
+            if (!$link->commit()) throw new RuntimeException('Power commit failed');
+            return $result;
+        } catch (Throwable $e) {
+            if ($started) {
+                try { $link->rollback(); } catch (Throwable $ignored) {}
+            }
+            error_log('HG power write rejected: ' . get_class($e) . ' (' . $e->getCode() . ')');
+            return ['ok'=>false, 'error'=>'execute',
+                'message'=>'No se pudo guardar el poder. No se aplicaron cambios.'];
+        }
+    }
+
+    function hg_powers_admin_touch_after_write(mysqli $link, string $table, int $id): void
+    {
+        // The activity feed is best-effort, never a failed save after commit.
+        try { hg_content_touch_table($link, $table, $id); }
+        catch (Throwable $e) { error_log('HG power activity update unavailable: ' . get_class($e)); }
     }
 }
 
@@ -68,82 +116,98 @@ if (!function_exists('hg_powers_admin_has_column')) {
 if (!function_exists('hg_powers_admin_create')) {
     function hg_powers_admin_create(mysqli $link, array $meta, array $vals): array
     {
-        $table = (string)$meta['table'];
-        $cols = [];
-        $ph = [];
-        $types = '';
-        $bind = [];
-        foreach ($meta['fields'] as $field) {
-            $cols[] = (string)$field['k'];
-            $ph[] = '?';
-            $types .= (($field['db'] ?? 's') === 'i') ? 'i' : 's';
-            $bind[] = $vals[$field['k']];
-        }
-
-        $quoted = implode(',', array_map(static fn($col) => "`{$col}`", $cols));
-        $sql = "INSERT INTO `{$table}` ({$quoted}) VALUES (" . implode(',', $ph) . ")";
-        if (!empty($meta['has_timestamps'])) {
-            $sqlTry = "INSERT INTO `{$table}` ({$quoted}, `created_at`, `updated_at`) VALUES (" . implode(',', $ph) . ", NOW(), NOW())";
-            $probe = @$link->prepare($sqlTry);
-            if ($probe) {
-                $probe->close();
-                $sql = $sqlTry;
+        $result = hg_powers_admin_write_transaction($link, function () use ($link, $meta, $vals) {
+            $table = (string)$meta['table'];
+            $cols = [];
+            $ph = [];
+            $types = '';
+            $bind = [];
+            foreach ($meta['fields'] as $field) {
+                $cols[] = (string)$field['k'];
+                $ph[] = '?';
+                $types .= (($field['db'] ?? 's') === 'i') ? 'i' : 's';
+                $bind[] = $vals[$field['k']];
             }
-        }
 
-        $stmt = $link->prepare($sql);
-        if (!$stmt) return ['ok' => false, 'error' => 'prepare', 'message' => $link->error];
+            $quoted = implode(',', array_map(static fn($col) => "`{$col}`", $cols));
+            $sql = "INSERT INTO `{$table}` ({$quoted}) VALUES (" . implode(',', $ph) . ")";
+            if (!empty($meta['has_timestamps'])) {
+                $sqlTry = "INSERT INTO `{$table}` ({$quoted}, `created_at`, `updated_at`) VALUES (" . implode(',', $ph) . ", NOW(), NOW())";
+                $probe = @$link->prepare($sqlTry);
+                if ($probe) {
+                    $probe->close();
+                    $sql = $sqlTry;
+                }
+            }
 
-        $stmt->bind_param($types, ...$bind);
-        if (!$stmt->execute()) {
-            $message = $stmt->error;
+            $stmt = $link->prepare($sql);
+            if (!$stmt) throw new RuntimeException('Power write query unavailable');
+
+            $stmt->bind_param($types, ...$bind);
+            if (!$stmt->execute()) {
+                $stmt->close();
+                throw new RuntimeException('Power write failed');
+            }
+
+            $id = (int)$stmt->insert_id;
             $stmt->close();
-            return ['ok' => false, 'error' => 'execute', 'message' => $message];
-        }
-
-        $id = (int)$stmt->insert_id;
-        $stmt->close();
-        $source = (string)($vals[$meta['name_col']] ?? '');
-        hg_powers_admin_update_pretty_id($link, $table, $id, $source);
-        hg_content_touch_table($link, $table, $id);
-        return ['ok' => true, 'id' => $id];
+            $source = (string)($vals[$meta['name_col']] ?? '');
+            hg_powers_admin_update_pretty_id($link, $table, $id, $source);
+            return ['ok' => true, 'id' => $id];
+        });
+        if (!empty($result['ok'])) hg_powers_admin_touch_after_write($link, (string)$meta['table'], (int)$result['id']);
+        return $result;
     }
 }
 
 if (!function_exists('hg_powers_admin_update')) {
     function hg_powers_admin_update(mysqli $link, array $meta, array $vals, int $id): array
     {
-        $table = (string)$meta['table'];
-        $pk = (string)$meta['pk'];
-        $sets = [];
-        $types = '';
-        $bind = [];
-        foreach ($meta['fields'] as $field) {
-            $sets[] = "`" . $field['k'] . "`=?";
-            $types .= (($field['db'] ?? 's') === 'i') ? 'i' : 's';
-            $bind[] = $vals[$field['k']];
-        }
+        $result = hg_powers_admin_write_transaction($link, function () use ($link, $meta, $vals, $id) {
+            $table = (string)$meta['table'];
+            $pk = (string)$meta['pk'];
+            $previous = $link->prepare('SELECT ' . $meta['name_col'] . ', pretty_id FROM ' . $table . ' WHERE ' . $pk . '=? FOR UPDATE');
+            if (!$previous) throw new RuntimeException('Power row query unavailable');
+            try {
+                $previous->bind_param('i', $id);
+                if (!$previous->execute()) throw new RuntimeException('Power row read failed');
+                $old = $previous->get_result()->fetch_assoc();
+            } finally {
+                $previous->close();
+            }
+            if (!$old) throw new RuntimeException('Power row not found');
+            $sets = [];
+            $types = '';
+            $bind = [];
+            foreach ($meta['fields'] as $field) {
+                $sets[] = "`" . $field['k'] . "`=?";
+                $types .= (($field['db'] ?? 's') === 'i') ? 'i' : 's';
+                $bind[] = $vals[$field['k']];
+            }
 
-        $sql = "UPDATE `{$table}` SET " . implode(', ', $sets);
-        if (!empty($meta['has_timestamps'])) $sql .= ", `updated_at`=NOW()";
-        $sql .= " WHERE `{$pk}`=?";
-        $types .= 'i';
-        $bind[] = $id;
+            $sql = "UPDATE `{$table}` SET " . implode(', ', $sets);
+            if (!empty($meta['has_timestamps'])) $sql .= ", `updated_at`=NOW()";
+            $sql .= " WHERE `{$pk}`=?";
+            $types .= 'i';
+            $bind[] = $id;
 
-        $stmt = $link->prepare($sql);
-        if (!$stmt) return ['ok' => false, 'error' => 'prepare', 'message' => $link->error];
-        $stmt->bind_param($types, ...$bind);
-        if (!$stmt->execute()) {
-            $message = $stmt->error;
+            $stmt = $link->prepare($sql);
+            if (!$stmt) throw new RuntimeException('Power write query unavailable');
+            $stmt->bind_param($types, ...$bind);
+            if (!$stmt->execute()) {
+                $stmt->close();
+                throw new RuntimeException('Power write failed');
+            }
             $stmt->close();
-            return ['ok' => false, 'error' => 'execute', 'message' => $message];
-        }
-        $stmt->close();
 
-        $source = (string)($vals[$meta['name_col']] ?? '');
-        hg_powers_admin_update_pretty_id($link, $table, $id, $source);
-        hg_content_touch_table($link, $table, $id);
-        return ['ok' => true];
+            $source = (string)($vals[$meta['name_col']] ?? '');
+            if ((string)$old[$meta['name_col']] !== $source || (string)$old['pretty_id'] === '') {
+                hg_powers_admin_update_pretty_id($link, $table, $id, $source);
+            }
+            return ['ok' => true];
+        });
+        if (!empty($result['ok'])) hg_powers_admin_touch_after_write($link, (string)$meta['table'], $id);
+        return $result;
     }
 }
 

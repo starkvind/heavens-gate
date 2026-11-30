@@ -23,6 +23,11 @@ on:
       - 'app/controllers/pwrs/rite_page.php'
       - 'app/controllers/pwrs/don_page.php'
       - 'app/domains/powers/admin.php'
+      - 'assets/js/hg-admin-dense-tables.js'
+      - 'assets/css/hg-admin.css'
+      - '.github/ci/admin-table-pointer-browser.html'
+      - '.github/ci/php-powers-write-regression.php'
+      - '.github/ci/fixtures/powers-write-regression.sql.fixture'
       - 'app/controllers/admin/admin_powers.php'
       - 'app/mobile/controllers/season_detail.php'
       - 'app/controllers/chapters/season_archive.php'
@@ -58,7 +63,7 @@ on:
       - '.github/ci/php-html-sanitizer-regression.php'
       - '.github/workflows/html-sanitizer-candidate.yml'
   pull_request:
-    branches: [master]
+    branches: [master, maintenance/editor-compatibility]
     paths:
       - 'app/security/**'
       - 'app/helpers/html_sanitizer.php'
@@ -81,6 +86,11 @@ on:
       - 'app/controllers/pwrs/rite_page.php'
       - 'app/controllers/pwrs/don_page.php'
       - 'app/domains/powers/admin.php'
+      - 'assets/js/hg-admin-dense-tables.js'
+      - 'assets/css/hg-admin.css'
+      - '.github/ci/admin-table-pointer-browser.html'
+      - '.github/ci/php-powers-write-regression.php'
+      - '.github/ci/fixtures/powers-write-regression.sql.fixture'
       - 'app/controllers/admin/admin_powers.php'
       - 'app/mobile/controllers/season_detail.php'
       - 'app/controllers/chapters/season_archive.php'
@@ -120,11 +130,14 @@ permissions:
 jobs:
   candidate:
     runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        php: ['8.2', '8.4']
     steps:
       - uses: actions/checkout@v4
       - uses: shivammathur/setup-php@v2
         with:
-          php-version: '8.2'
+          php-version: ${{ matrix.php }}
           extensions: dom
           tools: composer:v2
           coverage: none
@@ -192,3 +205,62 @@ jobs:
         run: composer install --no-dev --no-interaction --no-plugins --no-scripts --prefer-dist
       - name: Verify historical inventory on disposable MariaDB
         run: php .github/ci/php-historic-html-inventory.php
+  powers-writes-db:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        php: ['8.2', '8.4']
+    services:
+      mariadb:
+        image: mariadb:10.11
+        env:
+          MARIADB_ROOT_PASSWORD: hg-ci-only
+          MARIADB_DATABASE: hg_cert_powers
+          MARIADB_USER: hg_cert_writer
+          MARIADB_PASSWORD: hg-ci-writer
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: mysqli
+          coverage: none
+      - name: Verify atomic power writes and unique slugs
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          cat > "$RUNNER_TEMP/powers-write.env" <<'ENV'
+          MYSQL_HOST="127.0.0.1"
+          MYSQL_USER="hg_cert_writer"
+          MYSQL_PWD="hg-ci-writer"
+          MYSQL_BDD="hg_cert_powers"
+          ENV
+          php .github/ci/php-powers-write-regression.php --setup-fixture --config="$RUNNER_TEMP/powers-write.env"
+
+  admin-table-browser:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify admin actions at mobile and desktop widths
+        run: |
+          google-chrome --headless --no-sandbox --disable-gpu --disable-background-networking --no-first-run --allow-file-access-from-files --virtual-time-budget=5000 --dump-dom "file://$GITHUB_WORKSPACE/.github/ci/admin-table-pointer-browser.html" > "$RUNNER_TEMP/admin-table-pointer.html"
+          python3 - <<'PYREPORT'
+          import html, json, os, re
+          from pathlib import Path
+          page = (Path(os.environ["RUNNER_TEMP"]) / "admin-table-pointer.html").read_text()
+          match = re.search(r'<pre id="result"[^>]*>(.*?)</pre>', page, re.S)
+          if not match:
+              raise SystemExit("Missing admin table browser report")
+          report = json.loads(html.unescape(match.group(1)))
+          print(json.dumps(report))
+          if not report.get("ok") or len(report.get("cases", [])) != 4:
+              raise SystemExit("Admin table pointer regression failed")
+          PYREPORT
