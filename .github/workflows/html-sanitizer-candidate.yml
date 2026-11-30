@@ -4,6 +4,7 @@ on:
     paths:
       - 'app/security/**'
       - 'app/helpers/html_sanitizer.php'
+      - 'app/helpers/maps.php'
       - 'assets/vendor/quill/**'
       - '.github/ci/quill-roundtrip-browser.php'
       - 'app/controllers/tool/csp_board.php'
@@ -68,6 +69,7 @@ on:
     paths:
       - 'app/security/**'
       - 'app/helpers/html_sanitizer.php'
+      - 'app/helpers/maps.php'
       - 'assets/vendor/quill/**'
       - '.github/ci/quill-roundtrip-browser.php'
       - 'app/controllers/tool/csp_board.php'
