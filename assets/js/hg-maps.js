@@ -636,6 +636,7 @@
     }).setView([config.selectedMap.center_lat, config.selectedMap.center_lng], config.selectedMap.default_zoom);
 
     window.L.tileLayer(tileLayerConfig.url, {
+      referrerPolicy: 'strict-origin-when-cross-origin',
       attribution: tileLayerConfig.attribution || '',
       subdomains: tileLayerConfig.subdomains || [],
       maxZoom: tileLayerConfig.maxZoom || config.selectedMap.max_zoom
@@ -824,6 +825,7 @@
     }).setView([config.poi.latitude, config.poi.longitude], config.focusZoom || 12);
 
     window.L.tileLayer(config.tile.url, {
+      referrerPolicy: 'strict-origin-when-cross-origin',
       attribution: config.tile.attribution || '',
       subdomains: config.tile.subdomains || [],
       maxZoom: config.tile.maxZoom || config.poi.max_zoom || 19
