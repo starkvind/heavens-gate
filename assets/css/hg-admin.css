@@ -2771,6 +2771,15 @@ body { font-family: Verdana, Arial, sans-serif; }
 .adm-charcanon-summary{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 12px 0}
 .adm-charcanon-pill{padding:6px 10px;border-radius:999px;border:1px solid #17366e;background:#071b4a;color:#dfefff}
 
+/* Jodit uses a white editing canvas; do not inherit the dark shell's text. */
+#mainBody.route-admin .jodit-container .jodit-wysiwyg {
+  color:#182230;
+  background-color:#fff;
+}
+#mainBody.route-admin .jodit-container .jodit-wysiwyg a {
+  color:#1d4ed8;
+}
+
 /* ==== Phase 6.99z: homogeneous Admin workspace + spreadsheet tables ==== */
 #mainBody.route-admin{
   --adm-shell-max:1040px;

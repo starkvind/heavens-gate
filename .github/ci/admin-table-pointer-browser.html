@@ -23,6 +23,7 @@ iframe { display:block; border:0; height:600px; }
 <tbody><tr><td>1</td><td>Nombre sintético suficientemente largo</td><td>Sistema</td><td>Origen</td><td><button type="button" data-edit="1">Editar</button><button type="button">Borrar</button></td></tr></tbody>
 </table>
 </div>
+<div class="jodit-container"><div class="jodit-wysiwyg"><p>Texto normal <span style="color:rgb(255,0,0)">Rojo explícito</span></p></div></div>
 <pre id="result">{"error":"browser did not execute"}</pre>
 <script>
 (async function () {
@@ -69,6 +70,8 @@ iframe { display:block; border:0; height:600px; }
       else addEventListener('load', resolve, {once:true});
     });
     await tick();
+    check('editor_default_contrast', getComputedStyle(document.querySelector('.jodit-wysiwyg')).color === 'rgb(24, 34, 48)');
+    check('editor_explicit_color_preserved', getComputedStyle(document.querySelector('.jodit-wysiwyg span')).color === 'rgb(255, 0, 0)');
     const wrapper = document.querySelector('.adm-table-scroll');
     const button = document.querySelector('[data-edit]');
     check('table_initialized', document.querySelector('table').dataset.admDenseReady === '1');
