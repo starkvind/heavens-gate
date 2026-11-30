@@ -120,9 +120,9 @@ function hg_maps_tile_presets(): array
         ],
         'osm-standard' => [
             'name' => 'OpenStreetMap',
-            'url' => 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
+            'url' => 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
             'attribution' => '&copy; OpenStreetMap contributors',
-            'subdomains' => ['a', 'b', 'c'],
+            'subdomains' => [],
             'maxZoom' => 19,
         ],
         'esri-gray' => [
