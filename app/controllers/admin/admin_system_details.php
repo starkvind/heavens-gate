@@ -9,6 +9,9 @@ if (method_exists($link, 'set_charset')) { $link->set_charset('utf8mb4'); } else
 include(__DIR__ . '/../../partials/admin/admin_styles.php');
 include_once(__DIR__ . '/../../partials/admin/quill_toolbar_inner.php');
 include_once(__DIR__ . '/../../helpers/mentions.php');
+require_once(__DIR__ . '/../../helpers/html_sanitizer.php');
+require_once(__DIR__ . '/../../helpers/admin_jodit.php');
+$joditConfig = hg_admin_jodit_settings('system_details', 'csrf_admin_system_details', $hgRequest);
 include_once(__DIR__ . '/../../helpers/pretty.php');
 include_once(__DIR__ . '/../../helpers/system_energy_resource.php');
 include_once(__DIR__ . '/../../domains/systems/admin_details.php');
@@ -285,8 +288,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['crud_action']) && iss
         foreach ($M['fields'] as $f) {
             $k = $f['k'];
             $ui = $f['ui'] ?? '';
-            if (($ui === 'wysiwyg' || $ui === 'textarea') && isset($vals[$k])) {
-                $vals[$k] = hg_mentions_convert($link, $vals[$k]);
+            if ($action !== 'delete' && ($ui === 'wysiwyg' || $ui === 'textarea') && isset($vals[$k])) {
+                try {
+                    $vals[$k] = hg_prepare_rich_html($vals[$k],
+                        static fn(string $type, string $value) => hg_mentions_lookup($link, $type, $value));
+                } catch (Throwable $e) {
+                    hg_runtime_log_error('admin.system_details.sanitize', get_class($e));
+                    $flash[] = ['type'=>'error','msg'=>'No se ha guardado: no se pudo validar el HTML.'];
+                }
             }
         }
 
@@ -448,6 +457,25 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['crud_action']) && iss
     }
 }
 
+if (hg_request_query_param($hgRequest, 'ajax_mode') === 'content') {
+    hg_admin_require_session(true);
+    if ($_SERVER['REQUEST_METHOD'] !== 'GET') hg_admin_json_error('Método no permitido', 405);
+    $selectedTab = hg_request_query_param($hgRequest, 'tab');
+    $id = filter_var(hg_request_query_param($hgRequest, 'id'), FILTER_VALIDATE_INT, ['options'=>['min_range'=>1]]);
+    if (!in_array($selectedTab, $tabsAllowed, true) || $id === false) hg_admin_json_error('Registro inválido', 400);
+    try {
+        $selectedMeta = meta_for($link, $selectedTab, $opts_origins, $opts_systems, $energyBridgeSupport);
+        $fields = hg_system_details_admin_rich_content($link, $selectedMeta, $id);
+        if ($fields === null) hg_admin_json_error('Registro no encontrado', 404);
+        foreach ($fields as $key => $value) $fields[$key] = ($joditConfig['enabled'] ? hg_admin_jodit_editor_html((string)$value, $joditConfig) : hg_quill_editor_html((string)$value));
+        hg_admin_json_success(['fields'=>$fields]);
+    } catch (DomainException $e) {
+        hg_admin_json_error('Edición bloqueada: este contenido contiene tablas que Quill no puede conservar.', 409);
+    } catch (Throwable $e) {
+        hg_runtime_log_error('admin.system_details.read', get_class($e));
+        hg_admin_json_error('No se pudo abrir el registro de forma segura.', 503);
+    }
+}
 if (($_GET['ajax'] ?? '') === 'list') {
     if (function_exists('hg_admin_require_session')) {
         hg_admin_require_session(true);
@@ -669,8 +697,7 @@ admin_panel_open('Detalles de sistemas', $actions);
   </div>
 </div>
 
-<link href="/assets/vendor/quill/1.3.7/quill.snow.css" rel="stylesheet">
-<script src="/assets/vendor/quill/1.3.7/quill.min.js"></script>
+<?php include(__DIR__ . '/../../partials/admin/jodit_assets.php'); ?>
 <?php include_once(__DIR__ . '/../../partials/admin/mentions_includes.php'); ?>
 <?php
 $adminHttpJs = '/assets/js/admin/admin-http.js';
@@ -731,10 +758,18 @@ function pickOptsForField(fieldKey){
 var QUILL_MAP = {};
 
 function resetEditors(){
+  if (window.HGJoditConfig.enabled) Object.values(QUILL_MAP).forEach(function(editor){editor.destroy();});
   QUILL_MAP = {};
 }
 
 function initEditors(){
+  if (window.HGJoditConfig.enabled) {
+    document.querySelectorAll('[data-wys="1"]').forEach(function(wrap){
+      var id=wrap.getAttribute('data-ta');
+      if (!QUILL_MAP[id]) QUILL_MAP[id]=window.HGJodit.createForField(id,wrap.getAttribute('data-editor'),wrap.getAttribute('data-toolbar'),HG_MENTION_TYPES);
+    });
+    return;
+  }
   if (typeof Quill === 'undefined') return;
   document.querySelectorAll('[data-wys="1"]').forEach(function(wrap){
     var taId = wrap.getAttribute('data-ta');
@@ -756,6 +791,14 @@ function initEditors(){
 }
 
 function syncEditorsToTextarea(){
+  if (window.HGJoditConfig.enabled) {
+    document.querySelectorAll('[data-wys="1"]').forEach(function(wrap){
+      var id=wrap.getAttribute('data-ta');
+      if (!QUILL_MAP[id]) throw new Error('Editor no disponible; no se ha guardado.');
+      QUILL_MAP[id].sync();
+    });
+    return;
+  }
   Object.keys(QUILL_MAP).forEach(function(taId){
     var q = QUILL_MAP[taId];
     var textarea = document.getElementById(taId);
@@ -764,6 +807,28 @@ function syncEditorsToTextarea(){
     var plain = (q.getText() || '').replace(/\s+/g,' ').trim();
     textarea.value = plain ? html : '';
   });
+}
+
+// Shared by modal editing and the independent list/submit controller below.
+function hgSystemDetailsActionUrl(){
+  var url = new URL(window.location.href);
+  url.searchParams.set('tab', TAB);
+  url.searchParams.delete('ajax');
+  url.searchParams.delete('_ts');
+  var filter = document.getElementById('filterSystemDetails');
+  var value = filter ? String(filter.value || '') : '';
+  if (value) url.searchParams.set('sys', value);
+  else url.searchParams.delete('sys');
+  return url;
+}
+function hgSystemDetailsRequest(url, opts){
+  if (window.HGAdminHttp && typeof window.HGAdminHttp.request === 'function') {
+    return window.HGAdminHttp.request(url, Object.assign({method:'GET'}, opts || {}));
+  }
+  return fetch(url, Object.assign({
+    credentials:'same-origin', cache:'no-store',
+    headers:{'X-Requested-With':'XMLHttpRequest'}
+  }, opts || {})).then(function(response){ return response.json(); });
 }
 
 (function(){
@@ -1087,13 +1152,32 @@ function syncEditorsToTextarea(){
     return wrap;
   }
 
-  function openModal(action, id){
+  var detailEditGeneration = 0;
+  async function openModal(action, id){
+    var generation = ++detailEditGeneration;
+    var activeRow = null;
+    if (action === 'update') {
+      var original = ROWMAP[String(id)];
+      if (!original) return;
+      try {
+        var url = hgSystemDetailsActionUrl();
+        url.searchParams.set('ajax', '1');
+        url.searchParams.set('ajax_mode', 'content');
+        url.searchParams.set('id', String(id));
+        var payload = await hgSystemDetailsRequest(url.toString(), {method:'GET'});
+        if (!payload || !payload.ok || !payload.data || !payload.data.fields) throw new Error((payload && (payload.message || payload.error)) || 'Contenido no disponible');
+        if (generation !== detailEditGeneration) return;
+        activeRow = Object.assign({}, original, payload.data.fields);
+      } catch (err) {
+        if (generation === detailEditGeneration) alert(err.message || 'Error al abrir registro');
+        return;
+      }
+    }
     resetEditors();
     grid.innerHTML = '';
     document.getElementById('crud_action').value = action;
     document.getElementById('crud_tab').value = TAB;
     document.getElementById('f_id').value = id || 0;
-    var activeRow = (action === 'update' && id && ROWMAP[String(id)]) ? ROWMAP[String(id)] : null;
 
     (META.fields||[]).forEach(function(f){
       var field = buildField(f);
@@ -1137,12 +1221,13 @@ function syncEditorsToTextarea(){
     });
 
     bindEnergyBridgeEditor(activeRow);
-    initEditors();
+    try { initEditors(); } catch (err) { resetEditors(); mb.style.display='none'; alert(err.message); return; }
     document.getElementById('modalTitle').textContent = (action==='create'?'Nuevo - ':'Editar - ') + (META.title||'');
     mb.style.display = 'flex';
   }
 
   function closeModal(){
+    detailEditGeneration++;
     resetEditors();
     mb.style.display = 'none';
     grid.innerHTML='';
@@ -1181,9 +1266,7 @@ function syncEditorsToTextarea(){
   window.closeSystemDetailsModal = closeModal;
   window.closeSystemDetailsDelete = closeDelete;
 
-  document.getElementById('formCrud').addEventListener('submit', function(ev){
-    syncEditorsToTextarea();
-  });
+  // Synchronization is performed by the AJAX submit handler below.
 
   function normalizeImgPath(p){
     var v = String(p || '');
@@ -1295,24 +1378,10 @@ function syncEditorsToTextarea(){
     return url;
   }
   function currentActionUrl(){
-    var url = new URL(window.location.href);
-    url.searchParams.set('tab', TAB);
-    url.searchParams.delete('ajax');
-    url.searchParams.delete('_ts');
-    var v = currentSystemFilterValue();
-    if (v) url.searchParams.set('sys', v);
-    else url.searchParams.delete('sys');
-    return url;
+    return hgSystemDetailsActionUrl();
   }
   function request(url, opts){
-    if (window.HGAdminHttp && typeof window.HGAdminHttp.request === 'function') {
-      return window.HGAdminHttp.request(url, Object.assign({ method: 'GET' }, opts || {}));
-    }
-    return fetch(url, Object.assign({
-      credentials: 'same-origin',
-      cache: 'no-store',
-      headers: { 'X-Requested-With': 'XMLHttpRequest' }
-    }, opts || {})).then(function(r){ return r.json(); });
+    return hgSystemDetailsRequest(url, opts);
   }
   function renderRows(rows, rowMap){
     ROWMAP = rowMap || {};
@@ -1371,6 +1440,7 @@ function syncEditorsToTextarea(){
   if (formCrud) {
     formCrud.addEventListener('submit', function(ev){
       ev.preventDefault();
+      try { syncEditorsToTextarea(); } catch (err) { alert(err.message); return; }
       var fd = new FormData(formCrud);
       fd.set('ajax', '1');
       request(currentActionUrl().toString(), {

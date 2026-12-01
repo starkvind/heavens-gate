@@ -8,6 +8,9 @@ if (method_exists($link, 'set_charset')) { $link->set_charset('utf8mb4'); } else
 include(__DIR__ . '/../../partials/admin/admin_styles.php');
 include_once(__DIR__ . '/../../partials/admin/quill_toolbar_inner.php');
 include_once(__DIR__ . '/../../helpers/mentions.php');
+require_once(__DIR__ . '/../../helpers/html_sanitizer.php');
+require_once(__DIR__ . '/../../helpers/admin_jodit.php');
+$joditConfig = hg_admin_jodit_settings('items', 'csrf_admin_items', $hgRequest);
 include_once(__DIR__ . '/../../helpers/admin_ajax.php');
 include_once(__DIR__ . '/../../helpers/pretty.php');
 include_once(__DIR__ . '/../../domains/inventory/admin.php');
@@ -159,12 +162,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_item'])) {
 		$fuerza    = (int)($_POST['strength_req'] ?? 0);
 		$destreza  = (int)($_POST['dexterity_req'] ?? 0);
 		$img       = trim((string)($_POST['image_url'] ?? ''));
-		$description = sanitize_utf8_text((string)($_POST['description'] ?? ($_POST['descri'] ?? '')));
-		$description = hg_mentions_convert($link, $description);
+		$description = null;
+		try {
+		    $rawHtml = $_POST['description'] ?? ($_POST['descri'] ?? '');
+		    if (!is_string($rawHtml)) { throw new InvalidArgumentException('Invalid HTML'); }
+		    $description = hg_prepare_rich_html(sanitize_utf8_text($rawHtml),
+		        static fn(string $type, string $value) => hg_mentions_lookup($link, $type, $value));
+		} catch (Throwable $e) {
+		    hg_runtime_log_error('admin.items.sanitize', get_class($e));
+		    $flash[] = ['type'=>'error','msg'=>'No se ha guardado: no se pudo validar el HTML.'];
+		}
 		$bibliographyId = (int)($_POST['bibliography_id'] ?? 0);
 		$currentImg = trim((string)($_POST['current_img'] ?? ''));
 
-		// Subida opcional
+		// Subida opcional, solo tras validar el HTML.
+		if ($description !== null) {
 		$upload = save_item_image($_FILES['img_file'] ?? [], $IMG_UPLOAD_DIR, $IMG_URL_BASE);
 		if (($upload['ok'] ?? false) === true) {
 			if ($currentImg !== '') safe_unlink_item_image($currentImg, $IMG_UPLOAD_DIR);
@@ -176,7 +188,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_item'])) {
 			}
 		}
 
-		if ($name === '') {
+		}
+		if ($description === null) {
+			// No persistir ni tocar imágenes cuando falla la validación HTML.
+		} elseif ($name === '') {
 			$flash[] = ['type'=>'error','msg'=>'El nombre es obligatorio.'];
 		} elseif (!isset($itemTypeIds[$itemTypeId])) {
 			$flash[] = ['type'=>'error','msg'=>'Selecciona un tipo de objeto válido.'];
@@ -213,6 +228,31 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_item'])) {
 			}
 		}
 	}
+}
+
+if ($isAjaxRequest && hg_request_query_param($hgRequest, 'ajax_mode') === 'content') {
+    hg_admin_require_session(true);
+    if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
+        hg_admin_json_error('Método no permitido', 405);
+    }
+    $id = filter_var(hg_request_query_param($hgRequest, 'id'), FILTER_VALIDATE_INT,
+        ['options' => ['min_range' => 1]]);
+    if ($id === false) {
+        hg_admin_json_error('ID inválido', 400);
+    }
+    try {
+        $row = hg_inventory_admin_item_fetch($link, $id);
+        $raw = $row === null ? null : (string)($row['description'] ?? '');
+        if ($raw === null) {
+            hg_admin_json_error('Registro no encontrado', 404);
+        }
+        hg_admin_json_success(['content' => ($joditConfig['enabled'] ? hg_admin_jodit_editor_html($raw, $joditConfig) : hg_quill_editor_html($raw))]);
+    } catch (DomainException $e) {
+        hg_admin_json_error('Edición bloqueada: este contenido contiene tablas que Quill no puede conservar.', 409);
+    } catch (Throwable $e) {
+        hg_runtime_log_error('admin.items.read', get_class($e));
+        hg_admin_json_error('No se pudo abrir el contenido de forma segura.', 503);
+    }
 }
 
 // Prefill edición
@@ -435,8 +475,7 @@ if ($ajaxSaveDelete) {
 	</tbody>
 </table></div>
 
-<link href="/assets/vendor/quill/1.3.7/quill.snow.css" rel="stylesheet">
-<script src="/assets/vendor/quill/1.3.7/quill.min.js"></script>
+<?php include(__DIR__ . '/../../partials/admin/jodit_assets.php'); ?>
 <?php include_once(__DIR__ . '/../../partials/admin/mentions_includes.php'); ?>
 <?php
 $adminHttpJs = '/assets/js/admin/admin-http.js';
@@ -502,6 +541,10 @@ function nameById(list, id){
 }
 
 function ensureItemEditor(){
+    if (window.HGJoditConfig.enabled) {
+        if (!itemEditor) itemEditor = window.HGJodit.createForField('item_description', 'item_editor', 'item_toolbar');
+        return itemEditor;
+    }
 	if (!itemEditor && window.Quill) {
 		itemEditor = new Quill('#item_editor', {
 			theme: 'snow',
@@ -511,8 +554,27 @@ function ensureItemEditor(){
 	}
 }
 
-function openItemModal(id = null){
-	ensureItemEditor();
+let itemsEditGeneration = 0;
+async function openItemModal(id = null){
+    const generation = ++itemsEditGeneration;
+    let row = null;
+    let descri = '';
+    if (id) {
+        row = itemsData.find(r => parseInt(r.id,10) === parseInt(id,10));
+        if (!row) return;
+        const url = new URL(endpointUrl('content'));
+        url.searchParams.set('id', String(id));
+        try {
+            const payload = await request(url.toString(), {method:'GET', cache:'no-store'});
+            if (!payload.data || typeof payload.data.content !== 'string') throw new Error('Contenido no disponible');
+            if (generation !== itemsEditGeneration) return;
+            descri = payload.data.content;
+        } catch (err) {
+            if (generation === itemsEditGeneration) alert(err.message || 'Error al abrir contenido');
+            return;
+        }
+    }
+	try { ensureItemEditor(); } catch (err) { alert(err.message || 'Editor no disponible'); return; }
 	const modal = document.getElementById('itemModal');
 	document.getElementById('item_id').value = '';
 	document.getElementById('item_name').value = '';
@@ -531,11 +593,10 @@ function openItemModal(id = null){
 	document.getElementById('item_current_img').value = '';
 	document.getElementById('item_img_file').value = '';
 	document.getElementById('item_img_preview').src = '';
-	if (itemEditor) itemEditor.root.innerHTML = '';
+	if (itemEditor) { if (window.HGJoditConfig.enabled) itemEditor.setHtml(''); else itemEditor.root.innerHTML = ''; }
 	document.getElementById('item_description').value = '';
 
 	if (id) {
-		const row = itemsData.find(r => parseInt(r.id,10) === parseInt(id,10));
 		if (row) {
 			document.getElementById('itemModalTitle').textContent = 'Editar objeto';
 			document.getElementById('item_id').value = row.id;
@@ -554,9 +615,8 @@ function openItemModal(id = null){
 			document.getElementById('item_img').value = row.image_url || '';
 			document.getElementById('item_current_img').value = row.image_url || '';
 			if (row.image_url) document.getElementById('item_img_preview').src = row.image_url;
-			const descri = row.description || '';
 			document.getElementById('item_description').value = descri;
-			if (itemEditor) itemEditor.root.innerHTML = descri;
+			if (itemEditor) { if (window.HGJoditConfig.enabled) itemEditor.setHtml(descri); else itemEditor.root.innerHTML = descri; }
 		}
 	} else {
 		document.getElementById('itemModalTitle').textContent = 'Nuevo objeto';
@@ -565,6 +625,8 @@ function openItemModal(id = null){
 }
 
 function closeItemModal(){
+    if (window.HGJoditConfig.enabled && itemEditor) { itemEditor.destroy(); itemEditor = null; }
+     itemsEditGeneration++;
 	document.getElementById('itemModal').style.display = 'none';
 }
 
@@ -646,7 +708,12 @@ document.getElementById('item_img_file').addEventListener('change', function(){
 
 document.getElementById('itemForm').addEventListener('submit', function(ev){
 	ev.preventDefault();
-	if (itemEditor) {
+	if (window.HGJoditConfig.enabled) {
+        try {
+            if (!itemEditor) throw new Error('Editor no disponible; no se ha guardado.');
+            itemEditor.sync();
+        } catch (err) { alert(err.message); return; }
+    } else if (itemEditor) {
 		const html = itemEditor.root.innerHTML || '';
 		const plain = (itemEditor.getText() || '').replace(/\s+/g,' ').trim();
 		document.getElementById('item_description').value = plain ? html : '';
