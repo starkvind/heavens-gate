@@ -5,7 +5,6 @@ if (!hg_admin_require_db($link)) { return; }
 if (method_exists($link, 'set_charset')) { $link->set_charset('utf8mb4'); } else { mysqli_set_charset($link, 'utf8mb4'); }
 
 include(__DIR__ . '/../../partials/admin/admin_styles.php');
-include_once(__DIR__ . '/../../partials/admin/quill_toolbar_inner.php');
 include_once(__DIR__ . '/../../helpers/mentions.php');
 require_once(__DIR__ . '/../../helpers/html_sanitizer.php');
 require_once(__DIR__ . '/../../helpers/admin_jodit.php');
@@ -79,11 +78,9 @@ if (hg_request_query_param($hgRequest, 'ajax_mode') === 'content') {
             hg_admin_json_error('Temporada no encontrada', 404);
         }
         foreach ($row as $key => $value) {
-            $row[$key] = ($joditConfig['enabled'] ? hg_admin_jodit_editor_html((string)$value, $joditConfig) : hg_quill_editor_html((string)$value));
+            $row[$key] = hg_admin_jodit_editor_html((string)$value, $joditConfig);
         }
         hg_admin_json_success(['fields'=>$row]);
-    } catch (DomainException $e) {
-        hg_admin_json_error('Edición bloqueada: este contenido contiene tablas que Quill no puede conservar.', 409);
     } catch (Throwable $e) {
         hg_runtime_log_error('admin.seasons.read', get_class($e));
         hg_admin_json_error('No se pudo abrir la temporada de forma segura.', 503);
@@ -305,20 +302,12 @@ unset($row);
 
                     <label>Descripción</label>
                     <div>
-                        <div id="season_description_toolbar" class="ql-toolbar ql-snow">
-                            <?= admin_quill_toolbar_inner(); ?>
-                        </div>
-                        <div id="season_description_editor" class="ql-container ql-snow"></div>
                         <textarea class="ta adm-hidden" name="description" id="season_description" rows="8"></textarea>
                     </div>
 
                     <?php if ($hasOpening): ?>
                     <label>Opening</label>
                     <div>
-                        <div id="season_opening_toolbar" class="ql-toolbar ql-snow">
-                            <?= admin_quill_toolbar_inner(); ?>
-                        </div>
-                        <div id="season_opening_editor" class="ql-container ql-snow"></div>
                         <textarea class="ta adm-hidden" name="opening" id="season_opening" rows="3"></textarea>
                     </div>
                     <?php endif; ?>
@@ -326,10 +315,6 @@ unset($row);
                     <?php if ($hasMainCast): ?>
                     <label>Protagonistas</label>
                     <div>
-                        <div id="season_main_cast_toolbar" class="ql-toolbar ql-snow">
-                            <?= admin_quill_toolbar_inner(); ?>
-                        </div>
-                        <div id="season_main_cast_editor" class="ql-container ql-snow"></div>
                         <textarea class="ta adm-hidden" name="main_cast" id="season_main_cast" rows="4"></textarea>
                     </div>
                     <?php endif; ?>
@@ -415,21 +400,10 @@ const SEASON_MENTION_TYPES = ['character','season','episode','organization','gro
 const seasonEditors = {};
 
 function ensureSeasonEditor(key){
-    if (window.HGJoditConfig.enabled) {
         if (!document.getElementById('season_'+key)) return null;
-        if (!seasonEditors[key]) seasonEditors[key] = window.HGJodit.createForField('season_'+key,'season_'+key+'_editor','season_'+key+'_toolbar',SEASON_MENTION_TYPES);
+        if (!seasonEditors[key]) seasonEditors[key] = window.HGJodit.createForField('season_'+key,SEASON_MENTION_TYPES);
         return seasonEditors[key];
-    }
-    if (seasonEditors[key] || !window.Quill) return seasonEditors[key] || null;
-    const editorSel = `#season_${key}_editor`;
-    const toolbarSel = `#season_${key}_toolbar`;
-    const editorEl = document.querySelector(editorSel);
-    const toolbarEl = document.querySelector(toolbarSel);
-    if (!editorEl || !toolbarEl) return null;
-    const q = new Quill(editorSel, { theme:'snow', modules:{ toolbar: toolbarSel } });
-    if (window.hgMentions) { window.hgMentions.attachQuill(q, { types: SEASON_MENTION_TYPES }); }
-    seasonEditors[key] = q;
-    return q;
+
 }
 
 function ensureSeasonEditors(){
@@ -443,24 +417,16 @@ function setSeasonEditorHtml(key, html){
     if (ta) ta.value = html || '';
     const q = ensureSeasonEditor(key);
     if (q) {
-        if (window.HGJoditConfig.enabled) q.setHtml(html || '');
-        else q.root.innerHTML = html || '';
+        q.setHtml(html || '');
     }
 }
 
 function syncSeasonEditorToTextarea(key){
-    const ta = document.getElementById(`season_${key}`);
+    const ta = document.getElementById('season_'+key);
     if (!ta) return;
-    const q = seasonEditors[key];
-    if (window.HGJoditConfig.enabled) {
-        if (!q) throw new Error('Editor no disponible; no se ha guardado.');
-        q.sync();
-        return;
-    }
-    if (!q) return;
-    const html = q.root.innerHTML || '';
-    const plain = (q.getText() || '').replace(/\s+/g, ' ').trim();
-    ta.value = plain ? html : '';
+    const editor = seasonEditors[key];
+    if (!editor) throw new Error('Editor no disponible; no se ha guardado.');
+    editor.sync();
 }
 
 let seasonEditGeneration = 0;
@@ -528,7 +494,7 @@ async function openSeasonModal(id = null){
 }
 
 function closeSeasonModal(){
-    if (window.HGJoditConfig.enabled) Object.keys(seasonEditors).forEach(function(key){seasonEditors[key].destroy();delete seasonEditors[key];});
+    Object.keys(seasonEditors).forEach(function(key){seasonEditors[key].destroy();delete seasonEditors[key];});
     seasonEditGeneration++;
     document.getElementById('seasonModal').style.display = 'none';
 }
@@ -573,7 +539,3 @@ document.getElementById('seasonForm').addEventListener('submit', function(ev){
 </script>
 
 <?php admin_panel_close(); ?>
-
-
-
-

@@ -6,7 +6,6 @@ if (session_status() === PHP_SESSION_NONE) { @session_start(); }
 if (method_exists($link, 'set_charset')) { $link->set_charset('utf8mb4'); } else { mysqli_set_charset($link, 'utf8mb4'); }
 
 include(__DIR__ . '/../../partials/admin/admin_styles.php');
-include_once(__DIR__ . '/../../partials/admin/quill_toolbar_inner.php');
 include_once(__DIR__ . '/../../helpers/mentions.php');
 require_once(__DIR__ . '/../../helpers/html_sanitizer.php');
 require_once(__DIR__ . '/../../helpers/admin_jodit.php');
@@ -123,9 +122,7 @@ if ($isAjaxRequest && hg_request_query_param($hgRequest, 'ajax_mode') === 'conte
 		if ($raw === null) {
 			hg_admin_json_error('Noticia no encontrada', 404);
 		}
-		hg_admin_json_success(['content'=>($joditConfig['enabled'] ? hg_admin_jodit_editor_html($raw, $joditConfig) : hg_quill_editor_html($raw))]);
-	} catch (DomainException $e) {
-		hg_admin_json_error('Edición bloqueada: este contenido contiene tablas que Quill no puede conservar.', 409);
+		hg_admin_json_success(['content'=>hg_admin_jodit_editor_html($raw, $joditConfig)]);
 	} catch (Throwable $e) {
 		hg_runtime_log_error('admin.news.read', get_class($e));
 		hg_admin_json_error('No se pudo abrir la noticia de forma segura.', 503);
@@ -223,10 +220,6 @@ if ($ajaxSaveDelete) {
 					<input class="inp" type="text" name="titulo" id="news_titulo" required>
 					<label>Mensaje</label>
 					<div>
-						<div id="news_toolbar" class="ql-toolbar ql-snow">
-                            <?= admin_quill_toolbar_inner(); ?>
-                        </div>
-						<div id="news_editor" class="ql-container ql-snow"></div>
 						<textarea class="ta adm-hidden" name="message" id="news_mensaje" rows="10"></textarea>
 					</div>
 				</div>
@@ -331,17 +324,9 @@ function esc(s){
 }
 
 function ensureEditor(){
-    if (window.HGJoditConfig.enabled) {
-        if (!newsEditor) newsEditor = window.HGJodit.createForField('news_mensaje', 'news_editor', 'news_toolbar');
+        if (!newsEditor) newsEditor = window.HGJodit.createForField('news_mensaje');
         return newsEditor;
-    }
-	if (!newsEditor && window.Quill) {
-		newsEditor = new Quill('#news_editor', {
-			theme: 'snow',
-			modules: { toolbar: '#news_toolbar' }
-		});
-		if (window.hgMentions) { window.hgMentions.attachQuill(newsEditor, { types: ['character','season','episode','organization','group','gift','rite','totem','discipline','item','trait','background','merit','flaw','merydef','doc'] }); }
-	}
+
 }
 
 let newsEditGeneration = 0;
@@ -371,7 +356,7 @@ async function openNewsModal(id = null){
 	document.getElementById('news_autor').value = '';
 	document.getElementById('news_titulo').value = '';
 	document.getElementById('news_mensaje').value = '';
-	if (newsEditor) { if (window.HGJoditConfig.enabled) newsEditor.setHtml(''); else newsEditor.root.innerHTML = ''; }
+	if (newsEditor) { newsEditor.setHtml(''); }
 
 	if (id) {
 		if (row) {
@@ -380,7 +365,7 @@ async function openNewsModal(id = null){
 			document.getElementById('news_autor').value = row.author || '';
 			document.getElementById('news_titulo').value = row.title || '';
 			document.getElementById('news_mensaje').value = msg;
-			if (newsEditor) { if (window.HGJoditConfig.enabled) newsEditor.setHtml(msg); else newsEditor.root.innerHTML = msg; }
+			if (newsEditor) { newsEditor.setHtml(msg); }
 		}
 	} else {
 		document.getElementById('newsModalTitle').textContent = 'Nueva noticia';
@@ -389,8 +374,8 @@ async function openNewsModal(id = null){
 }
 
 function closeNewsModal(){
-    if (window.HGJoditConfig.enabled && newsEditor) { newsEditor.destroy(); newsEditor = null; }
-    
+    if (newsEditor) { newsEditor.destroy(); newsEditor = null; }
+
 	newsEditGeneration++;
 	document.getElementById('newsModal').style.display = 'none';
 }
@@ -465,16 +450,12 @@ function applyQuickFilter(){
 
 document.getElementById('newsForm').addEventListener('submit', function(ev){
 	ev.preventDefault();
-	if (window.HGJoditConfig.enabled) {
+	{
         try {
             if (!newsEditor) throw new Error('Editor no disponible; no se ha guardado.');
             newsEditor.sync();
         } catch (err) { alert(err.message); return; }
-    } else if (newsEditor) {
-		const html = newsEditor.root.innerHTML || '';
-		const plain = (newsEditor.getText() || '').replace(/\s+/g,' ').trim();
-		document.getElementById('news_mensaje').value = plain ? html : '';
-	}
+    }
 	if (!String(document.getElementById('news_mensaje').value || '').trim()) {
 		alert('El mensaje es obligatorio.');
 		return;
@@ -504,8 +485,3 @@ bindRows();
 </script>
 
 <?php admin_panel_close(); ?>
-
-
-
-
-

@@ -3,9 +3,9 @@ declare(strict_types=1);
 require_once dirname(__DIR__, 2) . '/app/helpers/html_sanitizer.php';
 
 $candidate = $argv[1] ?? '';
-if (!in_array($candidate, ['quill2', 'jodit'], true)) exit(2);
-$js = $candidate === 'quill2' ? 'editor-lab/quill/dist/quill.js' : 'editor-lab/jodit/es2021/jodit.min.js';
-$css = $candidate === 'quill2' ? 'editor-lab/quill/dist/quill.snow.css' : 'editor-lab/jodit/es2021/jodit.min.css';
+if ($candidate !== 'jodit') exit(2);
+$js = 'editor-lab/jodit/es2021/jodit.min.js';
+$css = 'editor-lab/jodit/es2021/jodit.min.css';
 $fixtures = [
     'baseline' => '<h2>Crónica</h2><p><strong>Negrita</strong> <em>Cursiva</em> <a href="/characters/ejemplo">Enlace</a></p>',
     'rich' => '<p>Antes <a href="/characters/ejemplo" class="hg-mention" data-type="character" data-id="42" target="_blank">Personaje</a></p>'
@@ -14,7 +14,7 @@ $fixtures = [
 $fixtures = array_map('hg_sanitize_rich_html', $fixtures);
 ?>
 <!doctype html>
-<html lang="es"><head><meta charset="UTF-8"><title>HG Quill browser regression</title>
+<html lang="es"><head><meta charset="UTF-8"><title>HG Jodit browser regression</title>
 <link rel="stylesheet" href="<?= $css ?>"></head><body>
 <div id="editors"></div><pre id="result">{"error":"browser did not execute"}</pre>
 <script src="<?= $js ?>"></script>
@@ -35,7 +35,7 @@ $fixtures = array_map('hg_sanitize_rich_html', $fixtures);
         text: root.textContent.replace(/\s+/g,' ').trim()
     });
     const candidate = <?= json_encode($candidate, JSON_THROW_ON_ERROR) ?>;
-    const report = {candidate, version: candidate === 'quill2' ? window.Quill && Quill.version : window.Jodit && Jodit.version};
+    const report = {candidate, version: window.Jodit && Jodit.version};
     try {
         for (const [name, source] of Object.entries(fixtures)) {
             const input = document.createElement('div');
@@ -43,19 +43,7 @@ $fixtures = array_map('hg_sanitize_rich_html', $fixtures);
             const host = document.createElement('div');
             document.getElementById('editors').appendChild(host);
             let editor, loaded, edited;
-            if (candidate === 'quill2') {
-                editor = new Quill(host, {theme:'snow', modules:{toolbar:false, table:true}});
-                // Use the public import API; test public HTML export too.
-                editor.clipboard.dangerouslyPasteHTML(source, 'api');
-                await delay();
-                const output = document.createElement('div');
-                output.innerHTML = editor.getSemanticHTML();
-                loaded = markers(output);
-                editor.insertText(0, 'X', 'user');
-                await delay();
-                output.innerHTML = editor.getSemanticHTML();
-                edited = markers(output);
-            } else {
+
                 const textarea = document.createElement('textarea');
                 host.appendChild(textarea);
                 editor = Jodit.make(textarea, {toolbar:false, statusbar:false, spellcheck:false, cleanHTML:{removeEmptyElements:false}});
@@ -69,7 +57,7 @@ $fixtures = array_map('hg_sanitize_rich_html', $fixtures);
                 await delay();
                 output.innerHTML = editor.value;
                 edited = markers(output);
-            }
+
             const expected = markers(input);
             const structureKeys = Object.keys(expected).filter(k => k !== 'text');
             const loadedOk = structureKeys.every(k => expected[k] === loaded[k]) && expected.text === loaded.text;

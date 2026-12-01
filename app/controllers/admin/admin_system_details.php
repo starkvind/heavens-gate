@@ -7,7 +7,6 @@ if (session_status() === PHP_SESSION_NONE) { @session_start(); }
 if (method_exists($link, 'set_charset')) { $link->set_charset('utf8mb4'); } else { mysqli_set_charset($link, 'utf8mb4'); }
 
 include(__DIR__ . '/../../partials/admin/admin_styles.php');
-include_once(__DIR__ . '/../../partials/admin/quill_toolbar_inner.php');
 include_once(__DIR__ . '/../../helpers/mentions.php');
 require_once(__DIR__ . '/../../helpers/html_sanitizer.php');
 require_once(__DIR__ . '/../../helpers/admin_jodit.php');
@@ -243,7 +242,6 @@ $isAjaxCrudRequest = (
     )
 );
 
-$quillToolbarInner = admin_quill_toolbar_inner();
 
 // Guardado
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['crud_action']) && isset($_POST['crud_tab'])) {
@@ -467,10 +465,8 @@ if (hg_request_query_param($hgRequest, 'ajax_mode') === 'content') {
         $selectedMeta = meta_for($link, $selectedTab, $opts_origins, $opts_systems, $energyBridgeSupport);
         $fields = hg_system_details_admin_rich_content($link, $selectedMeta, $id);
         if ($fields === null) hg_admin_json_error('Registro no encontrado', 404);
-        foreach ($fields as $key => $value) $fields[$key] = ($joditConfig['enabled'] ? hg_admin_jodit_editor_html((string)$value, $joditConfig) : hg_quill_editor_html((string)$value));
+        foreach ($fields as $key => $value) $fields[$key] = hg_admin_jodit_editor_html((string)$value, $joditConfig);
         hg_admin_json_success(['fields'=>$fields]);
-    } catch (DomainException $e) {
-        hg_admin_json_error('Edición bloqueada: este contenido contiene tablas que Quill no puede conservar.', 409);
     } catch (Throwable $e) {
         hg_runtime_log_error('admin.system_details.read', get_class($e));
         hg_admin_json_error('No se pudo abrir el registro de forma segura.', 503);
@@ -712,7 +708,6 @@ window.ADMIN_CSRF_TOKEN = <?= json_encode($CSRF, JSON_HEX_TAG|JSON_HEX_APOS|JSON
 var TAB = <?= json_encode($tab, JSON_HEX_TAG|JSON_HEX_APOS|JSON_HEX_QUOT|JSON_HEX_AMP|JSON_UNESCAPED_UNICODE); ?>;
 var META = <?= json_encode($META, JSON_HEX_TAG|JSON_HEX_APOS|JSON_HEX_QUOT|JSON_HEX_AMP|JSON_UNESCAPED_UNICODE); ?>;
 var HG_MENTION_TYPES = ['character','season','episode','organization','group','gift','rite','totem','discipline','item','trait','background','merit','flaw','merydef','doc','system','breed','auspice','tribe'];
-var QUILL_TOOLBAR_INNER = <?= json_encode($quillToolbarInner, JSON_HEX_TAG|JSON_HEX_APOS|JSON_HEX_QUOT|JSON_HEX_AMP|JSON_UNESCAPED_UNICODE); ?>;
 
 var ROWMAP = <?= json_encode($rowMap, JSON_HEX_TAG|JSON_HEX_APOS|JSON_HEX_QUOT|JSON_HEX_AMP|JSON_UNESCAPED_UNICODE); ?>;
 var OPTS_ORIGINS = <?= json_encode(array_map(fn($r)=>['id'=>(int)$r['id'], 'name'=>$r['name']], $opts_origins), JSON_HEX_TAG|JSON_HEX_APOS|JSON_HEX_QUOT|JSON_HEX_AMP|JSON_UNESCAPED_UNICODE); ?>;
@@ -755,58 +750,30 @@ function pickOptsForField(fieldKey){
   return [];
 }
 
-var QUILL_MAP = {};
+var JODIT_MAP = {};
 
 function resetEditors(){
-  if (window.HGJoditConfig.enabled) Object.values(QUILL_MAP).forEach(function(editor){editor.destroy();});
-  QUILL_MAP = {};
+  Object.values(JODIT_MAP).forEach(function(editor){editor.destroy();});
+  JODIT_MAP = {};
 }
 
 function initEditors(){
-  if (window.HGJoditConfig.enabled) {
     document.querySelectorAll('[data-wys="1"]').forEach(function(wrap){
       var id=wrap.getAttribute('data-ta');
-      if (!QUILL_MAP[id]) QUILL_MAP[id]=window.HGJodit.createForField(id,wrap.getAttribute('data-editor'),wrap.getAttribute('data-toolbar'),HG_MENTION_TYPES);
+      if (!JODIT_MAP[id]) JODIT_MAP[id]=window.HGJodit.createForField(id,HG_MENTION_TYPES);
     });
     return;
-  }
-  if (typeof Quill === 'undefined') return;
-  document.querySelectorAll('[data-wys="1"]').forEach(function(wrap){
-    var taId = wrap.getAttribute('data-ta');
-    var toolbarId = wrap.getAttribute('data-toolbar');
-    var editorId  = wrap.getAttribute('data-editor');
-    if (!taId || QUILL_MAP[taId]) return;
-    var textarea = document.getElementById(taId);
-    var toolbar  = document.getElementById(toolbarId);
-    var editor   = document.getElementById(editorId);
-    if (!textarea || !toolbar || !editor) return;
-    var q = new Quill(editor, { theme: 'snow', modules: { toolbar: toolbar, clipboard: { matchVisual: false } } });
-    var html = textarea.value || '';
-    q.root.innerHTML = html;
-    QUILL_MAP[taId] = q;
-    if (window.hgMentions && HG_MENTION_TYPES) {
-      window.hgMentions.attachQuill(q, { types: HG_MENTION_TYPES });
-    }
-  });
+
 }
 
 function syncEditorsToTextarea(){
-  if (window.HGJoditConfig.enabled) {
     document.querySelectorAll('[data-wys="1"]').forEach(function(wrap){
       var id=wrap.getAttribute('data-ta');
-      if (!QUILL_MAP[id]) throw new Error('Editor no disponible; no se ha guardado.');
-      QUILL_MAP[id].sync();
+      if (!JODIT_MAP[id]) throw new Error('Editor no disponible; no se ha guardado.');
+      JODIT_MAP[id].sync();
     });
     return;
-  }
-  Object.keys(QUILL_MAP).forEach(function(taId){
-    var q = QUILL_MAP[taId];
-    var textarea = document.getElementById(taId);
-    if (!q || !textarea) return;
-    var html = q.root.innerHTML || '';
-    var plain = (q.getText() || '').replace(/\s+/g,' ').trim();
-    textarea.value = plain ? html : '';
-  });
+
 }
 
 // Shared by modal editing and the independent list/submit controller below.
@@ -1061,21 +1028,12 @@ function hgSystemDetailsRequest(url, opts){
     if (ui === 'wysiwyg') {
       wrap.className = 'field field-full';
       var taId = 'f_'+k;
-      var toolbarId = 'qt_'+k;
-      var editorId  = 'qe_'+k;
       input = el('textarea', {name:k, id:taId, class:'inp', style:'display:none;'});
       var wysWrap = el('div', {
         'data-wys':'1',
-        'data-ta': taId,
-        'data-toolbar': toolbarId,
-        'data-editor': editorId
+        'data-ta': taId
       });
       wysWrap.className = 'wys-wrap';
-
-      var tb = el('div', {id:toolbarId, class:'ql-toolbar ql-snow'}, QUILL_TOOLBAR_INNER);
-      var ed = el('div', {id:editorId, class:'ql-container ql-snow'});
-      wysWrap.appendChild(tb);
-      wysWrap.appendChild(ed);
 
       label.appendChild(input);
       wrap.appendChild(label);

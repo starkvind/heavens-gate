@@ -6,7 +6,6 @@ if (session_status() === PHP_SESSION_NONE) { @session_start(); }
 if (method_exists($link, 'set_charset')) { $link->set_charset('utf8mb4'); } else { mysqli_set_charset($link, 'utf8mb4'); }
 
 include(__DIR__ . '/../../partials/admin/admin_styles.php');
-include_once(__DIR__ . '/../../partials/admin/quill_toolbar_inner.php');
 include_once(__DIR__ . '/../../helpers/mentions.php');
 require_once(__DIR__ . '/../../helpers/html_sanitizer.php');
 require_once(__DIR__ . '/../../helpers/admin_jodit.php');
@@ -163,9 +162,7 @@ if ($isAjaxRequest && hg_request_query_param($hgRequest, 'ajax_mode') === 'conte
         if ($raw === null) {
             hg_admin_json_error('Registro no encontrado', 404);
         }
-        hg_admin_json_success(['content' => ($joditConfig['enabled'] ? hg_admin_jodit_editor_html($raw, $joditConfig) : hg_quill_editor_html($raw))]);
-    } catch (DomainException $e) {
-        hg_admin_json_error('Edición bloqueada: este contenido contiene tablas que Quill no puede conservar.', 409);
+        hg_admin_json_success(['content' => hg_admin_jodit_editor_html($raw, $joditConfig)]);
     } catch (Throwable $e) {
         hg_runtime_log_error('admin.systems.read', get_class($e));
         hg_admin_json_error('No se pudo abrir el contenido de forma segura.', 503);
@@ -282,10 +279,6 @@ if ($ajaxSaveDelete) {
 
                     <label>Descripción</label>
                     <div>
-                        <div id="system_toolbar" class="ql-toolbar ql-snow">
-                            <?= admin_quill_toolbar_inner(); ?>
-                        </div>
-                        <div id="system_editor" class="ql-container ql-snow"></div>
                         <textarea class="ta adm-hidden" name="descripcion" id="system_desc" rows="8"></textarea>
                     </div>
                 </div>
@@ -392,14 +385,9 @@ function esc(s){
 }
 
 function ensureSysEditor(){
-    if (window.HGJoditConfig.enabled) {
-        if (!sysEditor) sysEditor = window.HGJodit.createForField('system_desc', 'system_editor', 'system_toolbar');
+        if (!sysEditor) sysEditor = window.HGJodit.createForField('system_desc');
         return sysEditor;
-    }
-    if (!sysEditor && window.Quill) {
-        sysEditor = new Quill('#system_editor', { theme:'snow', modules:{ toolbar:'#system_toolbar' } });
-        if (window.hgMentions) { window.hgMentions.attachQuill(sysEditor, { types: ['character','season','episode','organization','group','gift','rite','totem','discipline','item','trait','background','merit','flaw','merydef','doc'] }); }
-    }
+
 }
 
 let systemsEditGeneration = 0;
@@ -431,7 +419,7 @@ async function openSystemModal(id = null){
     document.getElementById('system_formas').value = '0';
     document.getElementById('system_bibliography_id').value = '0';
     document.getElementById('system_desc').value = '';
-    if (sysEditor) { if (window.HGJoditConfig.enabled) sysEditor.setHtml(''); else sysEditor.root.innerHTML = ''; }
+    if (sysEditor) { sysEditor.setHtml(''); }
 
     if (id) {
         if (row) {
@@ -443,7 +431,7 @@ async function openSystemModal(id = null){
             document.getElementById('system_formas').value = row.formas || 0;
             document.getElementById('system_bibliography_id').value = row.bibliography_id || 0;
             document.getElementById('system_desc').value = desc;
-            if (sysEditor) { if (window.HGJoditConfig.enabled) sysEditor.setHtml(desc); else sysEditor.root.innerHTML = desc; }
+            if (sysEditor) { sysEditor.setHtml(desc); }
         }
     } else {
         document.getElementById('systemModalTitle').textContent = 'Nuevo sistema';
@@ -452,7 +440,7 @@ async function openSystemModal(id = null){
 }
 
 function closeSystemModal(){
-    if (window.HGJoditConfig.enabled && sysEditor) { sysEditor.destroy(); sysEditor = null; }
+    if (sysEditor) { sysEditor.destroy(); sysEditor = null; }
      systemsEditGeneration++;
     document.getElementById('systemModal').style.display = 'none';
 }
@@ -529,15 +517,11 @@ function applyQuickFilter(){
 
 document.getElementById('systemForm').addEventListener('submit', function(ev){
     ev.preventDefault();
-    if (window.HGJoditConfig.enabled) {
+    {
         try {
             if (!sysEditor) throw new Error('Editor no disponible; no se ha guardado.');
             sysEditor.sync();
         } catch (err) { alert(err.message); return; }
-    } else if (sysEditor) {
-        const html = sysEditor.root.innerHTML || '';
-        const plain = (sysEditor.getText() || '').replace(/\s+/g,' ').trim();
-        document.getElementById('system_desc').value = plain ? html : '';
     }
     const fd = new FormData(this);
     fd.set('ajax', '1');
@@ -564,7 +548,3 @@ bindRows();
 </script>
 
 <?php admin_panel_close(); ?>
-
-
-
-

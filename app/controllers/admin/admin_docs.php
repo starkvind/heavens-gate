@@ -4,7 +4,7 @@ if (!headers_sent()) {
 }
 /**
  * admin_docs.php - CRUD autocontenido (Documentos + Secciones)
- * WYSIWYG SIN CKEDITOR: Quill (CDN) - sin API key, sin carpetas de plugins.
+ * Editor Jodit comunitario con assets locales.
  *
  * Tablas:
  *  - dim_doc_categories: secciones/categorias (id, kind, sort_order, created_at, updated_at)
@@ -18,7 +18,6 @@ include_once(__DIR__ . '/../../helpers/admin_ajax.php');
 if (!hg_admin_require_db($link)) { return; }
 if (session_status() === PHP_SESSION_NONE) { @session_start(); }
 include_once(__DIR__ . '/../../helpers/admin_ajax.php');
-include_once(__DIR__ . '/../../partials/admin/quill_toolbar_inner.php');
 include_once(__DIR__ . '/../../helpers/mentions.php');
 require_once(__DIR__ . '/../../helpers/html_sanitizer.php');
 include_once(__DIR__ . '/../../helpers/pretty.php');
@@ -104,7 +103,7 @@ function meta_for(string $tab, array $opts_sections, array $opts_origins): array
         'fields' => [
             ['k'=>'section_id','label'=>'Sección', 'ui'=>'select_int', 'db'=>'i','req'=>true,'opts'=>$opts_sections],
             ['k'=>'title',  'label'=>'Título',  'ui'=>'text',       'db'=>'s','req'=>true,'max'=>150],
-            ['k'=>'content',  'label'=>'Texto',   'ui'=>'wysiwyg',    'db'=>'s','req'=>true],   // Quill
+            ['k'=>'content',  'label'=>'Texto',   'ui'=>'wysiwyg',    'db'=>'s','req'=>true],   // HTML enriquecido
             ['k'=>'source', 'label'=>'Fuente',  'ui'=>'textarea',   'db'=>'s','req'=>false],
             ['k'=>'bibliography_id', 'label'=>'Origen',  'ui'=>'select_int', 'db'=>'i','req'=>true,'opts'=>$opts_origins],
         ],
@@ -128,10 +127,8 @@ $isAjaxCrudRequest = (
     )
 );
 
-$quillToolbarInner = admin_quill_toolbar_inner();
 require_once(__DIR__ . '/../../helpers/admin_jodit.php');
 $joditConfig = hg_admin_jodit_settings('docs', 'csrf_admin_docs', $hgRequest);
-$joditPilot = $joditConfig['enabled'];
 $joditReady = $joditConfig['ready'];
 
 /* -----------------------------
@@ -289,11 +286,9 @@ if ($ajaxMode === 'content') {
         if ($raw === null) {
             hg_admin_json_error('Documento no encontrado', 404);
         }
-        if ($joditPilot && !$joditReady) hg_admin_json_error('Faltan los archivos locales de Jodit.', 503);
-        $clean = $joditReady ? hg_sanitize_rich_html($raw) : hg_quill_editor_html($raw);
+        if (!$joditReady) hg_admin_json_error('Faltan los archivos locales de Jodit.', 503);
+        $clean = hg_admin_jodit_editor_html($raw, $joditConfig);
         hg_admin_json_success(['content' => $clean]);
-    } catch (DomainException $e) {
-        hg_admin_json_error('Edición bloqueada: este contenido contiene tablas que Quill no puede conservar.', 409);
     } catch (Throwable $e) {
         hg_runtime_log_error('admin.docs.read', get_class($e));
         hg_admin_json_error('No se pudo abrir el documento de forma segura.', 503);
@@ -531,9 +526,6 @@ function ui_short(string $s, int $n=120): string {
 <link href="/assets/vendor/jodit/4.21.0/jodit.min.css" rel="stylesheet">
 <script src="/assets/vendor/jodit/4.21.0/jodit.min.js"></script>
 <script src="/assets/js/admin/hg-jodit-editor.js"></script>
-<?php elseif (!$joditPilot && $tab === 'docs'): ?>
-<link href="/assets/vendor/quill/1.3.7/quill.snow.css" rel="stylesheet">
-<script src="/assets/vendor/quill/1.3.7/quill.min.js"></script>
 <?php endif; ?>
 <?php include_once(__DIR__ . '/../../partials/admin/mentions_includes.php'); ?>
 <?php
@@ -547,7 +539,6 @@ window.ADMIN_CSRF_TOKEN = <?= json_encode($CSRF, JSON_HEX_TAG|JSON_HEX_APOS|JSON
 var TAB = <?= json_encode($tab, JSON_HEX_TAG|JSON_HEX_APOS|JSON_HEX_QUOT|JSON_HEX_AMP|JSON_UNESCAPED_UNICODE); ?>;
 var META = <?= json_encode($META, JSON_HEX_TAG|JSON_HEX_APOS|JSON_HEX_QUOT|JSON_HEX_AMP|JSON_UNESCAPED_UNICODE); ?>;
 var HG_MENTION_TYPES = ['character','season','episode','organization','group','gift','rite','totem','discipline','item','trait','background','merit','flaw','merydef','doc','system','breed','auspice','tribe'];
-var QUILL_TOOLBAR_INNER = <?= json_encode($quillToolbarInner, JSON_HEX_TAG|JSON_HEX_APOS|JSON_HEX_QUOT|JSON_HEX_AMP|JSON_UNESCAPED_UNICODE); ?>;
 
 var ROWMAP = <?= json_encode($rowMap, JSON_HEX_TAG|JSON_HEX_APOS|JSON_HEX_QUOT|JSON_HEX_AMP|JSON_UNESCAPED_UNICODE); ?>;
 
@@ -560,20 +551,17 @@ function pickOptsForField(fieldKey){
   return [];
 }
 
-// ---- Quill helpers ----
-var QUILL_MAP = {}; // textareaId -> quill instance
+// ---- Editor helpers ----
 var JODIT_MAP = {};
-var JODIT_PILOT = <?= json_encode($joditPilot && $tab === 'docs') ?>;
 var JODIT_READY = <?= json_encode($joditReady && $tab === 'docs') ?>;
 
 function destroyEditors(){
   Object.values(JODIT_MAP).forEach(function(editor){ editor.destroy(); });
   JODIT_MAP = {};
-  QUILL_MAP = {};
 }
 
 function initEditors(){
-  if (JODIT_PILOT) {
+    if (!document.querySelector('[data-wys="1"]')) return;
     if (!JODIT_READY || !window.HGJodit || !window.Jodit) throw new Error('Jodit no disponible; edición bloqueada.');
     document.querySelectorAll('[data-wys="1"]').forEach(function(wrap){
       var id = wrap.getAttribute('data-ta');
@@ -588,43 +576,10 @@ function initEditors(){
       });
     });
     return;
-  }
-  if (typeof Quill === 'undefined') return;
 
-  document.querySelectorAll('[data-wys="1"]').forEach(function(wrap){
-    var taId = wrap.getAttribute('data-ta');
-    var toolbarId = wrap.getAttribute('data-toolbar');
-    var editorId  = wrap.getAttribute('data-editor');
-
-    if (!taId || QUILL_MAP[taId]) return;
-
-    var textarea = document.getElementById(taId);
-    var toolbar  = document.getElementById(toolbarId);
-    var editor   = document.getElementById(editorId);
-    if (!textarea || !toolbar || !editor) return;
-
-    var q = new Quill(editor, {
-      theme: 'snow',
-      modules: {
-        toolbar: toolbar,
-        clipboard: { matchVisual: false }
-      }
-    });
-
-    if (window.hgMentions && HG_MENTION_TYPES) {
-      window.hgMentions.attachQuill(q, { types: HG_MENTION_TYPES });
-    }
-
-    // Cargar HTML inicial desde textarea
-    var html = textarea.value || '';
-    q.root.innerHTML = html;
-
-    QUILL_MAP[taId] = q;
-  });
 }
 
 function syncEditorsToTextarea(){
-  if (JODIT_PILOT) {
     var fields = document.querySelectorAll('[data-wys="1"]');
     for (var wrap of fields) {
       var id = wrap.getAttribute('data-ta');
@@ -632,17 +587,7 @@ function syncEditorsToTextarea(){
       JODIT_MAP[id].sync();
     }
     return;
-  }
-  Object.keys(QUILL_MAP).forEach(function(taId){
-    var q = QUILL_MAP[taId];
-    var textarea = document.getElementById(taId);
-    if (!q || !textarea) return;
 
-    var html = q.root.innerHTML || '';
-    // Normaliza "vacío" de Quill
-    var plain = (q.getText() || '').replace(/\s+/g,' ').trim();
-    textarea.value = plain ? html : '';
-  });
 }
 
 (function(){
@@ -775,38 +720,11 @@ function syncEditorsToTextarea(){
     if (ui === 'wysiwyg') {
       wrap.className = 'field field-full'; // Texto ocupa toda la fila
 
-      // Hidden textarea (lo que viaja al POST) + Quill toolbar + editor
       var taId = 'f_'+k;
-      var toolbarId = 'qt_'+k;
-      var editorId  = 'qe_'+k;
-
       input = el('textarea', {name:k, id:taId, class:'inp', style:'display:none;'});
-      if (JODIT_PILOT) {
-        var jWrap = el('div', {'data-wys':'1','data-ta':taId});
-        jWrap.appendChild(input);
-        label.appendChild(jWrap);
-        wrap.appendChild(label);
-        return wrap;
-      }
-
-      var wysWrap = el('div', {
-        'data-wys':'1',
-        'data-ta': taId,
-        'data-toolbar': toolbarId,
-        'data-editor': editorId
-      });
-      wysWrap.className = 'wys-wrap'; // Para aplicar estilos de scroll interno
-
-      // Toolbar sencilla y estable
-      var tb = el('div', {id:toolbarId, class:'ql-toolbar ql-snow'}, QUILL_TOOLBAR_INNER);
-
-      var ed = el('div', {id:editorId, class:'ql-container ql-snow'}, '');
-
-      wysWrap.appendChild(tb);
-      wysWrap.appendChild(ed);
-
-      label.appendChild(input);
-      label.appendChild(wysWrap);
+      var editorWrap = el('div', {'data-wys':'1','data-ta':taId});
+      editorWrap.appendChild(input);
+      label.appendChild(editorWrap);
       wrap.appendChild(label);
       return wrap;
     }
@@ -1134,18 +1052,3 @@ function syncEditorsToTextarea(){
 
 })();
 </script>
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
