@@ -25,13 +25,11 @@ if (session_status() === PHP_SESSION_NONE) { @session_start(); }
 header('Content-Type: text/html; charset=utf-8');
 if ($link) { mysqli_set_charset($link, "utf8mb4"); }
 include_once(__DIR__ . '/../../helpers/admin_ajax.php');
-include_once(__DIR__ . '/../../partials/admin/quill_toolbar_inner.php');
 include_once(__DIR__ . '/../../domains/powers/admin.php');
 require_once(__DIR__ . '/../../helpers/html_sanitizer.php');
 require_once(__DIR__ . '/../../helpers/admin_jodit.php');
 $joditConfig = hg_admin_jodit_settings('powers', 'csrf_admin_poderes', $hgRequest);
 require_once(__DIR__ . '/../../helpers/mentions.php');
-$quillToolbarInner = admin_quill_toolbar_inner();
 // Subidas de imagen (Dones)
 $DOCROOT = rtrim($_SERVER['DOCUMENT_ROOT'] ?? __DIR__, '/');
 $DON_IMG_UPLOAD_DIR = $DOCROOT . '/public/img/gifts';
@@ -486,10 +484,8 @@ if ($ajaxMode === 'content') {
         $selectedMeta = meta_for($selectedTab, $opts_origen, $opts_systems, $opts_tipo_dones, $opts_tipo_rit, $opts_tipo_tot, $opts_tipo_disc, $giftMechanicsCol, $giftSystemLabelCol);
         $fields = hg_powers_admin_rich_content($link, $selectedMeta, $id);
         if ($fields === null) hg_admin_json_error('Poder no encontrado', 404);
-        foreach ($fields as $key => $value) $fields[$key] = ($joditConfig['enabled'] ? hg_admin_jodit_editor_html((string)$value, $joditConfig) : hg_quill_editor_html((string)$value));
+        foreach ($fields as $key => $value) $fields[$key] = hg_admin_jodit_editor_html((string)$value, $joditConfig);
         hg_admin_json_success(['fields'=>$fields]);
-    } catch (DomainException $e) {
-        hg_admin_json_error('Edición bloqueada: este contenido contiene tablas que Quill no puede conservar.', 409);
     } catch (Throwable $e) {
         hg_runtime_log_error('admin.powers.read', get_class($e));
         hg_admin_json_error('No se pudo abrir el poder de forma segura.', 503);
@@ -737,7 +733,7 @@ function ui_short(string $s, int $n=120): string {
   </div>
 </div>
 
-<!-- Quill (CDN, sin API key, sin carpetas) -->
+<!-- Editor local -->
 <?php include(__DIR__ . '/../../partials/admin/jodit_assets.php'); ?>
 <?php include_once(__DIR__ . '/../../partials/admin/mentions_includes.php'); ?>
 <?php
@@ -751,7 +747,6 @@ window.ADMIN_CSRF_TOKEN = <?= json_encode($CSRF, JSON_HEX_TAG|JSON_HEX_APOS|JSON
 
 <script>
 var HG_MENTION_TYPES = ['character','season','episode','organization','group','gift','rite','totem','discipline','item','trait','background','merit','flaw','merydef','doc','system','breed','auspice','tribe'];
-var QUILL_TOOLBAR_INNER = <?= json_encode($quillToolbarInner, JSON_HEX_TAG|JSON_HEX_APOS|JSON_HEX_QUOT|JSON_HEX_AMP|JSON_UNESCAPED_UNICODE); ?>;
 var TAB = <?= json_encode($tab, JSON_HEX_TAG|JSON_HEX_APOS|JSON_HEX_QUOT|JSON_HEX_AMP|JSON_UNESCAPED_UNICODE|JSON_INVALID_UTF8_SUBSTITUTE); ?>;
 var META = <?= json_encode($META, JSON_HEX_TAG|JSON_HEX_APOS|JSON_HEX_QUOT|JSON_HEX_AMP|JSON_UNESCAPED_UNICODE|JSON_INVALID_UTF8_SUBSTITUTE); ?>;
 var ROWMAP = <?= json_encode($rowMap, JSON_HEX_TAG|JSON_HEX_APOS|JSON_HEX_QUOT|JSON_HEX_AMP|JSON_UNESCAPED_UNICODE|JSON_INVALID_UTF8_SUBSTITUTE); ?>;
@@ -774,69 +769,31 @@ function pickOptsForField(fieldKey){
   return [];
 }
 
-// ---- Quill helpers ----
-var QUILL_MAP = {}; // textareaId -> quill instance
+// ---- Editor helpers ----
+var JODIT_MAP = {}; // textareaId -> editor instance
 
 function destroyEditors(){
-  if (window.HGJoditConfig.enabled) Object.values(QUILL_MAP).forEach(function(editor){editor.destroy();});
-  QUILL_MAP = {};
+  Object.values(JODIT_MAP).forEach(function(editor){editor.destroy();});
+  JODIT_MAP = {};
 }
 
 function initEditors(){
-  if (window.HGJoditConfig.enabled) {
     document.querySelectorAll('[data-wys="1"]').forEach(function(wrap){
       var id=wrap.getAttribute('data-ta');
-      if (!QUILL_MAP[id]) QUILL_MAP[id]=window.HGJodit.createForField(id,wrap.getAttribute('data-editor'),wrap.getAttribute('data-toolbar'),HG_MENTION_TYPES);
+      if (!JODIT_MAP[id]) JODIT_MAP[id]=window.HGJodit.createForField(id,HG_MENTION_TYPES);
     });
     return;
-  }
-  if (typeof Quill === 'undefined') return;
-  document.querySelectorAll('[data-wys=\"1\"]').forEach(function(wrap){
-    var taId = wrap.getAttribute('data-ta');
-    var toolbarId = wrap.getAttribute('data-toolbar');
-    var editorId  = wrap.getAttribute('data-editor');
-    if (!taId || QUILL_MAP[taId]) return;
 
-    var textarea = document.getElementById(taId);
-    var toolbar  = document.getElementById(toolbarId);
-    var editor   = document.getElementById(editorId);
-    if (!textarea || !toolbar || !editor) return;
-
-    var q = new Quill(editor, {
-      theme: 'snow',
-      modules: {
-        toolbar: toolbar,
-        clipboard: { matchVisual: false }
-      }
-    });
-
-    if (window.hgMentions && HG_MENTION_TYPES) {
-      window.hgMentions.attachQuill(q, { types: HG_MENTION_TYPES });
-    }
-
-    var html = textarea.value || '';
-    q.root.innerHTML = html;
-    QUILL_MAP[taId] = q;
-  });
 }
 
 function syncEditorsToTextarea(){
-  if (window.HGJoditConfig.enabled) {
     document.querySelectorAll('[data-wys="1"]').forEach(function(wrap){
       var id=wrap.getAttribute('data-ta');
-      if (!QUILL_MAP[id]) throw new Error('Editor no disponible; no se ha guardado.');
-      QUILL_MAP[id].sync();
+      if (!JODIT_MAP[id]) throw new Error('Editor no disponible; no se ha guardado.');
+      JODIT_MAP[id].sync();
     });
     return;
-  }
-  Object.keys(QUILL_MAP).forEach(function(taId){
-    var q = QUILL_MAP[taId];
-    var textarea = document.getElementById(taId);
-    if (!q || !textarea) return;
-    var html = q.root.innerHTML || '';
-    var plain = (q.getText() || '').replace(/\s+/g,' ').trim();
-    textarea.value = plain ? html : '';
-  });
+
 }
 
 (function(){
@@ -894,24 +851,14 @@ function syncEditorsToTextarea(){
 
     if (ui === 'textarea') {
       var taId = 'f_'+k;
-      var toolbarId = 'qt_'+k;
-      var editorId  = 'qe_'+k;
 
       input = el('textarea', {name:k, id:taId, class:'inp', style:'display:none;'});
 
       var wysWrap = el('div', {
         'data-wys':'1',
-        'data-ta': taId,
-        'data-toolbar': toolbarId,
-        'data-editor': editorId
+        'data-ta': taId
       });
       wysWrap.className = 'wys-wrap';
-
-      var tb = el('div', {id:toolbarId, class:'ql-toolbar ql-snow'}, QUILL_TOOLBAR_INNER);
-      var ed = el('div', {id:editorId, class:'ql-container ql-snow'}, '');
-
-      wysWrap.appendChild(tb);
-      wysWrap.appendChild(ed);
 
       label.appendChild(input);
       label.appendChild(wysWrap);
@@ -1040,7 +987,7 @@ function syncEditorsToTextarea(){
       }
     });
 
-    try { initEditors(); } catch (err) { destroyEditors(); mb.style.display='none'; if (window.HGJoditConfig.enabled) destroyEditors(); alert(err.message); return; }
+    try { initEditors(); } catch (err) { destroyEditors(); mb.style.display='none'; destroyEditors(); alert(err.message); return; }
     mb.style.display = 'flex';
     setTimeout(function(){
       var first = grid.querySelector('input,textarea,select');
@@ -1107,7 +1054,7 @@ function syncEditorsToTextarea(){
       }
     });
 
-    try { initEditors(); } catch (err) { destroyEditors(); mb.style.display='none'; if (window.HGJoditConfig.enabled) destroyEditors(); alert(err.message); return; }
+    try { initEditors(); } catch (err) { destroyEditors(); mb.style.display='none'; destroyEditors(); alert(err.message); return; }
     mb.style.display = 'flex';
     setTimeout(function(){
       var first = grid.querySelector('input,textarea,select');
@@ -1116,8 +1063,8 @@ function syncEditorsToTextarea(){
   }
 
   btnNew.addEventListener('click', openCreate);
-  btnCancel.addEventListener('click', function(){ powerEditGeneration++; mb.style.display='none'; if (window.HGJoditConfig.enabled) destroyEditors(); });
-  mb.addEventListener('click', function(e){ if (e.target === mb) { powerEditGeneration++; mb.style.display='none'; if (window.HGJoditConfig.enabled) destroyEditors(); } });
+  btnCancel.addEventListener('click', function(){ powerEditGeneration++; mb.style.display='none'; destroyEditors(); });
+  mb.addEventListener('click', function(e){ if (e.target === mb) { powerEditGeneration++; mb.style.display='none'; destroyEditors(); } });
 
   function runDeleteCurrent(){
     if (!currentEditRow) {
@@ -1160,7 +1107,7 @@ function syncEditorsToTextarea(){
         alert(msg);
         return;
       }
-      mb.style.display='none'; if (window.HGJoditConfig.enabled) destroyEditors();
+      mb.style.display='none'; destroyEditors();
       if (window.HGAdminHttp && typeof window.HGAdminHttp.notify === 'function') {
         window.HGAdminHttp.notify(json.message || 'Eliminado', 'ok');
       }
@@ -1236,7 +1183,7 @@ function syncEditorsToTextarea(){
         alert(msg);
         return;
       }
-      mb.style.display='none'; if (window.HGJoditConfig.enabled) destroyEditors();
+      mb.style.display='none'; destroyEditors();
       if (window.HGAdminHttp && typeof window.HGAdminHttp.notify === 'function') {
         window.HGAdminHttp.notify(json.message || 'Guardado', 'ok');
       }
@@ -1380,8 +1327,3 @@ function syncEditorsToTextarea(){
   window.runPowerSearch = runSearch;
 })();
 </script>
-
-
-
-
-

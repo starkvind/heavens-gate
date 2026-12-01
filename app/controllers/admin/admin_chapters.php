@@ -14,7 +14,6 @@ require_once(__DIR__ . '/../../helpers/admin_jodit.php');
 $joditConfig = hg_admin_jodit_settings('chapters', 'csrf_admin_chapters', $hgRequest);
 include_once(__DIR__ . '/../../helpers/admin_uploads.php');
 include_once(__DIR__ . '/../../domains/chapters/admin.php');
-include_once(__DIR__ . '/../../partials/admin/quill_toolbar_inner.php');
 
 $CHAPTER_UPLOADDIR = hg_admin_project_root() . '/public/img/chapters';
 $CHAPTER_URLBASE = '/img/chapters';
@@ -121,9 +120,7 @@ if (isset($_GET['ajax']) && $_GET['ajax'] === '1') {
             if ($row === null) {
                 hg_admin_json_error('Capítulo no encontrado', 404);
             }
-            hg_admin_json_success(['content' => ($joditConfig['enabled'] ? hg_admin_jodit_editor_html((string)($row['synopsis'] ?? ''), $joditConfig) : hg_quill_editor_html((string)($row['synopsis'] ?? '')))]);
-        } catch (DomainException $e) {
-            hg_admin_json_error('Edición bloqueada: este contenido contiene tablas que Quill no puede conservar.', 409);
+            hg_admin_json_success(['content' => hg_admin_jodit_editor_html((string)($row['synopsis'] ?? ''), $joditConfig)]);
         } catch (Throwable $e) {
             hg_runtime_log_error('admin.chapters.read', get_class($e));
             hg_admin_json_error('No se pudo abrir el capítulo de forma segura.', 503);
@@ -412,10 +409,6 @@ admin_panel_open('Capítulos', $actions);
                 <?php endif; ?>
                 <label class="adm-grid-full">Sinopsis
                     <div>
-                        <div id="chapter_synopsis_toolbar" class="ql-toolbar ql-snow">
-                            <?= admin_quill_toolbar_inner(); ?>
-                        </div>
-                        <div id="chapter_synopsis_editor" class="ql-container ql-snow"></div>
                         <textarea class="ta adm-hidden" name="synopsis" id="f_synopsis" rows="8"></textarea>
                     </div>
                 </label>
@@ -556,17 +549,9 @@ function upsertChapter(row){
 }
 
 function ensureChapterSynopsisEditor(){
-    if (window.HGJoditConfig.enabled) {
-        if (!chapterSynopsisEditor) chapterSynopsisEditor = window.HGJodit.createForField('f_synopsis', 'chapter_synopsis_editor', 'chapter_synopsis_toolbar');
+        if (!chapterSynopsisEditor) chapterSynopsisEditor = window.HGJodit.createForField('f_synopsis');
         return chapterSynopsisEditor;
-    }
-    if (chapterSynopsisEditor || !window.Quill) return chapterSynopsisEditor;
-    const editor = document.getElementById('chapter_synopsis_editor');
-    const toolbar = document.getElementById('chapter_synopsis_toolbar');
-    if (!editor || !toolbar) return null;
-    chapterSynopsisEditor = new Quill('#chapter_synopsis_editor', { theme:'snow', modules:{ toolbar:'#chapter_synopsis_toolbar' } });
-    if (window.hgMentions) { window.hgMentions.attachQuill(chapterSynopsisEditor, { types: CHAPTER_MENTION_TYPES }); }
-    return chapterSynopsisEditor;
+
 }
 
 function characterLabelById(id){
@@ -649,7 +634,7 @@ async function openChapterModal(id){
     if (imageRemove) imageRemove.checked = false;
     document.getElementById('relationRoleSelect').value = 'npc';
     document.getElementById('f_synopsis').value = synopsisHtml;
-    if (chapterSynopsisEditor) { if (window.HGJoditConfig.enabled) chapterSynopsisEditor.setHtml(synopsisHtml); else chapterSynopsisEditor.root.innerHTML = synopsisHtml; }
+    if (chapterSynopsisEditor) { chapterSynopsisEditor.setHtml(synopsisHtml); }
     document.getElementById('chapterModalTitle').textContent = c ? 'Editar capitulo' : 'Nuevo capitulo';
 
     document.getElementById('chapterModalBack').style.display = 'flex';
@@ -657,8 +642,8 @@ async function openChapterModal(id){
 }
 
 function closeChapterModal(){
-    if (window.HGJoditConfig.enabled && chapterSynopsisEditor) { chapterSynopsisEditor.destroy(); chapterSynopsisEditor = null; }
-    
+    if (chapterSynopsisEditor) { chapterSynopsisEditor.destroy(); chapterSynopsisEditor = null; }
+
     chapterEditGeneration++;
     document.getElementById('chapterModalBack').style.display = 'none';
 }
@@ -797,15 +782,11 @@ document.getElementById('seasonFilter').addEventListener('change', () => { page 
 document.getElementById('btnAddRel').addEventListener('click', addRelation);
 document.getElementById('chapterForm').addEventListener('submit', async (ev) => {
     ev.preventDefault();
-    if (window.HGJoditConfig.enabled) {
+    {
         try {
             if (!chapterSynopsisEditor) throw new Error('Editor no disponible; no se ha guardado.');
             chapterSynopsisEditor.sync();
         } catch (err) { alert(err.message); return; }
-    } else if (chapterSynopsisEditor) {
-        const html = chapterSynopsisEditor.root.innerHTML || '';
-        const plain = (chapterSynopsisEditor.getText() || '').replace(/\s+/g, ' ').trim();
-        document.getElementById('f_synopsis').value = plain ? html : '';
     }
     try {
         const form = document.getElementById('chapterForm');
@@ -832,8 +813,3 @@ renderTable();
 <?php include_once(__DIR__ . '/../../partials/admin/mentions_includes.php'); ?>
 
 <?php admin_panel_close(); ?>
-
-
-
-
-

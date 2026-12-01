@@ -82,71 +82,7 @@
     };
   }
 
-  function attachQuill(quill, opts) {
-    if (!quill) return;
-    var types = (opts && opts.types) ? opts.types : [];
-    var dropdown = createDropdown();
-    var lastQuery = '';
-    var lastType = '';
-    var keyHandler = null;
-    var debounce = null;
 
-    function closeBox() {
-      dropdown.style.display = 'none';
-      if (keyHandler) {
-        quill.root.removeEventListener('keydown', keyHandler);
-        keyHandler = null;
-      }
-    }
-
-    function openBox(items, onPick) {
-      renderList(dropdown, items, onPick);
-      dropdown.style.display = 'block';
-      positionDropdown(dropdown, quill.root);
-      if (keyHandler) quill.root.removeEventListener('keydown', keyHandler);
-      keyHandler = setupKeyboard(dropdown, items, onPick);
-      quill.root.addEventListener('keydown', keyHandler);
-    }
-
-    function insertMention(it, range, startIndex, tokenLen) {
-      var href = it.href || '';
-      var label = it.label || it.pretty_id || ('#' + it.id);
-      quill.deleteText(startIndex, tokenLen, 'user');
-      quill.insertText(startIndex, label, 'link', href, 'user');
-      quill.insertText(startIndex + label.length, ' ', 'user');
-      quill.setSelection(startIndex + label.length + 1, 0, 'user');
-      closeBox();
-    }
-
-    quill.on('text-change', function(){
-      var range = quill.getSelection();
-      if (!range) return closeBox();
-      var text = quill.getText(0, range.index);
-      var match = text.match(/@([a-z_]+)(?:\s+([^@\n]*))?$/i);
-      if (!match) return closeBox();
-      var type = (match[1] || '').toLowerCase();
-      if (types.indexOf(type) === -1) return closeBox();
-      var query = (match[2] || '').trim();
-      if (type !== lastType || query !== lastQuery) {
-        lastType = type;
-        lastQuery = query;
-        if (debounce) clearTimeout(debounce);
-        debounce = setTimeout(function(){
-          fetchMentions(type, query).then(function(items){
-            if (!items.length) return openBox([], function(){});
-            openBox(items, function(it){
-              var startIndex = range.index - match[0].length;
-              insertMention(it, range, startIndex, match[0].length);
-            });
-          });
-        }, 120);
-      }
-    });
-
-    quill.on('selection-change', function(range){
-      if (!range) closeBox();
-    });
-  }
 
   function attachTextarea(textarea, opts) {
     if (!textarea) return;
@@ -286,11 +222,6 @@
 
   function attachAuto() {
     if (!document.querySelectorAll) return;
-    document.querySelectorAll('[data-hg-mentions-quill]').forEach(function(el){
-      var id = el.getAttribute('data-hg-mentions-quill');
-      var q = window.__hgQuillMap && window.__hgQuillMap[id];
-      if (q) attachQuill(q, { types: (el.getAttribute('data-mentions') || '').split(',').filter(Boolean) });
-    });
     document.querySelectorAll('textarea.hg-mention-input').forEach(function(el){
       var types = (el.getAttribute('data-mentions') || '').split(',').filter(Boolean);
       attachTextarea(el, { types: types });
@@ -298,7 +229,6 @@
   }
 
   window.hgMentions = {
-    attachQuill: attachQuill,
     attachJodit: attachJodit,
     attachTextarea: attachTextarea,
     attachAuto: attachAuto

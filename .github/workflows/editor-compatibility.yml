@@ -6,6 +6,7 @@ on:
       - '.github/ci/editor-lab/**'
       - '.github/ci/jodit-pilot-browser.php'
       - 'assets/js/admin/hg-jodit-editor.js'
+      - 'assets/css/hg-rich-text.css'
       - 'app/controllers/admin/admin_system_details.php'
       - 'app/controllers/admin/admin_powers.php'
       - 'app/controllers/admin/admin_seasons.php'
@@ -27,6 +28,7 @@ on:
       - '.github/ci/editor-lab/**'
       - '.github/ci/jodit-pilot-browser.php'
       - 'assets/js/admin/hg-jodit-editor.js'
+      - 'assets/css/hg-rich-text.css'
       - 'app/controllers/admin/admin_system_details.php'
       - 'app/controllers/admin/admin_powers.php'
       - 'app/controllers/admin/admin_seasons.php'
@@ -51,8 +53,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - candidate: quill2
-            package: quill@2.0.3
           - candidate: jodit
             package: jodit@4.21.0
     steps:
@@ -81,14 +81,10 @@ jobs:
           npm --prefix editor-lab audit --json > editor-audit.json || true
           node -e 'const a=require("./editor-audit.json"); if(!a.metadata || !a.metadata.vulnerabilities) throw Error("Missing audit result"); console.log("HG_EDITOR_AUDIT "+JSON.stringify(a.metadata))'
           du -sk editor-lab/node_modules
-          ln -s node_modules/quill editor-lab/quill
           ln -s node_modules/jodit editor-lab/jodit
           if [ "$PACKAGE" = "jodit@4.21.0" ]; then
             wc -c editor-lab/jodit/es2021/jodit.min.{js,css}
             gzip -c editor-lab/jodit/es2021/jodit.min.js | wc -c
-          else
-            wc -c editor-lab/quill/dist/quill.js editor-lab/quill/dist/quill.snow.css
-            gzip -c editor-lab/quill/dist/quill.js | wc -c
           fi
       - name: Compare load and export after editing
         env:
@@ -108,7 +104,7 @@ jobs:
           print("HG_EDITOR_REPORT " + json.dumps(data, ensure_ascii=False))
           if data.get("error"): raise SystemExit("Candidate runtime error")
           if not data.get("baseline_ok") or not data.get("rich_ok"):
-              print("::warning::Candidate loses rich content; not eligible for integration")
+              raise SystemExit("Jodit loses rich content")
           if data.get("candidate") == "jodit" and not data.get("cell_edit_ok"):
               raise SystemExit("Jodit merged-cell editing failed")
           PY
@@ -136,7 +132,7 @@ jobs:
         run: |
           mkdir -p assets/vendor/jodit/4.21.0
           cp editor-lab/jodit/es2021/jodit.min.{js,css} assets/vendor/jodit/4.21.0/
-          HG_JODIT_PILOT_MODULES=docs,news,chapters,items,systems,forms,seasons,powers,system_details php -S 127.0.0.1:9876 .github/ci/jodit-paste-http-router.php > /tmp/hg-jodit-http.log 2>&1 &
+          php -S 127.0.0.1:9876 .github/ci/jodit-paste-http-router.php > /tmp/hg-jodit-http.log 2>&1 &
           pid=$!
           trap 'kill "$pid" 2>/dev/null || true; rm -rf assets/vendor/jodit/4.21.0' EXIT
           python3 .github/ci/jodit-paste-http-regression.py

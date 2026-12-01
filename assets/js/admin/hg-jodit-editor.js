@@ -76,7 +76,7 @@
       }
     };
   }
-  function createForField(textareaId, editorId, toolbarId, types){
+  function createForField(textareaId, types){
     const config=window.HGJoditConfig;
     if(!config || !config.ready) throw new Error('Jodit no disponible; edición bloqueada.');
     const textarea=document.getElementById(textareaId);
@@ -87,11 +87,7 @@
     url.searchParams.set('s',config.section);
     url.searchParams.set('ajax','1');
     url.searchParams.set('ajax_mode','sanitize_paste');
-    const oldEditor=editorId && document.getElementById(editorId);
-    const oldToolbar=toolbarId && document.getElementById(toolbarId);
     const handle=create(textarea,{csrf:csrf.value,pasteUrl:url.toString(),types:types || ['character','season','episode','organization','group','gift','rite','totem','discipline','item','trait','background','merit','flaw','merydef','doc','system','breed','auspice','tribe']});
-    if(oldEditor) oldEditor.style.display='none';
-    if(oldToolbar) oldToolbar.style.display='none';
     return handle;
   }
   window.HGJodit={create,createForField};

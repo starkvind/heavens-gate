@@ -1,5 +1,7 @@
 # Laboratorio de editores HTML
 
+Estado actual: Jodit 4.21.0 es el editor de los nueve módulos. Se retiraron el fallback y los assets de Quill, las variables de piloto y las pruebas de Quill 2. Si faltan los assets Jodit se bloquea la edición; no se guarda HTML parcial. Las clases ql-* del contenido histórico se conservan para mantener su presentación. El resto de este documento registra la evaluación histórica.
+
 Experimento aislado sobre la rama de sanitización. No modifica los editores de la aplicación, no incorpora dependencias npm al despliegue y no usa datos históricos.
 
 Compara Quill 2.0.3 (módulo de tablas, importación y exportación oficiales) y Jodit 4.21.0 (MIT, edición HTML y tablas). La prueba usa el mismo corpus sintético saneado con HTML Purifier que la regresión de Quill 1.3.7. Se comparan encabezados, negritas, cursivas, enlaces, metadatos de menciones, tablas, celdas, rowspan, colspan y texto antes/después de una edición. CI registra auditoría npm y tamaño instalado; esto no mide RAM de Raspberry ni garantiza ausencia de vulnerabilidades.

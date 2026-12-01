@@ -234,12 +234,12 @@
 		border: 1px solid #000099;
 		border-collapse: collapse;
 	}
-	
+
 	.bso_table td, .bso_table th {
 		padding: 0.25em;
 		text-align: left;
 	}
-	
+
 	.bso_table th {
 		background-color: #000055;
 	}
@@ -287,41 +287,8 @@ textarea.inp { min-height:140px; resize:vertical; white-space:pre-wrap; }
 
 @media (max-width:750px){ .grid{ grid-template-columns:1fr; } }
 
-/* ---- Quill (adaptado a tu tema oscuro) ---- */
-.ql-toolbar.ql-snow{
-  border:1px solid #000088 !important;
-  background:#050b36 !important;
-  border-radius:8px 8px 0 0;
-}
-.ql-container.ql-snow{
-  border:1px solid #000088 !important;
-  border-top:none !important;
-  background:#000033 !important;
-  color:#fff !important;
-  border-radius:0 0 8px 8px;
-}
-.ql-editor{ min-height:260px; font-size:12px; }
-.ql-snow .ql-stroke{ stroke:#cfe !important; }
-.ql-snow .ql-fill{ fill:#cfe !important; }
-.ql-snow .ql-picker{ color:#cfe !important; }
-
 /* âœ… Toolbar util: scroll dentro del editor (no dependemos del scroll del modal) */
 .wys-wrap { width:100%; }
-.wys-wrap .ql-toolbar.ql-snow{
-  position: static !important;
-  top: auto !important;
-  z-index: 1;
-}
-.wys-wrap .ql-container.ql-snow{
-  height: min(60vh, 560px);
-  overflow: hidden;
-}
-.wys-wrap .ql-editor{
-  height:100%;
-  overflow-y:auto;
-  padding-bottom:80px;
-}
-
 /* ==== admin.episodios.css ==== */
 /* Popups (comparten clase) */
 	.popup-edit {
@@ -495,13 +462,6 @@ form.inline { display:inline-block; }
 	border-top:1px solid #000088;
 }
 .img-preview{width:90px;height:90px;object-fit:cover;border:1px solid #1b4aa0;border-radius:8px;background:#000022;}
-.ql-toolbar.ql-snow{ background:#050b36; border:1px solid #000088; }
-.ql-container.ql-snow{ background:#000033; border:1px solid #000088; color:#fff; min-height:200px; }
-.ql-editor{ min-height:200px; font-size:12px; }
-.ql-snow .ql-stroke{ stroke:#cfe !important; }
-.ql-snow .ql-fill{ fill:#cfe !important; }
-.ql-snow .ql-picker{ color:#cfe !important; }
-
 /* ==== admin.login.css ==== */
 .admin-login form { display: inline-block; padding: 20px; background: #336699; border: 1px solid #ccc; border-radius: 6px; }
 .admin-login input[type="password"] {
@@ -563,13 +523,6 @@ form.inline { display:inline-block; }
 .modal h3{margin:0 0 8px;color:#33FFFF;}
 .modal-body{flex:1;overflow:auto;padding-right:6px;}
 .modal-actions{display:flex;gap:10px;justify-content:flex-end;padding-top:10px;margin-top:10px;border-top:1px solid #000088;}
-.ql-toolbar.ql-snow{ background:#050b36; border:1px solid #000088; }
-.ql-container.ql-snow{ background:#000033; border:1px solid #000088; color:#fff; min-height:200px; }
-.ql-editor{ min-height:200px; font-size:12px; }
-.ql-snow .ql-stroke{ stroke:#cfe !important; }
-.ql-snow .ql-fill{ fill:#cfe !important; }
-.ql-snow .ql-picker{ color:#cfe !important; }
-
 /* ==== admin.personajes.css ==== */
 .tabla-pj {
     width: 100%;
@@ -1268,29 +1221,6 @@ textarea.inp { min-height:140px; resize:vertical; white-space:pre-wrap; }
     border-radius: 12px;
     padding: 12px;
 }
-.ql-toolbar.ql-snow{
-    border:1px solid #000088 !important;
-    background:#050b36 !important;
-    border-radius:8px 8px 0 0;
-}
-.ql-container.ql-snow{
-    border:1px solid #000088 !important;
-    border-top:none !important;
-    background:#000033 !important;
-    color:#fff !important;
-    border-radius:0 0 8px 8px;
-}
-.ql-editor{ min-height:220px; font-size:12px; }
-.ql-snow .ql-stroke{ stroke:#cfe !important; }
-.ql-snow .ql-fill{ fill:#cfe !important; }
-.ql-snow .ql-picker{ color:#cfe !important; }
-.ql-snow .ql-picker-options{
-    background:#050b36 !important;
-    border:1px solid #000088 !important;
-}
-.ql-snow .ql-picker-item{ color:#cfe !important; }
-
-
 /* ==== extracted: //raspberrypi/SSD Raspberry/html/hg/app/controllers/admin/admin_characters_worlds.php ==== */
 .worlds-wrap{ background:#05014E; border:1px solid #000088; border-radius:12px; padding:12px; }
 .worlds-head{ display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; }
@@ -1374,51 +1304,8 @@ textarea.inp { min-height:140px; resize:vertical; white-space:pre-wrap; }
 
 @media (max-width:750px){ .grid{ grid-template-columns:1fr; } }
 
-/* ---- Quill (adaptado a tu tema oscuro) ---- */
-.ql-toolbar.ql-snow{
-  border:1px solid #000088 !important;
-  background:#050b36 !important;
-  border-radius:8px 8px 0 0;
-}
-.ql-container.ql-snow{
-  border:1px solid #000088 !important;
-  border-top:none !important;
-  background:#000033 !important;
-  color:#fff !important;
-  border-radius:0 0 8px 8px;
-}
-.ql-editor{ min-height:260px; font-size:12px; }
-.ql-snow .ql-stroke{ stroke:#cfe !important; }
-.ql-snow .ql-fill{ fill:#cfe !important; }
-.ql-snow .ql-picker{ color:#cfe !important; }
-
-.ql-snow .ql-picker-options{
-  background:#050b36 !important;
-  border:1px solid #000088 !important;
-}
-.ql-snow .ql-picker-item{
-  color:#cfe !important;
-}
-
-
 /* Toolbar util: scroll dentro del editor (no dependemos del scroll del modal) */
 .wys-wrap { width:100%; }
-.wys-wrap .ql-toolbar.ql-snow{
-  position: static !important;
-  top: auto !important;
-  z-index: 1;
-}
-.wys-wrap .ql-container.ql-snow{
-  height: min(60vh, 560px);
-  overflow: hidden;
-}
-.wys-wrap .ql-editor{
-  height:100%;
-  overflow-y:auto;
-  padding-bottom:80px;
-}
-
-
 /* ==== extracted: //raspberrypi/SSD Raspberry/html/hg/app/controllers/admin/admin_forms.php ==== */
 .modal-back{
   position:fixed; inset:0;
@@ -1440,31 +1327,6 @@ textarea.inp { min-height:140px; resize:vertical; white-space:pre-wrap; }
 }
 .modal form{ display:flex; flex-direction:column; flex:1; }
 .modal-body{ flex:1; overflow:auto; padding-right:6px; min-height:0; }
-.ql-toolbar.ql-snow{
-  border:1px solid #000088 !important;
-  background:#050b36 !important;
-  border-radius:8px 8px 0 0;
-}
-.ql-container.ql-snow{
-  border:1px solid #000088 !important;
-  border-top:none !important;
-  background:#000033 !important;
-  color:#fff !important;
-  border-radius:0 0 8px 8px;
-}
-.ql-editor{ min-height:220px; font-size:12px; }
-.ql-snow .ql-stroke{ stroke:#cfe !important; }
-.ql-snow .ql-fill{ fill:#cfe !important; }
-.ql-snow .ql-picker{ color:#cfe !important; }
-.ql-snow .ql-picker-options{
-  background:#050b36 !important;
-  border:1px solid #000088 !important;
-}
-.ql-snow .ql-picker-item{
-  color:#cfe !important;
-}
-
-
 /* ==== extracted: //raspberrypi/SSD Raspberry/html/hg/app/controllers/admin/admin_gallery.php ==== */
 .container { padding:18px 20px; }
 .msg { background:#0f1724; border:1px solid #1f2a44; padding:10px 12px; margin:10px 0; border-radius:8px; }
@@ -1560,31 +1422,6 @@ form.inline { display:inline-block; }
 .modal form{ display:flex; flex-direction:column; flex:1; }
 .modal-body{ flex:1; overflow:auto; padding-right:6px; }
 
-.ql-toolbar.ql-snow{
-  border:1px solid #000088 !important;
-  background:#050b36 !important;
-  border-radius:8px 8px 0 0;
-}
-.ql-container.ql-snow{
-  border:1px solid #000088 !important;
-  border-top:none !important;
-  background:#000033 !important;
-  color:#fff !important;
-  border-radius:0 0 8px 8px;
-}
-.ql-editor{ min-height:220px; font-size:12px; }
-.ql-snow .ql-stroke{ stroke:#cfe !important; }
-.ql-snow .ql-fill{ fill:#cfe !important; }
-.ql-snow .ql-picker{ color:#cfe !important; }
-.ql-snow .ql-picker-options{
-  background:#050b36 !important;
-  border:1px solid #000088 !important;
-}
-.ql-snow .ql-picker-item{
-  color:#cfe !important;
-}
-
-
 /* ==== extracted: //raspberrypi/SSD Raspberry/html/hg/app/controllers/admin/admin_news.php ==== */
 .modal-back{
   position:fixed; inset:0;
@@ -1605,31 +1442,6 @@ form.inline { display:inline-block; }
 }
 .modal form{ display:flex; flex-direction:column; flex:1; }
 .modal-body{ flex:1; overflow:auto; padding-right:6px; }
-
-.ql-toolbar.ql-snow{
-  border:1px solid #000088 !important;
-  background:#050b36 !important;
-  border-radius:8px 8px 0 0;
-}
-.ql-container.ql-snow{
-  border:1px solid #000088 !important;
-  border-top:none !important;
-  background:#000033 !important;
-  color:#fff !important;
-  border-radius:0 0 8px 8px;
-}
-.ql-editor{ min-height:220px; font-size:12px; }
-.ql-snow .ql-stroke{ stroke:#cfe !important; }
-.ql-snow .ql-fill{ fill:#cfe !important; }
-.ql-snow .ql-picker{ color:#cfe !important; }
-.ql-snow .ql-picker-options{
-  background:#050b36 !important;
-  border:1px solid #000088 !important;
-}
-.ql-snow .ql-picker-item{
-  color:#cfe !important;
-}
-
 
 /* ==== extracted: //raspberrypi/SSD Raspberry/html/hg/app/controllers/admin/admin_pjs.php ==== */
 /* Ajustes Select2 para tu tema oscuro */
@@ -1782,10 +1594,6 @@ form.inline { display:inline-block; }
 .grid label{ font-size:12px; color:#cfe; display:block; text-align: left; }
 .grid input, .grid select, .grid textarea { width:100%; box-sizing:border-box; }
 textarea.inp { min-height:140px; resize:vertical; white-space:pre-wrap; }
-.wys-wrap .ql-toolbar.ql-snow { background:#001144; border:1px solid #333; border-radius:6px 6px 0 0; }
-.wys-wrap .ql-container.ql-snow { background:#000033; border:1px solid #333; border-top:0; border-radius:0 0 6px 6px; }
-.wys-wrap .ql-editor { min-height:140px; color:#fff; }
-.wys-wrap .ql-editor a { color:#33ffff; }
 .image_url-preview{ max-width:120px; max-height:120px; border:1px solid #000088; border-radius:8px; background:#000033; display:block; }
 .modal-actions{ display:flex; gap:10px; justify-content:flex-end; margin-top:10px; }
 @media (max-width:1100px){ .grid{ grid-template-columns:repeat(2, minmax(240px,1fr)); } }
@@ -1836,29 +1644,6 @@ textarea.inp { min-height:140px; resize:vertical; white-space:pre-wrap; }
 }
 .modal form{ display:flex; flex-direction:column; flex:1; }
 .modal-body{ flex:1; overflow:auto; padding-right:6px; min-height:0; }
-.ql-toolbar.ql-snow{
-  border:1px solid #000088 !important;
-  background:#050b36 !important;
-  border-radius:8px 8px 0 0;
-}
-.ql-container.ql-snow{
-  border:1px solid #000088 !important;
-  border-top:none !important;
-  background:#000033 !important;
-  color:#fff !important;
-  border-radius:0 0 8px 8px;
-}
-.ql-editor{ min-height:140px; font-size:12px; }
-.ql-snow .ql-stroke{ stroke:#cfe !important; }
-.ql-snow .ql-fill{ fill:#cfe !important; }
-.ql-snow .ql-picker{ color:#cfe !important; }
-.ql-snow .ql-picker-options{
-  background:#050b36 !important;
-  border:1px solid #000088 !important;
-}
-.ql-snow .ql-picker-item{ color:#cfe !important; }
-
-
 /* ==== extracted: //raspberrypi/SSD Raspberry/html/hg/app/controllers/admin/admin_systems.php ==== */
 .modal-back{
   position:fixed; inset:0;
@@ -1880,32 +1665,6 @@ textarea.inp { min-height:140px; resize:vertical; white-space:pre-wrap; }
 }
 .modal form{ display:flex; flex-direction:column; flex:1; }
 .modal-body{ flex:1; overflow:auto; padding-right:6px; min-height:0; }
-.ql-toolbar.ql-snow{
-  border:1px solid #000088 !important;
-  background:#050b36 !important;
-  border-radius:8px 8px 0 0;
-}
-.ql-container.ql-snow{
-  border:1px solid #000088 !important;
-  border-top:none !important;
-  background:#000033 !important;
-  color:#fff !important;
-  border-radius:0 0 8px 8px;
-}
-.ql-editor{ min-height:220px; font-size:12px; }
-.ql-snow .ql-stroke{ stroke:#cfe !important; }
-.ql-snow .ql-fill{ fill:#cfe !important; }
-.ql-snow .ql-picker{ color:#cfe !important; }
-
-.ql-snow .ql-picker-options{
-  background:#050b36 !important;
-  border:1px solid #000088 !important;
-}
-.ql-snow .ql-picker-item{
-  color:#cfe !important;
-}
-
-
 /* ==== extracted: //raspberrypi/SSD Raspberry/html/hg/app/controllers/admin/admin_systems_resources.php ==== */
 .asr-box { margin-bottom: 14px; }
 .asr-grid { width:100%; border-collapse: collapse; }
@@ -1937,21 +1696,6 @@ textarea.inp { min-height:120px; resize:vertical; white-space:pre-wrap; }
 .image_url-controls .row{ display:flex; align-items:center; gap:10px; }
 .image_url-controls .row label{ margin:0; font-size:11px; color:#cfe; }
 .image_url-controls .row input[type="checkbox"]{ transform:scale(1.05); }
-.ql-toolbar.ql-snow{ border:1px solid #000088 !important; background:#050b36 !important; border-radius:8px 8px 0 0; }
-.ql-container.ql-snow{ border:1px solid #000088 !important; border-top:none !important; background:#000033 !important; color:#fff !important; border-radius:0 0 8px 8px; }
-.ql-editor{ min-height:220px; font-size:12px; }
-.ql-snow .ql-stroke{ stroke:#cfe !important; }
-.ql-snow .ql-fill{ fill:#cfe !important; }
-.ql-snow .ql-picker{ color:#cfe !important; }
-.ql-snow .ql-picker-options{
-  background:#050b36 !important;
-  border:1px solid #000088 !important;
-}
-.ql-snow .ql-picker-item{
-  color:#cfe !important;
-}
-
-
 /* ==== extracted: //raspberrypi/SSD Raspberry/html/hg/app/controllers/admin/admin_traits.php ==== */
 .grid{
     display:grid;

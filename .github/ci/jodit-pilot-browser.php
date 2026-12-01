@@ -1,17 +1,17 @@
 <?php
 declare(strict_types=1);
 require_once dirname(__DIR__, 2) . '/app/helpers/html_sanitizer.php';
-$initial = hg_sanitize_rich_html('<p>Inicio </p><table><tbody><tr><td colspan="2">Celda</td></tr></tbody></table>');
+$initial = hg_sanitize_rich_html('<p class="ql-align-center ql-size-large">Inicio </p><table><tbody><tr><td colspan="2">Celda</td></tr></tbody></table>');
 $clipboard = '<p onclick="void(0)">Pegado <strong>seguro</strong></p><table><tbody><tr><td>Dato</td></tr></tbody></table>';
 $clean = hg_sanitize_rich_html($clipboard);
 ?>
 <!doctype html><html><head><meta charset="UTF-8">
-<link rel="stylesheet" href="editor-lab/jodit/es2021/jodit.min.css"></head><body>
+<link rel="stylesheet" href="editor-lab/jodit/es2021/jodit.min.css"><link rel="stylesheet" href="assets/css/hg-rich-text.css"></head><body>
 <textarea id="source"></textarea>
 <form id="multi" style="display:none">
 <input type="hidden" name="csrf" value="fixture-csrf">
-<div id="oldToolbarA"></div><div id="oldEditorA"></div><textarea id="fieldA" name="description" class="adm-hidden"></textarea>
-<div id="oldToolbarB"></div><div id="oldEditorB"></div><textarea id="fieldB" name="opening" class="adm-hidden"></textarea>
+<textarea id="fieldA" name="description" class="adm-hidden"></textarea>
+<textarea id="fieldB" name="opening" class="adm-hidden"></textarea>
 </form>
 <pre id="result">{"ok":false,"error":"not executed"}</pre>
 <script src="editor-lab/jodit/es2021/jodit.min.js"></script>
@@ -52,6 +52,7 @@ $clean = hg_sanitize_rich_html($clipboard);
     root.dispatchEvent(paste);
     await delay(150);
     handle.sync();
+    result.legacy_presentation=getComputedStyle(root.querySelector('.ql-align-center')).textAlign==='center' && getComputedStyle(root.querySelector('.ql-size-large')).fontSize!==getComputedStyle(root).fontSize;
     result.paste_guard=paste.defaultPrevented && requests===1 && !root.querySelector('[onclick]') && root.textContent.includes('Pegado seguro') && root.textContent.includes('Dato');
     result.paste_table=root.querySelectorAll('table').length===2;
     const drop=new DragEvent('drop',{bubbles:true,cancelable:true,dataTransfer:data});root.dispatchEvent(drop);
@@ -71,8 +72,8 @@ $clean = hg_sanitize_rich_html($clipboard);
     result.mentions_removed_after_destroy=!document.querySelector('.hg-mention-box');
     window.HGJoditConfig={enabled:true,ready:true,section:'admin_seasons'};
     const multi=document.getElementById('multi');
-    const a=HGJodit.createForField('fieldA','oldEditorA','oldToolbarA');
-    const b=HGJodit.createForField('fieldB','oldEditorB','oldToolbarB');
+    const a=HGJodit.createForField('fieldA');
+    const b=HGJodit.createForField('fieldB');
     try {
       multi.style.display='block';
       a.setHtml(initial); b.setHtml('<p>Otro campo</p>');
@@ -80,7 +81,7 @@ $clean = hg_sanitize_rich_html($clipboard);
       a.sync(); b.sync();
       const fd=new FormData(multi);
       result.multi_field=fd.get('description').includes('colspan="2"') && fd.get('opening').includes('Otro campo');
-      result.old_editor_hidden=document.getElementById('oldEditorA').style.display==='none' && document.getElementById('oldToolbarB').style.display==='none';
+      result.no_legacy_editor_hosts=!document.getElementById('oldEditorA') && !document.getElementById('oldToolbarB');
     } finally {a.destroy();b.destroy();}
     result.multi_destroy=!document.querySelector('.hg-mention-box');
     result.no_alerts=alerts.length===0;

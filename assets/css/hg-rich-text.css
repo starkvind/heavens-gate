@@ -1,0 +1,26 @@
+/* Presentation of historical rich HTML; no editor runtime dependency. */
+.ql-align-center { text-align:center; }
+.ql-align-right { text-align:right; }
+.ql-align-justify { text-align:justify; }
+.ql-direction-rtl { direction:rtl; }
+.ql-font-serif { font-family:Georgia, 'Times New Roman', serif; }
+.ql-font-monospace, .ql-syntax { font-family:Monaco, 'Courier New', monospace; }
+.ql-size-small { font-size:.75em; }
+.ql-size-large { font-size:1.5em; }
+.ql-size-huge { font-size:2.5em; }
+.jodit-wysiwyg .ql-indent-1:not(.ql-direction-rtl) { padding-left:3em; }
+.jodit-wysiwyg .ql-indent-1.ql-direction-rtl { padding-right:3em; }
+.jodit-wysiwyg .ql-indent-2:not(.ql-direction-rtl) { padding-left:6em; }
+.jodit-wysiwyg .ql-indent-2.ql-direction-rtl { padding-right:6em; }
+.jodit-wysiwyg .ql-indent-3:not(.ql-direction-rtl) { padding-left:9em; }
+.jodit-wysiwyg .ql-indent-3.ql-direction-rtl { padding-right:9em; }
+.jodit-wysiwyg .ql-indent-4:not(.ql-direction-rtl) { padding-left:12em; }
+.jodit-wysiwyg .ql-indent-4.ql-direction-rtl { padding-right:12em; }
+.jodit-wysiwyg .ql-indent-5:not(.ql-direction-rtl) { padding-left:15em; }
+.jodit-wysiwyg .ql-indent-5.ql-direction-rtl { padding-right:15em; }
+.jodit-wysiwyg .ql-indent-6:not(.ql-direction-rtl) { padding-left:18em; }
+.jodit-wysiwyg .ql-indent-6.ql-direction-rtl { padding-right:18em; }
+.jodit-wysiwyg .ql-indent-7:not(.ql-direction-rtl) { padding-left:21em; }
+.jodit-wysiwyg .ql-indent-7.ql-direction-rtl { padding-right:21em; }
+.jodit-wysiwyg .ql-indent-8:not(.ql-direction-rtl) { padding-left:24em; }
+.jodit-wysiwyg .ql-indent-8.ql-direction-rtl { padding-right:24em; }
