@@ -46,7 +46,7 @@ $clean = hg_sanitize_rich_html($clipboard);
       const sel=window.getSelection();sel.removeAllRanges();sel.addRange(range);
     };
     result.initial_table=!!root.querySelector('td[colspan="2"]');
-    selectEnd(root.querySelector('p'));
+    selectEnd(root.querySelector('h2'));
     const data=new DataTransfer();data.setData('text/html',clipboard);
     const paste=new ClipboardEvent('paste',{clipboardData:data,bubbles:true,cancelable:true});
     root.dispatchEvent(paste);

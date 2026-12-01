@@ -1,7 +1,7 @@
 /* Presentation of historical rich HTML; no editor runtime dependency. */
-.jodit-wysiwyg .ql-align-center, .doc-body .ql-align-center, .hg-mobile-rich-body .ql-align-center, .ql-align-center { text-align:center; }
-.jodit-wysiwyg .ql-align-right, .doc-body .ql-align-right, .hg-mobile-rich-body .ql-align-right, .ql-align-right { text-align:right; }
-.jodit-wysiwyg .ql-align-justify, .doc-body .ql-align-justify, .hg-mobile-rich-body .ql-align-justify, .ql-align-justify { text-align:justify; }
+.jodit-wysiwyg .ql-align-center, .doc-body .ql-align-center, .hg-mobile-rich-body .ql-align-center, .ql-align-center { text-align:center !important; }
+.jodit-wysiwyg .ql-align-right, .doc-body .ql-align-right, .hg-mobile-rich-body .ql-align-right, .ql-align-right { text-align:right !important; }
+.jodit-wysiwyg .ql-align-justify, .doc-body .ql-align-justify, .hg-mobile-rich-body .ql-align-justify, .ql-align-justify { text-align:justify !important; }
 .jodit-wysiwyg .ql-direction-rtl, .doc-body .ql-direction-rtl, .hg-mobile-rich-body .ql-direction-rtl, .ql-direction-rtl { direction:rtl; }
 .jodit-wysiwyg .ql-font-serif, .doc-body .ql-font-serif, .hg-mobile-rich-body .ql-font-serif, .ql-font-serif { font-family:Georgia, 'Times New Roman', serif; }
 .jodit-wysiwyg .ql-font-monospace, .jodit-wysiwyg .ql-syntax, .doc-body .ql-font-monospace, .doc-body .ql-syntax, .hg-mobile-rich-body .ql-font-monospace, .hg-mobile-rich-body .ql-syntax, .ql-font-monospace, .ql-syntax { font-family:Monaco, 'Courier New', monospace; }
