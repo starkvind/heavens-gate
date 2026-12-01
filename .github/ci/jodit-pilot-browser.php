@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 require_once dirname(__DIR__, 2) . '/app/helpers/html_sanitizer.php';
-$initial = hg_sanitize_rich_html('<p class="ql-align-center ql-size-large">Inicio </p><table><tbody><tr><td colspan="2">Celda</td></tr></tbody></table>');
+$initial = hg_sanitize_rich_html('<h2 class="ql-align-center ql-size-large">Inicio </h2><table><tbody><tr><td colspan="2">Celda</td></tr></tbody></table>');
 $clipboard = '<p onclick="void(0)">Pegado <strong>seguro</strong></p><table><tbody><tr><td>Dato</td></tr></tbody></table>';
 $clean = hg_sanitize_rich_html($clipboard);
 ?>

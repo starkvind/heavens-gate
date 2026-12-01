@@ -286,7 +286,7 @@ if ($ajaxMode === 'content') {
         if ($raw === null) {
             hg_admin_json_error('Documento no encontrado', 404);
         }
-        if ($joditPilot && !$joditReady) hg_admin_json_error('Faltan los archivos locales de Jodit.', 503);
+        if (!$joditReady) hg_admin_json_error('Faltan los archivos locales de Jodit.', 503);
         $clean = hg_admin_jodit_editor_html($raw, $joditConfig);
         hg_admin_json_success(['content' => $clean]);
     } catch (Throwable $e) {

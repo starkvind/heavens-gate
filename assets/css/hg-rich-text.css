@@ -1,13 +1,13 @@
 /* Presentation of historical rich HTML; no editor runtime dependency. */
-.ql-align-center { text-align:center; }
-.ql-align-right { text-align:right; }
-.ql-align-justify { text-align:justify; }
-.ql-direction-rtl { direction:rtl; }
-.ql-font-serif { font-family:Georgia, 'Times New Roman', serif; }
-.ql-font-monospace, .ql-syntax { font-family:Monaco, 'Courier New', monospace; }
-.ql-size-small { font-size:.75em; }
-.ql-size-large { font-size:1.5em; }
-.ql-size-huge { font-size:2.5em; }
+.jodit-wysiwyg .ql-align-center, .doc-body .ql-align-center, .hg-mobile-rich-body .ql-align-center, .ql-align-center { text-align:center; }
+.jodit-wysiwyg .ql-align-right, .doc-body .ql-align-right, .hg-mobile-rich-body .ql-align-right, .ql-align-right { text-align:right; }
+.jodit-wysiwyg .ql-align-justify, .doc-body .ql-align-justify, .hg-mobile-rich-body .ql-align-justify, .ql-align-justify { text-align:justify; }
+.jodit-wysiwyg .ql-direction-rtl, .doc-body .ql-direction-rtl, .hg-mobile-rich-body .ql-direction-rtl, .ql-direction-rtl { direction:rtl; }
+.jodit-wysiwyg .ql-font-serif, .doc-body .ql-font-serif, .hg-mobile-rich-body .ql-font-serif, .ql-font-serif { font-family:Georgia, 'Times New Roman', serif; }
+.jodit-wysiwyg .ql-font-monospace, .jodit-wysiwyg .ql-syntax, .doc-body .ql-font-monospace, .doc-body .ql-syntax, .hg-mobile-rich-body .ql-font-monospace, .hg-mobile-rich-body .ql-syntax, .ql-font-monospace, .ql-syntax { font-family:Monaco, 'Courier New', monospace; }
+.jodit-wysiwyg .ql-size-small, .doc-body .ql-size-small, .hg-mobile-rich-body .ql-size-small, .ql-size-small { font-size:.75em; }
+.jodit-wysiwyg .ql-size-large, .doc-body .ql-size-large, .hg-mobile-rich-body .ql-size-large, .ql-size-large { font-size:1.5em; }
+.jodit-wysiwyg .ql-size-huge, .doc-body .ql-size-huge, .hg-mobile-rich-body .ql-size-huge, .ql-size-huge { font-size:2.5em; }
 .jodit-wysiwyg .ql-indent-1:not(.ql-direction-rtl) { padding-left:3em; }
 .jodit-wysiwyg .ql-indent-1.ql-direction-rtl { padding-right:3em; }
 .jodit-wysiwyg .ql-indent-2:not(.ql-direction-rtl) { padding-left:6em; }
