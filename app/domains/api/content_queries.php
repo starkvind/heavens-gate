@@ -29,7 +29,8 @@ $aliases=[
  'tribes'=>'tribus','documents'=>'escritos','chronicles'=>'cronicas',
  'misc-systems'=>'misc_sistemas','merits'=>'merydef','flaws'=>'merydef','backgrounds'=>'habilidades',
  'clans'=>'organizations','clanes'=>'organizations','organizaciones'=>'organizations',
- 'packs'=>'groups','manadas'=>'groups','rolls'=>'tiradas','dice'=>'tiradas'
+ 'packs'=>'groups','manadas'=>'groups','rolls'=>'tiradas','dice'=>'tiradas',
+ 'mapas'=>'maps','pois'=>'map_pois','localizaciones'=>'map_pois','areas'=>'map_areas','categorias_mapas'=>'map_categories','bso'=>'soundtracks','ost'=>'soundtracks','bandas_sonoras'=>'soundtracks','canciones'=>'soundtracks','enlaces_bso'=>'soundtrack_links','cronologia'=>'timeline','events'=>'timeline'
 ];
 $resource=$aliases[$resource]??$resource;
 $catalog=hg_search_catalog($link);
@@ -47,7 +48,20 @@ if ($resource==='catalog') {
  $items[]=['resource'=>'groups','label'=>'Manadas y grupos activos'];
  $items[]=['resource'=>'forum','label'=>'Temas publicados del foro'];
  $items[]=['resource'=>'tiradas','label'=>'Tiradas publicadas en el foro'];
+ $items[]=['resource'=>'maps','label'=>'Mapas'];
+ $items[]=['resource'=>'map_pois','label'=>'Puntos de interés'];
+ $items[]=['resource'=>'map_areas','label'=>'Áreas de mapas'];
+ $items[]=['resource'=>'map_categories','label'=>'Categorías de mapas'];
+ $items[]=['resource'=>'soundtracks','label'=>'Banda sonora'];
+ $items[]=['resource'=>'soundtrack_links','label'=>'Asociaciones musicales'];
+ $items[]=['resource'=>'timeline','label'=>'Cronología publicada'];
  $send(['ok'=>true,'version'=>'1','read_only'=>true,'items'=>$items]); return;
+}
+$atlasResources=['maps','map_pois','map_areas','map_categories','soundtracks','soundtrack_links','timeline'];
+if (in_array($resource, $atlasResources, true)) {
+    require_once __DIR__ . '/content_atlas_music.php';
+    hg_content_api_atlas_handle($link,$resource,$id,$q,$limit,$offset,$page,$hgRequest,$send);
+    return;
 }
 if (in_array($resource, ['organizations', 'groups'], true)) {
     require_once __DIR__ . '/content_organizations.php';

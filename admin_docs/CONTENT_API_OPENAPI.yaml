@@ -11,13 +11,16 @@ paths:
   /api/v1/content:
     get:
       operationId: readHeavensGateContent
-      summary: Search published entities and forum topics, or read an approved forum dice roll by ID
+      summary: Search published entities, maps, music, timeline and forum content
       description: >-
         Use resource=catalog first to see supported sections. Forum requires topic_id
         to read approved messages in an editorially enabled topic; without it returns
         the published topic list. Resource=tiradas (alias rolls/dice) requires id and
         returns the stored dice roll ONLY when referenced by BBCode in an approved
         post in an enabled topic. Roll lists and arbitrary searches are disabled.
+        Maps, POIs, areas, categories, songs, song associations and active timeline events support paginated search and ID detail.
+        POIs and areas retain their original map ID; geometry follows the public map representation.
+        Song associations return the stored entity type and ID, not inferred narrative links.
         The read response never contains roller IP or internal admin data.
       parameters:
         - name: resource
@@ -26,7 +29,7 @@ paths:
           schema:
             type: string
             default: catalog
-          description: "catalog, characters, episodes, seasons, forum, inventory, powers, systems, attributes, skills, traits, backgrounds, merits-flaws, maneuvers, actions, conditions, rites, totems, disciplines, archetypes, forms, resources, breeds, auspices, tribes, documents, chronicles, organizations, groups, tiradas (alias rolls/dice) and additional catalog sections"
+          description: "catalog, characters, episodes, seasons, forum, inventory, powers, systems, attributes, skills, traits, backgrounds, merits-flaws, maneuvers, actions, conditions, rites, totems, disciplines, archetypes, forms, resources, breeds, auspices, tribes, documents, chronicles, organizations, groups, tiradas (alias rolls/dice), maps, map_pois, map_areas, map_categories, soundtracks, soundtrack_links, timeline and additional catalog sections"
         - name: id
           in: query
           schema:
@@ -51,6 +54,26 @@ paths:
             type: integer
             minimum: 1
           description: Optional active manada/group membership filter for resource=characters or biografias lists; incompatible with entity id.
+        - name: map_id
+          in: query
+          schema: {type: integer, minimum: 1}
+          description: Filter map_pois, map_areas or map_categories by map ID.
+        - name: category_id
+          in: query
+          schema: {type: integer, minimum: 1}
+          description: Filter map_pois or map_areas by category ID.
+        - name: soundtrack_id
+          in: query
+          schema: {type: integer, minimum: 1}
+          description: Filter soundtrack_links by song ID.
+        - name: object_type
+          in: query
+          schema: {type: string, enum: [personaje, temporada, episodio]}
+          description: Linked entity type for soundtracks or soundtrack_links.
+        - name: object_id
+          in: query
+          schema: {type: integer, minimum: 1}
+          description: Linked entity ID; requires object_type.
         - name: q
           in: query
           schema:

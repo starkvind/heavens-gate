@@ -89,3 +89,31 @@ the real roll 46, message 1111, topic 77, and 404 for both unpublished
 and nonexistent rolls using the **connected** Heaven's Gate API access.
 A GitHub merge alone does not deploy the Raspberry and cannot satisfy
 that end-to-end acceptance gate. The API remains read-only.
+
+## Maps, soundtrack and timeline extension (2026-12-10)
+
+The existing read-only REST route and MCP tool accept new catalog resources:
+
+| Resource | Detail / search |
+|---|---|
+| maps | Map ID, name, slug, center and bounds; search name/slug |
+| map_pois | POI ID, name, description, coordinates, map/category IDs and names, thumbnail and detail URL; filter map_id/category_id |
+| map_areas | Area ID, name, description, map/category IDs and names, geometry; filter map_id/category_id |
+| map_categories | Category ID, name, color, sort order; filter map_id |
+| soundtracks | Song ID, context title, real title, artist, YouTube URL; search title/artist, optionally filter object_type/object_id |
+| soundtrack_links | Association ID, soundtrack ID, entity type/ID/name, track metadata; filter soundtrack_id/object_type/object_id |
+| timeline | Active published events; detail includes linked characters, episodes, chronicles and realities |
+
+Use the unchanged resource/q/id/page/limit parameters or the additional optional filters above. The existing MCP tool is still `heavens_gate_content`; no new credentials, endpoint or migration. If a client caches the previous tool schema, refresh its discovery to expose the new filter parameters; q also searches map or associated entity names. IDs are local to each resource. Map membership is preserved, not inferred from geographic coordinates or Gaia scope. Song associations are persisted bridges, not guessed; invalid/dangling associations are omitted. An object_id filter requires object_type (personaje, temporada, episodio). New filters are rejected on incompatible resources or when used with id. Timeline only returns is_active=1.
+
+Examples (MCP arguments):
+
+```json
+{"resource":"maps","q":"Arco de Corocotta"}
+{"resource":"map_pois","q":"Arco de Corocotta","limit":10}
+{"resource":"map_areas","q":"Arco de Corocotta","limit":10}
+{"resource":"soundtrack_links","q":"Brisa del Sur","limit":10}
+{"resource":"timeline","limit":2}
+````
+
+Production acceptance requires Raspberry deployment and actual authenticated calls. The code does not establish that the map name exists or that the deployment is current.

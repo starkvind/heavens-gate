@@ -7,7 +7,7 @@ function hg_mcp_tool_definitions(): array
 {
     return [[
         'name' => 'heavens_gate_content',
-        'description' => 'Read Heaven\'s Gate website information: catalog, characters, episodes, seasons, rules, powers, inventory, published forum topics, and dice rolls referenced in approved published posts (resource=tiradas, id). The website is not the canon authority; consult the continuity repository for authoritative decisions.',
+        'description' => 'Read Heaven\'s Gate website information: catalog, characters, episodes, seasons, rules, powers, inventory, maps, points of interest, map areas, soundtrack songs and links, timeline, published forum topics, and dice rolls referenced in approved published posts (resource=tiradas, id). The website is not the canon authority; consult the continuity repository for authoritative decisions.',
         'inputSchema' => [
             'type' => 'object',
             'properties' => [
@@ -17,6 +17,11 @@ function hg_mcp_tool_definitions(): array
                 'topic_id' => ['type' => 'integer', 'minimum' => 1, 'description' => 'Forum topic ID; only approved topics can be read'],
                 'organization_id' => ['type' => 'integer', 'minimum' => 1, 'description' => 'Filter character list to active members of an organization'],
                 'group_id' => ['type' => 'integer', 'minimum' => 1, 'description' => 'Filter character list to active members of a manada/group'],
+                'map_id' => ['type' => 'integer', 'minimum' => 1, 'description' => 'Filter map_pois, map_areas or map_categories by map ID'],
+                'category_id' => ['type' => 'integer', 'minimum' => 1, 'description' => 'Filter map_pois or map_areas by category ID'],
+                'soundtrack_id' => ['type' => 'integer', 'minimum' => 1, 'description' => 'Filter soundtrack_links by song ID'],
+                'object_type' => ['type' => 'string', 'enum' => ['personaje','temporada','episodio'], 'description' => 'Filter soundtrack_links or soundtracks by linked entity type'],
+                'object_id' => ['type' => 'integer', 'minimum' => 1, 'description' => 'Linked entity ID; requires object_type'],
                 'page' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 10000],
                 'limit' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 25],
             ],
@@ -65,10 +70,10 @@ function hg_mcp_dispatch(array $message, callable $readContent): ?array
     $args = $params['arguments'] ?? [];
     if (!is_array($args)) return hg_mcp_error($id, -32602, 'Invalid arguments');
     $safe = [];
-    foreach (['resource', 'q', 'id', 'topic_id', 'organization_id', 'group_id', 'page', 'limit'] as $key) {
+    foreach (['resource', 'q', 'id', 'topic_id', 'organization_id', 'group_id', 'map_id', 'category_id', 'soundtrack_id', 'object_type', 'object_id', 'page', 'limit'] as $key) {
         if (!array_key_exists($key, $args)) continue;
         $value = $args[$key];
-        if (in_array($key, ['resource', 'q'], true)) {
+        if (in_array($key, ['resource', 'q', 'object_type'], true)) {
             if (!is_string($value)) return hg_mcp_error($id, -32602, 'Invalid text parameter');
             if ($key === 'q' && strlen($value) > 160) return hg_mcp_error($id, -32602, 'Search too long');
         } elseif (!is_int($value) || $value < 1) {

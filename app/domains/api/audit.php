@@ -27,11 +27,12 @@ function hg_api_audit_query(array $query): array
         'archetypes', 'forms', 'resources', 'forum', 'tiradas', 'rolls', 'dice', 'biografias', 'episodios', 'temporadas',
         'objetos', 'sistemas', 'habilidades', 'merydef', 'dones', 'razas', 'auspicios',
         'tribus', 'escritos', 'cronicas', 'misc_sistemas', 'organizaciones',
-        'organizations', 'clans', 'clanes', 'groups', 'packs', 'manadas'];
+        'organizations', 'clans', 'clanes', 'groups', 'packs', 'manadas',
+        'maps', 'map_pois', 'map_areas', 'map_categories', 'soundtracks', 'soundtrack_links', 'timeline', 'mapas', 'pois', 'localizaciones', 'areas', 'categorias_mapas', 'bso', 'ost', 'bandas_sonoras', 'canciones', 'enlaces_bso', 'cronologia', 'events'];
     $resource = $query['resource'] ?? 'catalog';
     $resource = is_string($resource) ? strtolower(trim($resource)) : '';
     $filters = [];
-    foreach (['q', 'id', 'topic_id', 'organization_id', 'group_id', 'page', 'limit'] as $key) {
+    foreach (['q', 'id', 'topic_id', 'organization_id', 'group_id', 'map_id', 'category_id', 'soundtrack_id', 'object_type', 'object_id', 'page', 'limit'] as $key) {
         if (array_key_exists($key, $query)) $filters[] = $key;
     }
     return ['resource' => in_array($resource, $resources, true) ? $resource : 'other',
