@@ -2,9 +2,7 @@
 require_once __DIR__.'/../../app/domains/api/content_atlas_music.php';
 require_once __DIR__.'/../../app/domains/api/mcp_protocol.php';
 require_once __DIR__.'/../../app/domains/api/audit.php';
-if (!function_exists('hg_request_query_value')) {
-    function hg_request_query_value(array $r,string $key,$default='') { return $r['query'][$key]??$default; }
-}
+require_once __DIR__.'/../../app/http/request_context.php';
 function checkAtlas(bool $ok,string $label): void {
     if (!$ok) { fwrite(STDERR,"FAIL: $label\n"); exit(1); }
 }

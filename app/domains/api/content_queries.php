@@ -33,6 +33,14 @@ $aliases=[
  'mapas'=>'maps','pois'=>'map_pois','localizaciones'=>'map_pois','areas'=>'map_areas','categorias_mapas'=>'map_categories','bso'=>'soundtracks','ost'=>'soundtracks','bandas_sonoras'=>'soundtracks','canciones'=>'soundtracks','enlaces_bso'=>'soundtrack_links','cronologia'=>'timeline','events'=>'timeline'
 ];
 $resource=$aliases[$resource]??$resource;
+$atlasResources=['maps','map_pois','map_areas','map_categories','soundtracks','soundtrack_links','timeline'];
+if (!in_array($resource,$atlasResources,true)) {
+    foreach (['map_id','category_id','soundtrack_id','object_type','object_id'] as $atlasFilter) {
+        if (hg_request_query_value($hgRequest,$atlasFilter,'')!=='') {
+            $send(['ok'=>false,'error'=>'invalid_resource_filter'],400); return;
+        }
+    }
+}
 $catalog=hg_search_catalog($link);
 $extra=[
  'maneuvers'=>'fact_combat_maneuvers','actions'=>'fact_actions',
@@ -57,7 +65,6 @@ if ($resource==='catalog') {
  $items[]=['resource'=>'timeline','label'=>'Cronología publicada'];
  $send(['ok'=>true,'version'=>'1','read_only'=>true,'items'=>$items]); return;
 }
-$atlasResources=['maps','map_pois','map_areas','map_categories','soundtracks','soundtrack_links','timeline'];
 if (in_array($resource, $atlasResources, true)) {
     require_once __DIR__ . '/content_atlas_music.php';
     hg_content_api_atlas_handle($link,$resource,$id,$q,$limit,$offset,$page,$hgRequest,$send);

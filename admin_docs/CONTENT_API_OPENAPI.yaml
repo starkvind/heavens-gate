@@ -110,7 +110,8 @@ paths:
                     type: object
                     description: >-
                       When resource=tiradas, this follows PublishedDiceRoll below.
-                      Other resources retain their existing detail projections.
+                      For maps, POIs, areas, categories, soundtracks, associations and timeline,
+                      see the corresponding schema below. Other resources retain their existing detail projections.
                   page: {type: integer}
                   limit: {type: integer}
                   has_more: {type: boolean}
@@ -121,6 +122,101 @@ paths:
         '503': {description: Service unconfigured or backing resource unavailable}
 components:
   schemas:
+    Map:
+      type: object
+      properties:
+        id: {type: integer}
+        name: {type: string}
+        slug: {type: string}
+        center_lat: {type: number, nullable: true}
+        center_lng: {type: number, nullable: true}
+        default_zoom: {type: integer}
+        default_tile: {type: string}
+        min_zoom: {type: integer}
+        max_zoom: {type: integer}
+        bounds:
+          type: array
+          nullable: true
+          items:
+            type: array
+            items: {type: number}
+    MapPOI:
+      type: object
+      properties:
+        id: {type: integer}
+        pretty_id: {type: string}
+        name: {type: string}
+        description: {type: string}
+        thumbnail: {type: string}
+        latitude: {type: number}
+        longitude: {type: number}
+        map_id: {type: integer}
+        map_name: {type: string}
+        map_slug: {type: string}
+        category_id: {type: integer}
+        category_name: {type: string}
+        color_hex: {type: string}
+        detail_url: {type: string}
+    MapArea:
+      type: object
+      properties:
+        id: {type: integer}
+        map_id: {type: integer}
+        map_name: {type: string}
+        map_slug: {type: string}
+        category_id: {type: integer}
+        category_name: {type: string}
+        name: {type: string}
+        description: {type: string}
+        color_hex: {type: string}
+        geometry:
+          type: object
+          description: Stored geometry normalized by the public map domain.
+    MapCategory:
+      type: object
+      properties:
+        id: {type: integer}
+        name: {type: string}
+        color_hex: {type: string}
+        sort_order: {type: integer}
+    Soundtrack:
+      type: object
+      properties:
+        id: {type: integer}
+        context_title: {type: string, nullable: true}
+        title: {type: string, nullable: true}
+        artist: {type: string, nullable: true}
+        youtube_url: {type: string, nullable: true}
+        added_at: {type: string, nullable: true}
+    SoundtrackLink:
+      type: object
+      properties:
+        id: {type: integer}
+        soundtrack_id: {type: integer}
+        object_type: {type: string, enum: [personaje, temporada, episodio]}
+        object_id: {type: integer}
+        object_name: {type: string, nullable: true}
+        context_title: {type: string, nullable: true}
+        title: {type: string, nullable: true}
+        artist: {type: string, nullable: true}
+        youtube_url: {type: string, nullable: true}
+    TimelineEvent:
+      type: object
+      properties:
+        id: {type: integer}
+        pretty_id: {type: string, nullable: true}
+        title: {type: string}
+        description: {type: string, nullable: true}
+        event_date: {type: string, nullable: true}
+        sort_date: {type: string, nullable: true}
+        date_precision: {type: string, nullable: true}
+        date_note: {type: string, nullable: true}
+        location: {type: string, nullable: true}
+        type_name: {type: string, nullable: true}
+        characters: {type: array, items: {type: object}}
+        episodes: {type: array, items: {type: object}}
+        chronicles: {type: array, items: {type: object}}
+        realities: {type: array, items: {type: object}}
     PublishedDiceRoll:
       type: object
       description: >-

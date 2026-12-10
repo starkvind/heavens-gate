@@ -8,7 +8,7 @@ require_once __DIR__.'/../search/queries.php';
 /** Fixed projections only. Never accept SQL identifiers from requests. */
 function hg_content_api_atlas_config(string $resource): ?array {
     $songFields = 's.id, s.context_title, s.title, s.artist, s.youtube_url, s.added_at';
-    $linkJoins = " FROM bridge_soundtrack_links b
+    $linkJoins = "bridge_soundtrack_links b
         JOIN dim_soundtracks s ON s.id=b.soundtrack_id
         LEFT JOIN fact_characters ch ON b.object_type='personaje' AND ch.id=b.object_id
         LEFT JOIN dim_seasons se ON b.object_type='temporada' AND se.id=b.object_id
@@ -37,7 +37,7 @@ function hg_content_api_atlas_config(string $resource): ?array {
             'select'=>$songFields,'from'=>'dim_soundtracks s','id'=>'s.id','fields'=>['s.context_title','s.title','s.artist'],'order'=>'s.context_title,s.title,s.id'],
         'soundtrack_links'=>[
             'select'=>'b.id,b.soundtrack_id,b.object_type,b.object_id,COALESCE(ch.name,se.name,ep.name) AS object_name,s.context_title,s.title,s.artist,s.youtube_url',
-            'from'=>substr($linkJoins,6),'id'=>'b.id','fields'=>['s.context_title','s.title','s.artist','ch.name','se.name','ep.name'],'order'=>'s.context_title,s.title,b.id',
+            'from'=>$linkJoins,'id'=>'b.id','fields'=>['s.context_title','s.title','s.artist','ch.name','se.name','ep.name'],'order'=>'s.context_title,s.title,b.id',
             'where'=>[$validLink],'filters'=>['soundtrack_id'=>'b.soundtrack_id','object_id'=>'b.object_id','object_type'=>'b.object_type']],
         'timeline'=>[
             'select'=>'e.id,e.pretty_id,e.title,e.description,e.event_date,e.sort_date,e.date_precision,e.date_note,e.location,t.name AS type_name',
@@ -151,6 +151,12 @@ function hg_content_api_atlas_handle(mysqli $link,string $resource,int $id,strin
         if ($id) {
             if (!$items) { $send(['ok'=>false,'error'=>'not_found'],404); return; }
             $item=$items[0];
+            if ($resource==='map_pois') {
+                // Match the existing public detail projection, including the map view context.
+                $detail=hg_maps_query_fetch_poi_detail($link,hg_maps_query_schema_info($link),$id);
+                if (!$detail) { $send(['ok'=>false,'error'=>'not_found'],404); return; }
+                $item=$detail;
+            }
             if ($resource==='timeline') {
                 // Reuse public event relations after the active-event gate.
                 foreach (['characters'=>'hg_timeline_fetch_event_participants','episodes'=>'hg_timeline_fetch_event_chapters','chronicles'=>'hg_timeline_fetch_event_chronicles','realities'=>'hg_timeline_fetch_event_realities'] as $key=>$fetch) {
