@@ -142,7 +142,14 @@ function hg_maps_tile_for_map(array $map): array
     $tiles = hg_maps_tile_presets();
     $tileKey = (string)($map['default_tile'] ?? '');
 
-    return $tiles[$tileKey] ?? $tiles['carto-dark'];
+    // CARTO requires an API key for external applications. Preserve the stored
+    // preference, but use OSM temporarily instead of serving a blank or
+    // watermarked basemap. No API credentials or database migration needed.
+    if ($tileKey === 'carto-dark' || !isset($tiles[$tileKey])) {
+        return $tiles['osm-standard'];
+    }
+
+    return $tiles[$tileKey];
 }
 
 function hg_maps_map_bounds(array $map): ?array
