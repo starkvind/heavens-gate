@@ -807,8 +807,8 @@ let poiMap, poiMarker;
 function ensurePoiLeaflet(){
   if (poiMap) { poiMap.invalidateSize(); return; }
   poiMap = L.map('poiPickerMap', { zoomControl:true, attributionControl:true }).setView([0,0], 2);
-  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.webp', {
-    attribution: '&copy; OpenStreetMap contributors', maxZoom: 19, subdomains:['a','b','c']
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors', maxZoom: 19
   }).addTo(poiMap);
   poiMap.on('click', e => {
     const {lat, lng} = e.latlng;
@@ -967,8 +967,8 @@ let areaMap, areaPolygon, areaLatLngs = [], areaDrawing = false;
 function ensureAreaLeaflet(){
   if (areaMap) { areaMap.invalidateSize(); return; }
   areaMap = L.map('areaPickerMap', { zoomControl:true }).setView([0,0], 2);
-  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.webp', {
-    attribution: '&copy; OpenStreetMap contributors', maxZoom: 19, subdomains:['a','b','c']
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors', maxZoom: 19
   }).addTo(areaMap);
 
   areaMap.on('click', e=>{
@@ -1183,8 +1183,8 @@ let mapEdit, mapRect;
 function ensureMapLeaflet(){
   if (mapEdit) { mapEdit.invalidateSize(); return; }
   mapEdit = L.map('mapEditMap', { zoomControl:true }).setView([0,0], 2);
-  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.webp', {
-    attribution: '&copy; OpenStreetMap contributors', maxZoom: 19, subdomains:['a','b','c']
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors', maxZoom: 19
   }).addTo(mapEdit);
 }
 
