@@ -157,6 +157,59 @@ admin_panel_open('Uso del Admin', $actions);
   </div>
 <?php endif; ?>
 
+<?php
+require_once __DIR__ . '/../../helpers/admin_auth.php';
+if (hg_admin_is_authenticated()):
+    require_once __DIR__ . '/../../domains/maps/telemetry.php';
+    $mapReport = hg_map_telemetry_report(hg_map_telemetry_directory(), $windowDays, time());
+    $mapOsm = array_fill_keys(HG_MAP_TELEMETRY_FIELDS, 0);
+    $mapPeak = 0;
+    $mapActive = 0;
+    foreach ($mapReport['rows'] as $mapKey => $mapCounts) {
+        if (str_starts_with($mapKey, 'osm:')) foreach ($mapCounts as $field => $value) $mapOsm[$field] += $value;
+    }
+    foreach ($mapReport['daily'] as $mapDay => $mapGroups) {
+        $started = ($mapGroups['osm:public']['started'] ?? 0) + ($mapGroups['osm:admin']['started'] ?? 0);
+        $mapPeak = max($mapPeak, $started);
+        if ($started > 0) $mapActive++;
+    }
+?>
+<h3>Uso de cartografía externa · <?= (int)$mapReport['days'] ?> días</h3>
+<p class="adm-note">Recuento de eventos Leaflet, incluye caché del navegador; no equivale a peticiones HTTP ni usuarios únicos. Días UTC; informes voluntarios de mejor esfuerzo. Conservación: 120 días.</p>
+<?php if (!$mapReport['ready']): ?>
+<p class="adm-callout">Almacenamiento privado de telemetría no disponible.</p>
+<?php else: ?>
+<?php if ($mapReport['incomplete']): ?><p class="adm-callout">Algún agregado no pudo leerse o alcanzó el límite; cifras incompletas.</p><?php endif; ?>
+<div class="adm-usage-summary">
+  <div class="adm-usage-card"><strong><?= (int)$mapOsm['opens'] ?></strong><span>Aperturas OSM</span></div>
+  <div class="adm-usage-card"><strong><?= (int)$mapOsm['started'] ?></strong><span>Teselas OSM iniciadas</span></div>
+  <div class="adm-usage-card"><strong><?= (int)$mapOsm['failed'] ?></strong><span>Fallos OSM</span></div>
+  <div class="adm-usage-card"><strong><?= (int)$mapPeak ?></strong><span>Máximo diario OSM</span></div>
+  <div class="adm-usage-card"><strong><?= number_format($mapOsm['started'] / max(1, $mapReport['days']), 1, ',', '.') ?></strong><span>Media diaria OSM (ventana completa)</span></div>
+  <div class="adm-usage-card"><strong><?= (int)$mapActive ?></strong><span>Días con cargas OSM</span></div>
+</div>
+<div class="adm-table-scroll"><table class="table adm-wide-table">
+<thead><tr><th>Proveedor / ámbito</th><th>Aperturas</th><th>Iniciadas</th><th>Cargadas</th><th>Fallidas</th><th>Abortadas</th></tr></thead>
+<tbody>
+<?php foreach ($mapReport['rows'] as $mapKey => $mapCounts): ?>
+<tr><td><?= hg_admin_usage_h($mapKey) ?></td><?php foreach (HG_MAP_TELEMETRY_FIELDS as $field): ?><td><?= (int)$mapCounts[$field] ?></td><?php endforeach; ?></tr>
+<?php endforeach; ?>
+<?php if (!$mapReport['rows']): ?><tr><td colspan="6">Todavía no hay actividad registrada.</td></tr><?php endif; ?>
+</tbody></table></div>
+<h4>Actividad diaria de OpenStreetMap</h4>
+<div class="adm-table-scroll"><table class="table adm-wide-table">
+<thead><tr><th>Día UTC</th><th>Web: iniciadas</th><th>Admin: iniciadas</th><th>Cargadas</th><th>Fallidas</th><th>Abortadas</th></tr></thead><tbody>
+<?php foreach ($mapReport['daily'] as $mapDay => $mapGroups):
+    $public = $mapGroups['osm:public'] ?? [];
+    $adminMap = $mapGroups['osm:admin'] ?? [];
+    if (!$public && !$adminMap) continue;
+?>
+<tr><td><?= hg_admin_usage_h($mapDay) ?></td><td><?= (int)($public['started'] ?? 0) ?></td><td><?= (int)($adminMap['started'] ?? 0) ?></td>
+<?php foreach (['loaded','failed','aborted'] as $field): ?><td><?= (int)(($public[$field] ?? 0) + ($adminMap[$field] ?? 0)) ?></td><?php endforeach; ?></tr>
+<?php endforeach; ?>
+</tbody></table></div>
+<?php endif; endif; ?>
+
 <script>
 (function () {
   var input = document.getElementById('adminUsageFilter');

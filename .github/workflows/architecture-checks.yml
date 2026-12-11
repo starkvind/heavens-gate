@@ -215,6 +215,15 @@ jobs:
           php -l app/controllers/admin/admin_pois.php
           php .github/ci/php-map-tile-url-regression.php
 
+      - name: Protect privacy-minimal map tile telemetry
+        run: |
+          php -l app/controllers/maps/maps_api.php
+          php -l app/controllers/admin/admin_usage.php
+          php -l app/domains/maps/telemetry.php
+          php .github/ci/php-map-tile-telemetry-regression.php
+          node --check assets/js/hg-maps.js
+          node .github/ci/js-map-tile-telemetry-regression.cjs
+
       - name: Enforce PWA contract
         run: python3 .github/ci/php-pwa-contract-audit.py
 
