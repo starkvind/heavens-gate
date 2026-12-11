@@ -635,11 +635,17 @@
       maxBoundsViscosity: config.bounds ? 1.0 : 0
     }).setView([config.selectedMap.center_lat, config.selectedMap.center_lng], config.selectedMap.default_zoom);
 
-    window.L.tileLayer(tileLayerConfig.url, {
+    var baseLayer = window.L.tileLayer(tileLayerConfig.url, {
       attribution: tileLayerConfig.attribution || '',
       subdomains: tileLayerConfig.subdomains || [],
       maxZoom: tileLayerConfig.maxZoom || config.selectedMap.max_zoom
-    }).addTo(map);
+    });
+    if (window.HGMapTelemetry) {
+      var provider = tileLayerConfig.url.indexOf('https://tile.openstreetmap.org/') === 0 ? 'osm' :
+        (tileLayerConfig.url.indexOf('https://server.arcgisonline.com/') === 0 ? 'esri' : '');
+      window.HGMapTelemetry.attach(baseLayer, provider, 'public');
+    }
+    baseLayer.addTo(map);
 
     state = {
       config: config,
@@ -823,11 +829,17 @@
       maxBoundsViscosity: config.poi.bounds ? 1.0 : 0
     }).setView([config.poi.latitude, config.poi.longitude], config.focusZoom || 12);
 
-    window.L.tileLayer(config.tile.url, {
+    var baseLayer = window.L.tileLayer(config.tile.url, {
       attribution: config.tile.attribution || '',
       subdomains: config.tile.subdomains || [],
       maxZoom: config.tile.maxZoom || config.poi.max_zoom || 19
-    }).addTo(map);
+    });
+    if (window.HGMapTelemetry) {
+      var provider = config.tile.url.indexOf('https://tile.openstreetmap.org/') === 0 ? 'osm' :
+        (config.tile.url.indexOf('https://server.arcgisonline.com/') === 0 ? 'esri' : '');
+      window.HGMapTelemetry.attach(baseLayer, provider, 'public');
+    }
+    baseLayer.addTo(map);
 
     marker = window.L.marker([config.poi.latitude, config.poi.longitude], {
       icon: window.L.divIcon({
