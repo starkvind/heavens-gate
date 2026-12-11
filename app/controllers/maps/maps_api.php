@@ -3,6 +3,28 @@
 include_once(__DIR__ . '/../../helpers/maps.php');
 require_once(__DIR__ . '/../../domains/maps/queries.php');
 
+// Telemetry is an independent, bounded POST; it never queries maps or providers.
+if (hg_request_query_param($hgRequest, 'ajax') === 'tile_telemetry') {
+    header('Cache-Control: no-store');
+    header('X-Content-Type-Options: nosniff');
+    if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
+        header('Allow: POST'); http_response_code(405); exit;
+    }
+    if (($_SERVER['HTTP_X_HG_MAP_TELEMETRY'] ?? '') !== '1' ||
+        !in_array($_SERVER['HTTP_SEC_FETCH_SITE'] ?? '', ['', 'same-origin'], true)) {
+        http_response_code(403); exit;
+    }
+    if ((int)($_SERVER['CONTENT_LENGTH'] ?? 0) > 1024) { http_response_code(413); exit; }
+    require_once __DIR__ . '/../../domains/maps/telemetry.php';
+    $row = hg_map_telemetry_validate($hgRequest['body'] ?? []);
+    if ($row === null) { http_response_code(400); exit; }
+    try {
+        $ok = hg_map_telemetry_write(hg_map_telemetry_directory(), $row, time());
+        http_response_code($ok ? 204 : 503);
+    } catch (Throwable $ignored) { http_response_code(503); }
+    exit;
+}
+
 hg_maps_require_connection($link, true);
 
 if (function_exists('header_remove')) {

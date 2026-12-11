@@ -82,7 +82,8 @@ $mainConfig = [
 <?php if (function_exists('hg_page_register_stylesheet')) { hg_page_register_stylesheet('/assets/css/hg-chapters.css'); } else { ?><link rel="stylesheet" href="/assets/css/hg-chapters.css"><?php } ?>
 <?php if (function_exists('hg_page_register_stylesheet')) { hg_page_register_stylesheet('/assets/css/hg-maps.css'); } else { ?><link rel="stylesheet" href="/assets/css/hg-maps.css"><?php } ?>
 <?php include_once("app/partials/datatable_assets.php"); ?>
-<script src="/assets/js/hg-maps.js"></script>
+<script src="/assets/js/hg-map-telemetry.js?v=1"></script>
+<script src="/assets/js/hg-maps.js?v=2"></script>
 
 <div class="chapter-shell map-shell-root">
   <div class="chapter-hero map-hero">

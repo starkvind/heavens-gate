@@ -67,11 +67,13 @@ usort($rows, static function (array $a, array $b): int {
 $overview = $report['overview'] ?? [];
 $actions = '<span class="adm-flex-right-8">'
     . '<a class="btn" href="/talim?s=admin_usage&days=30">30 días</a>'
+    . '<a class="btn" href="/talim?s=admin_usage&days=60">60 días</a>'
     . '<a class="btn" href="/talim?s=admin_usage&days=90">90 días</a>'
     . '<a class="btn" href="/talim?s=admin_usage&days=365">365 días</a>'
     . '</span>';
 admin_panel_open('Uso del Admin', $actions);
 ?>
+<?php require __DIR__ . '/../../partials/admin/map_telemetry.php'; ?>
 
 <?php if (empty($report['ready'])): ?>
   <div class="adm-callout">

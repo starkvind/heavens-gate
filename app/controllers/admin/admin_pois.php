@@ -314,6 +314,7 @@ $pageTitle2 = "Mapas, POIs y Áreas";
 
 <link rel="stylesheet" href="/assets/vendor/leaflet/leaflet.1.9.4.css">
 <script src="/assets/vendor/leaflet/leaflet.1.9.4.js"></script>
+<script src="/assets/js/hg-map-telemetry.js?v=1"></script>
 <?php
 $adminHttpJs = '/assets/js/admin/admin-http.js';
 $adminHttpJsVer = @filemtime($_SERVER['DOCUMENT_ROOT'] . $adminHttpJs) ?: time();
@@ -807,9 +808,11 @@ let poiMap, poiMarker;
 function ensurePoiLeaflet(){
   if (poiMap) { poiMap.invalidateSize(); return; }
   poiMap = L.map('poiPickerMap', { zoomControl:true, attributionControl:true }).setView([0,0], 2);
-  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+  const baseLayer = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
     attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors', maxZoom: 19
-  }).addTo(poiMap);
+  });
+  if (window.HGMapTelemetry) window.HGMapTelemetry.track(baseLayer, baseLayer._url, 'admin');
+  baseLayer.addTo(poiMap);
   poiMap.on('click', e => {
     const {lat, lng} = e.latlng;
     $('#poi_lat').value = lat.toFixed(6);
@@ -967,9 +970,11 @@ let areaMap, areaPolygon, areaLatLngs = [], areaDrawing = false;
 function ensureAreaLeaflet(){
   if (areaMap) { areaMap.invalidateSize(); return; }
   areaMap = L.map('areaPickerMap', { zoomControl:true }).setView([0,0], 2);
-  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+  const baseLayer = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
     attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors', maxZoom: 19
-  }).addTo(areaMap);
+  });
+  if (window.HGMapTelemetry) window.HGMapTelemetry.track(baseLayer, baseLayer._url, 'admin');
+  baseLayer.addTo(areaMap);
 
   areaMap.on('click', e=>{
     if (!areaDrawing) return;
@@ -1183,9 +1188,11 @@ let mapEdit, mapRect;
 function ensureMapLeaflet(){
   if (mapEdit) { mapEdit.invalidateSize(); return; }
   mapEdit = L.map('mapEditMap', { zoomControl:true }).setView([0,0], 2);
-  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+  const baseLayer = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
     attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors', maxZoom: 19
-  }).addTo(mapEdit);
+  });
+  if (window.HGMapTelemetry) window.HGMapTelemetry.track(baseLayer, baseLayer._url, 'admin');
+  baseLayer.addTo(mapEdit);
 }
 
 function useViewAsCenter(){

@@ -635,11 +635,13 @@
       maxBoundsViscosity: config.bounds ? 1.0 : 0
     }).setView([config.selectedMap.center_lat, config.selectedMap.center_lng], config.selectedMap.default_zoom);
 
-    window.L.tileLayer(tileLayerConfig.url, {
+    var baseLayer = window.L.tileLayer(tileLayerConfig.url, {
       attribution: tileLayerConfig.attribution || '',
       subdomains: tileLayerConfig.subdomains || [],
       maxZoom: tileLayerConfig.maxZoom || config.selectedMap.max_zoom
-    }).addTo(map);
+    });
+    if (window.HGMapTelemetry) window.HGMapTelemetry.track(baseLayer, tileLayerConfig.url, 'public');
+    baseLayer.addTo(map);
 
     state = {
       config: config,
@@ -823,11 +825,13 @@
       maxBoundsViscosity: config.poi.bounds ? 1.0 : 0
     }).setView([config.poi.latitude, config.poi.longitude], config.focusZoom || 12);
 
-    window.L.tileLayer(config.tile.url, {
+    var baseLayer = window.L.tileLayer(config.tile.url, {
       attribution: config.tile.attribution || '',
       subdomains: config.tile.subdomains || [],
       maxZoom: config.tile.maxZoom || config.poi.max_zoom || 19
-    }).addTo(map);
+    });
+    if (window.HGMapTelemetry) window.HGMapTelemetry.track(baseLayer, config.tile.url, 'public');
+    baseLayer.addTo(map);
 
     marker = window.L.marker([config.poi.latitude, config.poi.longitude], {
       icon: window.L.divIcon({
