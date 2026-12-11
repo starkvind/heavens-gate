@@ -209,6 +209,12 @@ jobs:
           node --check .github/ci/js-quick-ui-regression.cjs
           node .github/ci/js-quick-ui-regression.cjs
 
+      - name: Protect external map tile URLs
+        run: |
+          php -l app/helpers/maps.php
+          php -l app/controllers/admin/admin_pois.php
+          php .github/ci/php-map-tile-url-regression.php
+
       - name: Enforce PWA contract
         run: python3 .github/ci/php-pwa-contract-audit.py
 
