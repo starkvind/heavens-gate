@@ -111,7 +111,7 @@ paths:
                     description: >-
                       When resource=tiradas, this follows PublishedDiceRoll below.
                       For maps, POIs, areas, categories, soundtracks, associations and timeline,
-                      see the corresponding schema below. Other resources retain their existing detail projections.
+                      see the corresponding schema below. For biografias/characters detail, see CharacterMechanics for the additive fields. Other resources retain their existing detail projections.
                   page: {type: integer}
                   limit: {type: integer}
                   has_more: {type: boolean}
@@ -122,6 +122,31 @@ paths:
         '503': {description: Service unconfigured or backing resource unavailable}
 components:
   schemas:
+    CharacterResourceValue:
+      type: object
+      required: [id, name, perm, temp]
+      properties:
+        id: {type: integer}
+        name: {type: string}
+        perm: {type: integer, nullable: true}
+        temp: {type: integer, nullable: true}
+    CharacterMechanics:
+      type: object
+      description: Additive detail fields, not returned in character lists. Mirrors public sheet visibility; no creation defaults or inferred values.
+      required: [rank, resources]
+      properties:
+        rank: {type: string, nullable: true, description: Stored rank label on a public PJ sheet; null when absent or not published.}
+        resources:
+          type: object
+          description: Stored character resources grouped by catalogue kind. Empty arrays indicate no exposed rows; null values are unknown, not zero.
+          required: [renombre, estado, exp]
+          properties:
+            renombre: {type: array, items: {$ref: '#/components/schemas/CharacterResourceValue'}}
+            estado: {type: array, items: {$ref: '#/components/schemas/CharacterResourceValue'}}
+            exp: {type: array, items: {$ref: '#/components/schemas/CharacterResourceValue'}}
+          additionalProperties:
+            type: array
+            items: {$ref: '#/components/schemas/CharacterResourceValue'}
     Map:
       type: object
       properties:
