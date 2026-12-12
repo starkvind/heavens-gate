@@ -549,8 +549,16 @@ if (!function_exists('hg_characters_table_exists')) {
     }
 }
 
+if (!function_exists('hg_characters_resource_value')) {
+    /** Preserve missing values for machine consumers; legacy presentation defaults to zero. */
+    function hg_characters_resource_value($value, bool $preserveNull = false): ?int
+    {
+        return $value === null && $preserveNull ? null : (int)($value ?? 0);
+    }
+}
+
 if (!function_exists('hg_characters_fetch_resources')) {
-    function hg_characters_fetch_resources(mysqli $link, int $characterId, int $systemId = 0): array
+    function hg_characters_fetch_resources(mysqli $link, int $characterId, int $systemId = 0, bool $preserveNull = false): array
     {
         $out = ['renombre' => [], 'estado' => [], 'exp' => []];
         if ($characterId <= 0 || !hg_characters_table_exists($link, 'dim_systems_resources')) {
@@ -609,8 +617,8 @@ if (!function_exists('hg_characters_fetch_resources')) {
                 $out[$kind][] = [
                     'id' => (int)($row['id'] ?? 0),
                     'name' => (string)($row['name'] ?? ''),
-                    'perm' => (int)($row['value_permanent'] ?? 0),
-                    'temp' => (int)($row['value_temporary'] ?? 0),
+                    'perm' => hg_characters_resource_value($row['value_permanent'] ?? null, $preserveNull),
+                    'temp' => hg_characters_resource_value($row['value_temporary'] ?? null, $preserveNull),
                 ];
             }
             mysqli_free_result($result);

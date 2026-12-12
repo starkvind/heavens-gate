@@ -3,6 +3,24 @@
 function hg_content_api_pick(array $row,array $fields): array {
     return array_intersect_key($row,array_flip($fields));
 }
+/** Mirror the public desktop biography sheet, without inventing values. */
+function hg_content_api_character_sheet_kind(array $row): string {
+    return strtolower(trim((string)($row['character_kind'] ?? $row['kind'] ?? '')));
+}
+function hg_content_api_character_mechanics(array $row, array $resources): array {
+    $kind=hg_content_api_character_sheet_kind($row);
+    $rank=null;
+    $visible=['renombre'=>[], 'estado'=>[], 'exp'=>[]];
+    if ($kind==='pj') {
+        $visible=array_replace($visible,$resources);
+        $storedRank=$row['rank']??null;
+        $rank=$storedRank===null || trim((string)$storedRank)==='' ? null : (string)$storedRank;
+    } elseif (in_array($kind,['mon','monster'],true)) {
+        // The monster sheet publishes state resources only.
+        $visible['estado']=$resources['estado']??[];
+    }
+    return ['rank'=>$rank,'resources'=>$visible];
+}
 function hg_content_api_detail(mysqli $link,string $resource,int $id): ?array {
     if ($id <= 0) return null;
     if ($resource === 'biografias') {
@@ -24,6 +42,11 @@ function hg_content_api_detail(mysqli $link,string $resource,int $id): ?array {
         }
         // Match the public character biography sheet's linked sections.
         require_once __DIR__.'/../characters/queries.php';
+        $sheetKind=hg_content_api_character_sheet_kind($row);
+        $resources=in_array($sheetKind,['pj','mon','monster'],true)
+            ? hg_characters_fetch_resources($link,$id,(int)($row['system_id']??0),true)
+            : [];
+        $data+=hg_content_api_character_mechanics($row,$resources);
         $data['merits_flaws']=array_slice(hg_characters_fetch_merits_flaws($link,$id),0,100);
         $data['powers']=hg_characters_fetch_powers($link,$id);
         $data['inventory']=array_slice(hg_characters_fetch_items($link,$id),0,100);
