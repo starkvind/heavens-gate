@@ -21,6 +21,7 @@ paths:
         Maps, POIs, areas, categories, songs, song associations and active timeline events support paginated search and ID detail.
         POIs and areas retain their original map ID; geometry follows the public map representation.
         Song associations return the stored entity type and ID, not inferred narrative links.
+        Character lists and details return character_kind (pj, pnj, mon or null if unknown); legacy monster is normalized to mon.
         The read response never contains roller IP or internal admin data.
       parameters:
         - name: resource
@@ -48,6 +49,10 @@ paths:
             type: integer
             minimum: 1
           description: Optional active organization membership filter for resource=characters or biografias lists; incompatible with entity id.
+        - name: character_kind
+          in: query
+          schema: {type: string, enum: [pj, pnj, mon]}
+          description: Filter characters or biografias lists by sheet kind, independent of narrative type_name; incompatible with entity id.
         - name: group_id
           in: query
           schema:
@@ -132,9 +137,10 @@ components:
         temp: {type: integer, nullable: true}
     CharacterMechanics:
       type: object
-      description: Additive detail fields, not returned in character lists. Mirrors public sheet visibility; no creation defaults or inferred values.
-      required: [rank, resources]
+      description: Character sheet kind is also returned in lists; rank and resources are detail only. No creation defaults or inferred values.
+      required: [character_kind, rank, resources]
       properties:
+        character_kind: {type: string, nullable: true, enum: [pj, pnj, mon, null]}
         rank: {type: string, nullable: true, description: Stored rank label on a public PJ sheet; null when absent or not published.}
         resources:
           type: object

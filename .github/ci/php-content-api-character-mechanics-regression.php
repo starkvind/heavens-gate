@@ -29,3 +29,8 @@ $monster=hg_content_api_character_mechanics(['character_kind'=>'monster','rank'=
 character_mechanics_check('monster public state only', $monster['rank']===null && $monster['resources']['estado']===$garou['estado'] && $monster['resources']['renombre']===[]);
 $hidden=hg_content_api_character_mechanics(['character_kind'=>'pnj','rank'=>'secret'],$garou);
 character_mechanics_check('no new disclosure outside public sheet', $hidden===['rank'=>null,'resources'=>['renombre'=>[],'estado'=>[],'exp'=>[]]]);
+
+character_mechanics_check('public sheet kind PJ', hg_content_api_public_character_kind(['character_kind'=>'PJ'])==='pj');
+character_mechanics_check('public sheet kind PNJ', hg_content_api_public_character_kind(['character_kind'=>'pnj'])==='pnj');
+character_mechanics_check('public sheet kind legacy monster', hg_content_api_public_character_kind(['kind'=>'monster'])==='mon');
+character_mechanics_check('public sheet kind unknown is not inferred', hg_content_api_public_character_kind([])===null && hg_content_api_public_character_kind(['kind'=>'unexpected'])===null);

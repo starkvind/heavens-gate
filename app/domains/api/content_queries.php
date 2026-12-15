@@ -9,6 +9,10 @@ $id=($id!==false && $id>0)?$id:0;
 $page=max(1,min(10000,(int)hg_request_query_value($hgRequest,'page','1')));
 $limit=max(1,min(25,(int)hg_request_query_value($hgRequest,'limit','10')));
 $offset=($page-1)*$limit;
+$characterKind=hg_request_query_value($hgRequest,'character_kind','');
+if (!is_string($characterKind) || ($characterKind!=='' && !in_array($characterKind,['pj','pnj','mon'],true))) {
+    $send(['ok'=>false,'error'=>'invalid_character_kind'],400); return;
+}
 $organizationParam=hg_request_query_value($hgRequest,'organization_id','');
 $groupParam=hg_request_query_value($hgRequest,'group_id','');
 $organizationId=$organizationParam===''?0:filter_var($organizationParam,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]]);
@@ -33,6 +37,9 @@ $aliases=[
  'mapas'=>'maps','pois'=>'map_pois','localizaciones'=>'map_pois','areas'=>'map_areas','categorias_mapas'=>'map_categories','bso'=>'soundtracks','ost'=>'soundtracks','bandas_sonoras'=>'soundtracks','canciones'=>'soundtracks','enlaces_bso'=>'soundtrack_links','cronologia'=>'timeline','events'=>'timeline'
 ];
 $resource=$aliases[$resource]??$resource;
+if ($characterKind!=='' && ($resource!=='biografias' || $id>0)) {
+    $send(['ok'=>false,'error'=>'unsupported_character_kind_filter'],400); return;
+}
 $atlasResources=['maps','map_pois','map_areas','map_categories','soundtracks','soundtrack_links','timeline'];
 if (!in_array($resource,$atlasResources,true)) {
     foreach (['map_id','category_id','soundtrack_id','object_type','object_id'] as $atlasFilter) {
@@ -132,10 +139,15 @@ if ($cfg && !empty($cfg['virtual'])) $cfg=null;
 if (!$cfg && !isset($extra[$resource])) { $send(['ok'=>false,'error'=>'unknown_resource'],404); return; }
 $params=[];$types='';$where=[];
 if ($cfg) {
- $sql='SELECT '.$cfg['id_expr'].' AS id,'.$cfg['title_expr'].' AS title,'.$cfg['excerpt_expr'].' AS description,'.$cfg['secondary_expr'].' AS secondary FROM '.$cfg['from_sql'];
+ $kindExpr="CASE LOWER(TRIM(src.character_kind)) WHEN 'pj' THEN 'pj' WHEN 'pnj' THEN 'pnj' WHEN 'mon' THEN 'mon' WHEN 'monster' THEN 'mon' ELSE NULL END";
+ $kindSelect=$resource==='biografias'?', '.$kindExpr.' AS character_kind':'';
+ $sql='SELECT '.$cfg['id_expr'].' AS id,'.$cfg['title_expr'].' AS title,'.$cfg['excerpt_expr'].' AS description,'.$cfg['secondary_expr'].' AS secondary'.$kindSelect.' FROM '.$cfg['from_sql'];
  if ($id) { $where[]=$cfg['id_expr'].' = ?';$params[]=$id;$types.='i'; }
  elseif ($q!=='') $where[]=hg_search_query_build_where($cfg['search_fields']??[],[$q],$params,$types);
  if ($resource==='biografias') {
+    if ($characterKind!=='') {
+        $where[]=$kindExpr.' = ?'; $params[]=$characterKind; $types.='s';
+    }
     // Explicit active membership bridges only; EXISTS avoids duplicate biographies.
     if ($organizationId>0) {
         $where[]='EXISTS (SELECT 1 FROM bridge_characters_organizations bco WHERE bco.character_id = src.id AND bco.organization_id = ? AND (bco.is_active = 1 OR bco.is_active IS NULL))';

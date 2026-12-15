@@ -16,6 +16,7 @@ function hg_mcp_tool_definitions(): array
                 'id' => ['type' => 'integer', 'minimum' => 1, 'description' => 'Optional entity ID for detail'],
                 'topic_id' => ['type' => 'integer', 'minimum' => 1, 'description' => 'Forum topic ID; only approved topics can be read'],
                 'organization_id' => ['type' => 'integer', 'minimum' => 1, 'description' => 'Filter character list to active members of an organization'],
+                'character_kind' => ['type' => 'string', 'enum' => ['pj','pnj','mon'], 'description' => 'Filter character lists by sheet kind'],
                 'group_id' => ['type' => 'integer', 'minimum' => 1, 'description' => 'Filter character list to active members of a manada/group'],
                 'map_id' => ['type' => 'integer', 'minimum' => 1, 'description' => 'Filter map_pois, map_areas or map_categories by map ID'],
                 'category_id' => ['type' => 'integer', 'minimum' => 1, 'description' => 'Filter map_pois or map_areas by category ID'],
@@ -70,11 +71,12 @@ function hg_mcp_dispatch(array $message, callable $readContent): ?array
     $args = $params['arguments'] ?? [];
     if (!is_array($args)) return hg_mcp_error($id, -32602, 'Invalid arguments');
     $safe = [];
-    foreach (['resource', 'q', 'id', 'topic_id', 'organization_id', 'group_id', 'map_id', 'category_id', 'soundtrack_id', 'object_type', 'object_id', 'page', 'limit'] as $key) {
+    foreach (['resource', 'q', 'id', 'topic_id', 'organization_id', 'group_id', 'character_kind', 'map_id', 'category_id', 'soundtrack_id', 'object_type', 'object_id', 'page', 'limit'] as $key) {
         if (!array_key_exists($key, $args)) continue;
         $value = $args[$key];
-        if (in_array($key, ['resource', 'q', 'object_type'], true)) {
+        if (in_array($key, ['resource', 'q', 'object_type', 'character_kind'], true)) {
             if (!is_string($value)) return hg_mcp_error($id, -32602, 'Invalid text parameter');
+            if ($key === 'character_kind' && !in_array($value,['pj','pnj','mon'],true)) return hg_mcp_error($id, -32602, 'Invalid character kind');
             if ($key === 'q' && strlen($value) > 160) return hg_mcp_error($id, -32602, 'Search too long');
         } elseif (!is_int($value) || $value < 1) {
             return hg_mcp_error($id, -32602, 'Invalid numeric parameter');

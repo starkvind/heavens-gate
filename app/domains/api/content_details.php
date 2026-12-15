@@ -7,6 +7,11 @@ function hg_content_api_pick(array $row,array $fields): array {
 function hg_content_api_character_sheet_kind(array $row): string {
     return strtolower(trim((string)($row['character_kind'] ?? $row['kind'] ?? '')));
 }
+function hg_content_api_public_character_kind(array $row): ?string {
+    $kind=hg_content_api_character_sheet_kind($row);
+    if ($kind==='monster') $kind='mon';
+    return in_array($kind,['pj','pnj','mon'],true)?$kind:null;
+}
 function hg_content_api_character_mechanics(array $row, array $resources): array {
     $kind=hg_content_api_character_sheet_kind($row);
     $rank=null;
@@ -29,6 +34,7 @@ function hg_content_api_detail(mysqli $link,string $resource,int $id): ?array {
         $row=$result['row']??null;
         if (!$row) return null;
         $data=hg_content_api_pick($row,['id','pretty_id','name','alias','concept','info_text','image_url','chronicle_id','chronicle_name','system_id','system_name','type_name','breed_name','auspice_name','tribe_name','totem_name','nature_name','demeanor_name','status_label','gender']);
+        $data['character_kind']=hg_content_api_public_character_kind($row);
         $data['chapters']=array_slice(hg_characters_fetch_chapter_participation($link,$id),0,100);
         $stmt=mysqli_prepare($link,'SELECT t.id,t.name,t.kind,t.description,ct.value FROM bridge_characters_traits ct INNER JOIN dim_traits t ON t.id = ct.trait_id WHERE ct.character_id = ? ORDER BY t.kind,t.name LIMIT 200');
         $data['traits']=[];
