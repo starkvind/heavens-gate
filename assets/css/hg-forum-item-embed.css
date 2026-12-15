@@ -88,6 +88,7 @@
     width: 80px;
     min-width: 80px;
     max-width: none;
+    margin-right: -3em;
 }
 
 .hgfv-root .hg-inline-message .msg_face {
@@ -98,6 +99,11 @@
     max-width: none;
     aspect-ratio: 1 / 1;
     object-fit: cover;
+}
+
+/* The link is the flex item; reserve the overlap there, not on its image. */
+.hgfv-root .hg-inline-message .img_link .msg_face {
+    margin-right: 0;
 }
 
 .hgfv-root .hg-inline-message .msg_body {
@@ -112,6 +118,7 @@
         flex-basis: 60px;
         width: 60px;
         min-width: 60px;
+        margin-right: -2.4em;
     }
 
     .hgfv-root .hg-inline-message .msg_face {
