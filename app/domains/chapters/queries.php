@@ -48,7 +48,9 @@ if (!function_exists('hg_chapters_fetch_season_catalog')) {
                 COALESCE(s.finished, 0) AS finished,
                 COALESCE(s.sort_order, 999999) AS sort_order,
                 {$imageSelect},
-                COUNT(c.id) AS chapter_count
+                COUNT(c.id) AS chapter_count,
+                MIN(NULLIF(c.played_date, '0000-00-00')) AS first_played_date,
+                MAX(NULLIF(c.played_date, '0000-00-00')) AS last_played_date
             FROM dim_seasons s
             LEFT JOIN dim_chapters c ON c.season_id = s.id
             GROUP BY
@@ -73,6 +75,31 @@ if (!function_exists('hg_chapters_fetch_season_catalog')) {
         $rows = [];
         while ($row = mysqli_fetch_assoc($result)) $rows[] = $row;
         mysqli_free_result($result);
+        if (!$rows) return $rows;
+
+        // Fetch the cast for the entire catalogue in one query, independently of
+        // episode dates. A missing date must not hide a credited protagonist.
+        $castResult = mysqli_query($link, "
+            SELECT c.season_id, p.id, p.name, p.image_url, p.gender,
+                   COUNT(DISTINCT bcc.chapter_id) AS played_count
+            FROM bridge_chapters_characters bcc
+            INNER JOIN dim_chapters c ON c.id = bcc.chapter_id
+            INNER JOIN fact_characters p ON p.id = bcc.character_id
+            WHERE bcc.participation_role = 'player'
+            GROUP BY c.season_id, p.id, p.name, p.image_url, p.gender
+            ORDER BY c.season_id ASC, played_count DESC, p.name ASC, p.id ASC
+        ");
+        if (!$castResult) return $rows;
+
+        $castBySeason = [];
+        while ($character = mysqli_fetch_assoc($castResult)) {
+            $castBySeason[(int)$character['season_id']][] = $character;
+        }
+        mysqli_free_result($castResult);
+        foreach ($rows as &$row) {
+            $row['protagonists'] = $castBySeason[(int)$row['id']] ?? [];
+        }
+        unset($row);
         return $rows;
     }
 }
