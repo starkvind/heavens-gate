@@ -185,8 +185,9 @@ foreach ($seasonSectionDefs as $kind => $sectionDef) {
             </div>
             <a class="season-home-order-link" href="/seasons/order">Abrir orden narrativo</a>
         </section>
-    <?php else: ?>
-    <?php foreach ($routeConfig['sections'] as $sectionKind): ?>
+    <?php endif; ?>
+    <?php $cardSections = $routeKey === 'seasons_home' ? ['temporada'] : $routeConfig['sections']; ?>
+    <?php foreach ($cardSections as $sectionKind): ?>
         <?php $section = $seasonSectionDefs[$sectionKind]; ?>
         <?php $sectionRows = $rowsByKind[$sectionKind] ?? []; ?>
         <section class="season-home-block">
@@ -222,6 +223,7 @@ foreach ($seasonSectionDefs as $kind => $sectionDef) {
                             </div>
                             <div class="season-home-card-body">
                                 <p><?= hg_sh_h(hg_sh_excerpt($desc !== '' ? $desc : 'Sin descripcion.', 170)) ?></p>
+                                <?php include(__DIR__ . '/../../partials/chapters/season_card_metadata.php'); ?>
                                 <div class="season-home-card-summary">
                                     <span class="season-home-count"><?= number_format($chapterCount, 0, ',', '.') ?> capitulos</span>
                                     <span class="season-home-status <?= hg_sh_h($statusClass) ?>"><?= hg_sh_h($statusText) ?></span>
@@ -233,5 +235,4 @@ foreach ($seasonSectionDefs as $kind => $sectionDef) {
             <?php endif; ?>
         </section>
     <?php endforeach; ?>
-    <?php endif; ?>
 </div>
