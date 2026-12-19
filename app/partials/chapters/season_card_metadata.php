@@ -41,10 +41,10 @@ $seasonCardEnd = hg_season_card_date($row['last_played_date'] ?? '');
 <?php if ($seasonCardStart !== '' || $seasonCardEnd !== ''): ?>
     <div class="hg-season-card-dates">
         <?php if ($seasonCardStart !== ''): ?>
-            <span>Comienzo: <time datetime="<?= hg_season_card_h($row['first_played_date']) ?>"><?= $seasonCardStart ?></time></span>
+            <span title="Comienzo de la temporada">Inicio: <time datetime="<?= hg_season_card_h($row['first_played_date']) ?>"><?= $seasonCardStart ?></time></span>
         <?php endif; ?>
         <?php if ($seasonCardEnd !== ''): ?>
-            <span><?= (int)($row['finished'] ?? 0) === 1 ? 'Fin' : 'Último episodio' ?>: <time datetime="<?= hg_season_card_h($row['last_played_date']) ?>"><?= $seasonCardEnd ?></time></span>
+            <span title="<?= (int)($row['finished'] ?? 0) === 1 ? 'Fin de la temporada' : 'Último episodio' ?>"><?= (int)($row['finished'] ?? 0) === 1 ? 'Fin' : 'Último' ?>: <time datetime="<?= hg_season_card_h($row['last_played_date']) ?>"><?= $seasonCardEnd ?></time></span>
         <?php endif; ?>
     </div>
 <?php endif; ?>

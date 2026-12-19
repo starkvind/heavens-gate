@@ -265,9 +265,21 @@
 .hg-season-card-dates {
     display: flex;
     flex-wrap: wrap;
-    column-gap: 14px;
-    row-gap: 5px;
-    font-size: 12px;
+    gap: 5px;
+}
+
+.hg-season-card-dates > span {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 8px;
+    border-radius: 999px;
+    border: 1px solid #1d477e;
+    background: rgba(0, 12, 64, 0.65);
+    color: #a8c7ff;
+    font-size: 11px;
+    line-height: 1.2;
+    white-space: nowrap;
 }
 
 .hg-season-card-dates time {
