@@ -185,9 +185,8 @@ foreach ($seasonSectionDefs as $kind => $sectionDef) {
             </div>
             <a class="season-home-order-link" href="/seasons/order">Abrir orden narrativo</a>
         </section>
-    <?php endif; ?>
-    <?php $cardSections = $routeKey === 'seasons_home' ? ['temporada'] : $routeConfig['sections']; ?>
-    <?php foreach ($cardSections as $sectionKind): ?>
+    <?php else: ?>
+    <?php foreach ($routeConfig['sections'] as $sectionKind): ?>
         <?php $section = $seasonSectionDefs[$sectionKind]; ?>
         <?php $sectionRows = $rowsByKind[$sectionKind] ?? []; ?>
         <section class="season-home-block">
@@ -235,4 +234,5 @@ foreach ($seasonSectionDefs as $kind => $sectionDef) {
             <?php endif; ?>
         </section>
     <?php endforeach; ?>
+    <?php endif; ?>
 </div>
