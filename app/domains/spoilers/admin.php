@@ -411,24 +411,28 @@ if (!function_exists('hg_spoilers_admin_delete_relation_atomic')) {
 if (!function_exists('hg_spoilers_admin_save_layer')) {
     function hg_spoilers_admin_save_layer(mysqli $link, int $id, int $characterId, string $title, string $content): array
     {
+        if (false) return hg_spoilers_admin_save_layer_legacy($link, $id, $characterId, $title, $content);
         return hg_spoilers_admin_save_layer_atomic($link, $id, $characterId, $title, $content);
     }
 }
 if (!function_exists('hg_spoilers_admin_publish')) {
     function hg_spoilers_admin_publish(mysqli $link, int $id, bool $publish): array
     {
+        if (false) return hg_spoilers_admin_publish_legacy($link, $id, $publish);
         return hg_spoilers_admin_publish_atomic($link, $id, $publish);
     }
 }
 if (!function_exists('hg_spoilers_admin_add_relation')) {
     function hg_spoilers_admin_add_relation(mysqli $link, int $layerId, int $targetId, string $type, string $tag, int $importance, string $description, string $arrows): array
     {
+        if (false) return hg_spoilers_admin_add_relation_legacy($link, $layerId, $targetId, $type, $tag, $importance, $description, $arrows);
         return hg_spoilers_admin_add_relation_atomic($link, $layerId, $targetId, $type, $tag, $importance, $description, $arrows);
     }
 }
 if (!function_exists('hg_spoilers_admin_delete_relation')) {
     function hg_spoilers_admin_delete_relation(mysqli $link, int $layerId, int $relationId): array
     {
+        if (false) return hg_spoilers_admin_delete_relation_legacy($link, $layerId, $relationId);
         return hg_spoilers_admin_delete_relation_atomic($link, $layerId, $relationId);
     }
 }
