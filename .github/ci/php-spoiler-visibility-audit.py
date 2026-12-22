@@ -28,12 +28,22 @@ registry = read("app/helpers/admin_sections.php")
 
 # Neither a public page nor an API may read the private tables itself:
 # a single owning public domain exposes only released records.
-for folder in ("app/controllers", "app/mobile", "app/views", "app/presentation", "assets"):
+for folder in ("app/controllers", "app/mobile", "app/views", "app/presentation", "app/helpers", "assets"):
     for file in (ROOT / folder).rglob("*"):
         if file.is_file() and file.suffix in {".php", ".js"}:
             source = file.read_text(encoding="utf-8", errors="replace")
             if re.search(r"\b(?:fact_spoiler_layers|bridge_spoiler_character_relations)\b", source):
                 errors.append(f"{file.relative_to(ROOT)} directly references spoiler storage")
+
+# Public/API entry points must consume the domain read model, never the private
+# tables. The only storage owners are the two spoiler domain modules above.
+for file in (ROOT / "app").rglob("*.php"):
+    relative = file.relative_to(ROOT).as_posix()
+    if relative in {"app/domains/spoilers/admin.php", "app/domains/spoilers/queries.php"}:
+        continue
+    source = file.read_text(encoding="utf-8", errors="replace")
+    if re.search(r"\b(?:fact_spoiler_layers|bridge_spoiler_character_relations)\b", source):
+        errors.append(f"{relative} bypasses the spoiler storage boundary")
 
 if "is_published = 1" not in public:
     errors.append("Public spoilers read model must require explicit publication")
@@ -45,6 +55,14 @@ if "SELECT id, title, content_text" not in public:
     errors.append("Public text must be read only from the scoped published-layers query")
 if "is_published = 0" not in admin and "VALUES ('character', ?, ?, ?, 0)" not in admin:
     errors.append("New spoiler layers must default to unpublished")
+if "fact_spoiler_layer_publication_history" not in admin:
+    errors.append("Admin spoiler service must persist publication history")
+if "edit_unpublish" not in admin:
+    errors.append("Editing a published layer must require an explicit republish")
+if "SELECT target_id FROM bridge_spoiler_character_relations" not in admin:
+    errors.append("Deleting a relation must resolve its target from storage")
+if "hg_spoilers_admin_affected_character_ids" not in admin:
+    errors.append("Publication changes must invalidate every affected character")
 if "hg_admin_require_session(false)" not in controller or "hg_admin_csrf_valid(" not in controller:
     errors.append("Spoiler editor must require authenticated Admin + CSRF for writes")
 if "hg_spoilers_admin_schema_ready" not in controller:

@@ -62,3 +62,16 @@ No se añade una columna `is_spoiler` a `bridge_characters_relations`: los lecto
 - Las capas publicadas no indexan automáticamente su texto en el buscador general; ampliar el índice público exige integrar el filtro por `is_published`.
 - El editor de capas no modifica las relaciones públicas preexistentes; mover una relación ya publicada a una capa secreta exige un proceso editorial explícito y comprobación previa de todas las superficies.
 - El registro histórico de publicación (autor y eventos de publicación/retractación) queda pendiente antes de certificarse como sistema auditable de producción.
+- Compatibilidad real verificada: MariaDB 11.8.6 sobre Raspbian, InnoDB,
+  `utf8mb4` y `utf8mb4_unicode_ci`; `fact_characters.id` es `INT UNSIGNED`.
+  `bridge_characters_relations` usa IDs `INT UNSIGNED`, `relation_type` y
+  `tag` `VARCHAR(100)`, `importance INT`, `description TEXT` y
+  `arrows ENUM('', 'to', 'from', 'to,from')`.
+- La migracion externa debe crear tambien `fact_spoiler_layer_publication_history`
+  (`layer_id INT UNSIGNED`, `event VARCHAR(32)`, `actor VARCHAR(190)`,
+  `created_at`). La aplicacion falla cerrada mientras falte cualquiera de las
+  tres tablas; no se ejecuta DDL en runtime.
+- Editar texto o anadir relaciones a una capa publicada la retira y exige una
+  nueva publicacion explicita. Publicar, retirar, editar o borrar invalida el
+  cache del propietario y de todos los personajes afectados; el destino de un
+  borrado se obtiene de la fila almacenada.

@@ -85,15 +85,6 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
         }
 
         $flash[] = $result;
-        if (!empty($result['ok']) && function_exists('hg_content_touch')) {
-            $owner = max(0, (int)($result['character_id'] ?? $characterId));
-            hg_content_touch($link, 'character', $owner);
-            if ($action === 'add_relation' || $action === 'delete_relation') {
-                // The linked character's page also changes when public.
-                $target = max(0, (int)hg_request_body_param($hgRequest, 'target_id'));
-                if ($target > 0) hg_content_touch($link, 'character', $target);
-            }
-        }
     }
 }
 
@@ -102,6 +93,7 @@ if ($editing) $characterId = (int)$editing['entity_id'];
 $characters = hg_spoilers_admin_characters($link);
 $layers = hg_spoilers_admin_list($link, $characterId);
 $relations = $editing ? hg_spoilers_admin_list_relations($link, (int)$editing['id']) : [];
+$history = $editing ? hg_spoilers_admin_history($link, (int)$editing['id']) : [];
 $characterNameById = [];
 foreach ($characters as $character) $characterNameById[(int)$character['id']] = (string)$character['name'];
 
@@ -165,6 +157,15 @@ admin_panel_open('Revelaciones / Spoilers', '<a class="btn" href="/talim?s=admin
         <input type="hidden" name="action" value="<?= !empty($editing['is_published']) ? 'unpublish' : 'publish' ?>">
         <button class="btn <?= !empty($editing['is_published']) ? 'btn-red' : 'btn-green' ?>" type="submit"><?= !empty($editing['is_published']) ? 'Volver a ocultar' : 'Publicar revelación' ?></button>
     </form>
+
+    <?php if ($history): ?>
+        <h3>Historial de publicación</h3>
+        <table class="table"><thead><tr><th>Evento</th><th>Administrador</th><th>Fecha</th></tr></thead><tbody>
+        <?php foreach ($history as $event): ?>
+            <tr><td><?= hg_admin_spoiler_h($event['event'] ?? '') ?></td><td><?= hg_admin_spoiler_h($event['actor'] ?? '') ?></td><td><?= hg_admin_spoiler_h($event['created_at'] ?? '') ?></td></tr>
+        <?php endforeach; ?>
+        </tbody></table>
+    <?php endif; ?>
 
     <hr>
     <h3>Relaciones de esta capa</h3>

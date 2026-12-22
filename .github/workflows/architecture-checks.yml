@@ -161,6 +161,9 @@ jobs:
       - name: Enforce spoiler-publication boundaries
         run: python3 .github/ci/php-spoiler-visibility-audit.py
 
+      - name: Run spoiler editorial regressions
+        run: python3 .github/ci/php-spoiler-regression.py
+
       - name: Enforce PWA contract
         run: python3 .github/ci/php-pwa-contract-audit.py
 
