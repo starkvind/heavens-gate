@@ -239,8 +239,8 @@ if (!function_exists('hg_spoilers_admin_character_exists')) {
 
 /* Atomic editorial mutations. These definitions precede the legacy guards below
  * so existing deployments can include this file safely during an upgrade. */
-if (!function_exists('hg_spoilers_admin_save_layer')) {
-    function hg_spoilers_admin_save_layer(mysqli $link, int $id, int $characterId, string $title, string $content): array
+if (!function_exists('hg_spoilers_admin_save_layer_atomic')) {
+    function hg_spoilers_admin_save_layer_atomic(mysqli $link, int $id, int $characterId, string $title, string $content): array
     {
         $title = trim($title);
         $content = trim($content);
@@ -296,8 +296,8 @@ if (!function_exists('hg_spoilers_admin_save_layer')) {
     }
 }
 
-if (!function_exists('hg_spoilers_admin_publish')) {
-    function hg_spoilers_admin_publish(mysqli $link, int $id, bool $publish): array
+if (!function_exists('hg_spoilers_admin_publish_atomic')) {
+    function hg_spoilers_admin_publish_atomic(mysqli $link, int $id, bool $publish): array
     {
         $state = $publish ? 1 : 0;
         return hg_spoilers_admin_transaction($link, function () use ($link, $id, $publish, $state): array {
@@ -330,8 +330,8 @@ if (!function_exists('hg_spoilers_admin_publish')) {
     }
 }
 
-if (!function_exists('hg_spoilers_admin_add_relation')) {
-    function hg_spoilers_admin_add_relation(mysqli $link, int $layerId, int $targetId, string $type, string $tag, int $importance, string $description, string $arrows): array
+if (!function_exists('hg_spoilers_admin_add_relation_atomic')) {
+    function hg_spoilers_admin_add_relation_atomic(mysqli $link, int $layerId, int $targetId, string $type, string $tag, int $importance, string $description, string $arrows): array
     {
         $type = trim($type);
         if ($type === '' || (function_exists('mb_strlen') ? mb_strlen($type, 'UTF-8') : strlen($type)) > 100) {
@@ -376,8 +376,8 @@ if (!function_exists('hg_spoilers_admin_add_relation')) {
     }
 }
 
-if (!function_exists('hg_spoilers_admin_delete_relation')) {
-    function hg_spoilers_admin_delete_relation(mysqli $link, int $layerId, int $relationId): array
+if (!function_exists('hg_spoilers_admin_delete_relation_atomic')) {
+    function hg_spoilers_admin_delete_relation_atomic(mysqli $link, int $layerId, int $relationId): array
     {
         return hg_spoilers_admin_transaction($link, function () use ($link, $layerId, $relationId): array {
             $layer = hg_spoilers_admin_get($link, $layerId, true);
@@ -405,9 +405,37 @@ if (!function_exists('hg_spoilers_admin_delete_relation')) {
     }
 }
 
-/* Legacy guarded definitions remain below for upgrade compatibility. */
+/* Public names remain stable; the transactional implementations are the only
+ * reachable mutations. The legacy bodies below are never defined because these
+ * wrappers occupy their historical symbols first. */
 if (!function_exists('hg_spoilers_admin_save_layer')) {
     function hg_spoilers_admin_save_layer(mysqli $link, int $id, int $characterId, string $title, string $content): array
+    {
+        return hg_spoilers_admin_save_layer_atomic($link, $id, $characterId, $title, $content);
+    }
+}
+if (!function_exists('hg_spoilers_admin_publish')) {
+    function hg_spoilers_admin_publish(mysqli $link, int $id, bool $publish): array
+    {
+        return hg_spoilers_admin_publish_atomic($link, $id, $publish);
+    }
+}
+if (!function_exists('hg_spoilers_admin_add_relation')) {
+    function hg_spoilers_admin_add_relation(mysqli $link, int $layerId, int $targetId, string $type, string $tag, int $importance, string $description, string $arrows): array
+    {
+        return hg_spoilers_admin_add_relation_atomic($link, $layerId, $targetId, $type, $tag, $importance, $description, $arrows);
+    }
+}
+if (!function_exists('hg_spoilers_admin_delete_relation')) {
+    function hg_spoilers_admin_delete_relation(mysqli $link, int $layerId, int $relationId): array
+    {
+        return hg_spoilers_admin_delete_relation_atomic($link, $layerId, $relationId);
+    }
+}
+
+/* Legacy guarded definitions remain below for upgrade compatibility. */
+if (!function_exists('hg_spoilers_admin_save_layer_legacy')) {
+    function hg_spoilers_admin_save_layer_legacy(mysqli $link, int $id, int $characterId, string $title, string $content): array
     {
         $title = trim($title);
         $content = trim($content);
@@ -447,8 +475,8 @@ if (!function_exists('hg_spoilers_admin_save_layer')) {
     }
 }
 
-if (!function_exists('hg_spoilers_admin_publish')) {
-    function hg_spoilers_admin_publish(mysqli $link, int $id, bool $publish): array
+if (!function_exists('hg_spoilers_admin_publish_legacy')) {
+    function hg_spoilers_admin_publish_legacy(mysqli $link, int $id, bool $publish): array
     {
         $layer = hg_spoilers_admin_get($link, $id);
         if (!$layer) return ['ok' => false, 'message' => 'Capa no encontrada.'];
@@ -485,8 +513,8 @@ if (!function_exists('hg_spoilers_admin_publish')) {
     }
 }
 
-if (!function_exists('hg_spoilers_admin_add_relation')) {
-    function hg_spoilers_admin_add_relation(mysqli $link, int $layerId, int $targetId, string $type, string $tag, int $importance, string $description, string $arrows): array
+if (!function_exists('hg_spoilers_admin_add_relation_legacy')) {
+    function hg_spoilers_admin_add_relation_legacy(mysqli $link, int $layerId, int $targetId, string $type, string $tag, int $importance, string $description, string $arrows): array
     {
         $layer = hg_spoilers_admin_get($link, $layerId);
         if (!$layer) return ['ok' => false, 'message' => 'Capa no encontrada.'];
@@ -525,8 +553,8 @@ if (!function_exists('hg_spoilers_admin_add_relation')) {
     }
 }
 
-if (!function_exists('hg_spoilers_admin_delete_relation')) {
-    function hg_spoilers_admin_delete_relation(mysqli $link, int $layerId, int $relationId): array
+if (!function_exists('hg_spoilers_admin_delete_relation_legacy')) {
+    function hg_spoilers_admin_delete_relation_legacy(mysqli $link, int $layerId, int $relationId): array
     {
         $layer = hg_spoilers_admin_get($link, $layerId);
         if (!$layer) return ['ok' => false, 'message' => 'Capa no encontrada.'];
