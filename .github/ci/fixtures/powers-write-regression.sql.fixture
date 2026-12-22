@@ -1,0 +1,59 @@
+-- Synthetic schema only. Use an empty hg_cert_ database, never an application database.
+-- Required by php-powers-write-regression.php; the test account needs SELECT/INSERT/UPDATE/DELETE/ALTER.
+
+CREATE TABLE fact_gifts (
+  id INT NOT NULL AUTO_INCREMENT PRIMARY KEY, name VARCHAR(255) NOT NULL,
+  description TEXT NOT NULL, pretty_id VARCHAR(190) NULL UNIQUE
+) ENGINE=InnoDB;
+DELIMITER //
+CREATE TRIGGER reject_fact_gifts BEFORE UPDATE ON fact_gifts FOR EACH ROW
+BEGIN
+  IF NEW.pretty_id LIKE 'reject-%' THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='Synthetic slug failure';
+  END IF;
+END//
+DELIMITER ;
+
+CREATE TABLE fact_rites (
+  id INT NOT NULL AUTO_INCREMENT PRIMARY KEY, name VARCHAR(255) NOT NULL,
+  description TEXT NOT NULL, pretty_id VARCHAR(190) NULL UNIQUE
+) ENGINE=InnoDB;
+DELIMITER //
+CREATE TRIGGER reject_fact_rites BEFORE UPDATE ON fact_rites FOR EACH ROW
+BEGIN
+  IF NEW.pretty_id LIKE 'reject-%' THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='Synthetic slug failure';
+  END IF;
+END//
+DELIMITER ;
+
+CREATE TABLE dim_totems (
+  id INT NOT NULL AUTO_INCREMENT PRIMARY KEY, name VARCHAR(255) NOT NULL,
+  description TEXT NOT NULL, pretty_id VARCHAR(190) NULL UNIQUE
+) ENGINE=InnoDB;
+DELIMITER //
+CREATE TRIGGER reject_dim_totems BEFORE UPDATE ON dim_totems FOR EACH ROW
+BEGIN
+  IF NEW.pretty_id LIKE 'reject-%' THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='Synthetic slug failure';
+  END IF;
+END//
+DELIMITER ;
+
+CREATE TABLE fact_discipline_powers (
+  id INT NOT NULL AUTO_INCREMENT PRIMARY KEY, name VARCHAR(255) NOT NULL,
+  description TEXT NOT NULL, pretty_id VARCHAR(190) NULL UNIQUE
+) ENGINE=InnoDB;
+DELIMITER //
+CREATE TRIGGER reject_fact_discipline_powers BEFORE UPDATE ON fact_discipline_powers FOR EACH ROW
+BEGIN
+  IF NEW.pretty_id LIKE 'reject-%' THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='Synthetic slug failure';
+  END IF;
+END//
+DELIMITER ;
+
+CREATE TABLE fact_content_updates (
+  entity_type VARCHAR(50), entity_id INT, updated_at TIMESTAMP,
+  PRIMARY KEY(entity_type, entity_id)
+) ENGINE=InnoDB;

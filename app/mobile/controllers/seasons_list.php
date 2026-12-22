@@ -72,6 +72,10 @@ $titleByRoute = [
     'seasons_personal' => 'Historias personales',
     'seasons_specials' => 'Especiales',
 ];
+if (function_exists('hg_page_register_stylesheet')) {
+    hg_page_register_stylesheet('/assets/css/hg-seasons.css');
+}
+
 $title = $titleByRoute[$route] ?? 'Archivo de temporadas';
 $metaTitle = $title . " | Heaven's Gate";
 ?>
@@ -81,6 +85,7 @@ $metaTitle = $title . " | Heaven's Gate";
     <div class="hg-mobile-action-row">
         <a href="/seasons?view=mobile">Todo</a>
         <a href="/chapters?view=mobile">Capítulos</a>
+        <a href="/seasons/order?view=mobile">Orden de temporadas</a>
     </div>
 </section>
 
@@ -102,6 +107,7 @@ $metaTitle = $title . " | Heaven's Gate";
                 <span><?= hg_mobile_season_h($label) ?> - <?= (int)($row['chapter_count'] ?? 0) ?> capítulos</span>
                 <?php $excerpt = hg_mobile_season_excerpt((string)($row['description'] ?? '')); ?>
                 <?php if ($excerpt !== ''): ?><span><?= hg_mobile_season_h($excerpt) ?></span><?php endif; ?>
+                <?php include(__DIR__ . '/../../partials/chapters/season_card_metadata.php'); ?>
                 <small class="hg-mobile-muted"><?= $finished === 1 ? 'Finalizada' : ($finished === 2 ? 'Cancelada' : 'En curso') ?></small>
             </a>
         <?php endforeach; ?>

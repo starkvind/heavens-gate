@@ -233,6 +233,60 @@
     line-height: 1.2;
 }
 
+.hg-season-card-cast {
+    display: grid;
+    gap: 6px;
+    min-width: 0;
+}
+
+.hg-season-card-cast-count {
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.hg-season-card-avatars {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+}
+
+.hg-season-card-avatars img {
+    display: block;
+    box-sizing: border-box;
+    flex: 0 0 36px;
+    width: 36px;
+    height: 36px;
+    object-fit: cover;
+    object-position: center 25%;
+    border: 1px solid #295ea8;
+    border-radius: 3px;
+}
+
+.hg-season-card-dates {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+}
+
+.hg-season-card-dates > span {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 8px;
+    border-radius: 999px;
+    border: 1px solid #1d477e;
+    background: rgba(0, 12, 64, 0.65);
+    color: #a8c7ff;
+    font-size: 11px;
+    line-height: 1.2;
+    white-space: nowrap;
+}
+
+.hg-season-card-dates time {
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
 .season-home-order-promo,
 .season-order-hero,
 .season-order-panel {

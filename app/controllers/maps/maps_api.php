@@ -3,6 +3,32 @@
 include_once(__DIR__ . '/../../helpers/maps.php');
 require_once(__DIR__ . '/../../domains/maps/queries.php');
 
+// Separate write-only operational action; public map queries remain unchanged.
+if (hg_request_query_param($hgRequest, 'ajax') === 'tile_telemetry') {
+    header('Cache-Control: no-store');
+    header('X-Content-Type-Options: nosniff');
+    if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
+        header('Allow: POST'); http_response_code(405); exit;
+    }
+    // A non-simple header blocks ordinary cross-origin forms and browser requests.
+    // No CORS, credentials, or public read endpoint.
+    if (($_SERVER['HTTP_X_HG_MAP_TELEMETRY'] ?? '') !== '1'
+        || (isset($_SERVER['HTTP_SEC_FETCH_SITE']) && $_SERVER['HTTP_SEC_FETCH_SITE'] !== 'same-origin')) {
+        http_response_code(403); exit;
+    }
+    if ((int)($_SERVER['CONTENT_LENGTH'] ?? 0) > 512) { http_response_code(413); exit; }
+    require_once __DIR__ . '/../../domains/maps/telemetry.php';
+    $body = $hgRequest['body'] ?? [];
+    if (!is_array($body) || !hg_map_telemetry_validate($body)) { http_response_code(400); exit; }
+    try {
+        $recorded = hg_map_telemetry_record(hg_map_telemetry_directory(), $body, time());
+        http_response_code($recorded ? 204 : 503);
+    } catch (Throwable $ignored) {
+        http_response_code(503);
+    }
+    exit;
+}
+
 hg_maps_require_connection($link, true);
 
 if (function_exists('header_remove')) {

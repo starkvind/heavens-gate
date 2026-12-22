@@ -6,8 +6,10 @@ if (session_status() === PHP_SESSION_NONE) { @session_start(); }
 if (method_exists($link, 'set_charset')) { $link->set_charset('utf8mb4'); } else { mysqli_set_charset($link, 'utf8mb4'); }
 
 include(__DIR__ . '/../../partials/admin/admin_styles.php');
-include_once(__DIR__ . '/../../partials/admin/quill_toolbar_inner.php');
 include_once(__DIR__ . '/../../helpers/mentions.php');
+require_once(__DIR__ . '/../../helpers/html_sanitizer.php');
+require_once(__DIR__ . '/../../helpers/admin_jodit.php');
+$joditConfig = hg_admin_jodit_settings('news', 'csrf_admin_news', $hgRequest);
 include_once(__DIR__ . '/../../helpers/pretty.php');
 include_once(__DIR__ . '/../../domains/news/admin.php');
 include_once(__DIR__ . '/../../helpers/admin_ajax.php');
@@ -76,9 +78,22 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_news'])) {
 		$id = (int)($_POST['id'] ?? 0);
 		$autor = trim((string)($_POST['author'] ?? ''));
 		$titulo = trim((string)($_POST['titulo'] ?? ''));
-		$mensaje = hg_mentions_convert($link, (string)($_POST['message'] ?? ''));
+		$mensaje = null;
+		try {
+			$rawMessage = $_POST['message'] ?? null;
+			if (!is_string($rawMessage)) {
+				throw new InvalidArgumentException('Invalid news content');
+			}
+			$mensaje = hg_prepare_rich_html($rawMessage,
+				static fn(string $type, string $value) => hg_mentions_lookup($link, $type, $value));
+		} catch (Throwable $e) {
+			hg_runtime_log_error('admin.news.sanitize', get_class($e));
+			$flash[] = ['type'=>'error','msg'=>'No se ha guardado: no se pudo validar el HTML.'];
+		}
 
-		if ($autor === '' || $titulo === '' || $mensaje === '') {
+		if ($mensaje === null) {
+			// Fail closed; the error above is returned to the form.
+		} elseif ($autor === '' || $titulo === '' || $mensaje === '') {
 			$flash[] = ['type'=>'error','msg'=>'Autor, título y mensaje son obligatorios.'];
 		} else {
 			$result = hg_news_admin_save($link, $id, $autor, $titulo, $mensaje);
@@ -92,7 +107,29 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['save_news'])) {
 	}
 }
 
-// Listado + datos completos para edición en modal.
+// Fetch only the selected news body after authentication.
+if ($isAjaxRequest && hg_request_query_param($hgRequest, 'ajax_mode') === 'content') {
+	hg_admin_require_session(true);
+	if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
+		hg_admin_json_error('Método no permitido', 405);
+	}
+	$id = filter_var(hg_request_query_param($hgRequest, 'id'), FILTER_VALIDATE_INT, ['options'=>['min_range'=>1]]);
+	if ($id === false) {
+		hg_admin_json_error('ID inválido', 400);
+	}
+	try {
+		$raw = hg_news_admin_content($link, $id);
+		if ($raw === null) {
+			hg_admin_json_error('Noticia no encontrada', 404);
+		}
+		hg_admin_json_success(['content'=>hg_admin_jodit_editor_html($raw, $joditConfig)]);
+	} catch (Throwable $e) {
+		hg_runtime_log_error('admin.news.read', get_class($e));
+		hg_admin_json_error('No se pudo abrir la noticia de forma segura.', 503);
+	}
+}
+
+// Listado + metadatos para edición en modal.
 $rows = hg_news_admin_fetch_rows($link) ?? [];
 $rowsFull = hg_news_admin_fetch_rows_full($link) ?? [];
 
@@ -183,10 +220,6 @@ if ($ajaxSaveDelete) {
 					<input class="inp" type="text" name="titulo" id="news_titulo" required>
 					<label>Mensaje</label>
 					<div>
-						<div id="news_toolbar" class="ql-toolbar ql-snow">
-                            <?= admin_quill_toolbar_inner(); ?>
-                        </div>
-						<div id="news_editor" class="ql-container ql-snow"></div>
 						<textarea class="ta adm-hidden" name="message" id="news_mensaje" rows="10"></textarea>
 					</div>
 				</div>
@@ -233,8 +266,7 @@ if ($ajaxSaveDelete) {
 	</tbody>
 </table>
 
-<link href="/assets/vendor/quill/1.3.7/quill.snow.css" rel="stylesheet">
-<script src="/assets/vendor/quill/1.3.7/quill.min.js"></script>
+<?php include(__DIR__ . '/../../partials/admin/jodit_assets.php'); ?>
 <?php include_once(__DIR__ . '/../../partials/admin/mentions_includes.php'); ?>
 <?php
 $adminHttpJs = '/assets/js/admin/admin-http.js';
@@ -292,34 +324,48 @@ function esc(s){
 }
 
 function ensureEditor(){
-	if (!newsEditor && window.Quill) {
-		newsEditor = new Quill('#news_editor', {
-			theme: 'snow',
-			modules: { toolbar: '#news_toolbar' }
-		});
-		if (window.hgMentions) { window.hgMentions.attachQuill(newsEditor, { types: ['character','season','episode','organization','group','gift','rite','totem','discipline','item','trait','background','merit','flaw','merydef','doc'] }); }
-	}
+        if (!newsEditor) newsEditor = window.HGJodit.createForField('news_mensaje');
+        return newsEditor;
+
 }
 
-function openNewsModal(id = null){
-	ensureEditor();
+let newsEditGeneration = 0;
+async function openNewsModal(id = null){
+	const generation = ++newsEditGeneration;
+	let row = null;
+	let msg = '';
+	if (id) {
+		row = newsData.find(r => parseInt(r.id,10) === parseInt(id,10));
+		if (!row) return;
+		const url = new URL(endpointUrl('content'));
+		url.searchParams.set('id', String(id));
+		try {
+			const payload = await request(url.toString(), {method:'GET', cache:'no-store'});
+			const data = payload && payload.data;
+			if (!data || typeof data.content !== 'string') throw new Error('Contenido no disponible');
+			if (generation !== newsEditGeneration) return;
+			msg = data.content;
+		} catch (err) {
+			if (generation === newsEditGeneration) alert(err.message || 'Error al abrir noticia');
+			return;
+		}
+	}
+	try { ensureEditor(); } catch (err) { alert(err.message || 'Editor no disponible'); return; }
 	const modal = document.getElementById('newsModal');
 	document.getElementById('news_id').value = '';
 	document.getElementById('news_autor').value = '';
 	document.getElementById('news_titulo').value = '';
 	document.getElementById('news_mensaje').value = '';
-	if (newsEditor) newsEditor.root.innerHTML = '';
+	if (newsEditor) { newsEditor.setHtml(''); }
 
 	if (id) {
-		const row = newsData.find(r => parseInt(r.id,10) === parseInt(id,10));
 		if (row) {
 			document.getElementById('newsModalTitle').textContent = 'Editar noticia';
 			document.getElementById('news_id').value = row.id;
 			document.getElementById('news_autor').value = row.author || '';
 			document.getElementById('news_titulo').value = row.title || '';
-			const msg = row.message || '';
 			document.getElementById('news_mensaje').value = msg;
-			if (newsEditor) newsEditor.root.innerHTML = msg;
+			if (newsEditor) { newsEditor.setHtml(msg); }
 		}
 	} else {
 		document.getElementById('newsModalTitle').textContent = 'Nueva noticia';
@@ -328,6 +374,9 @@ function openNewsModal(id = null){
 }
 
 function closeNewsModal(){
+    if (newsEditor) { newsEditor.destroy(); newsEditor = null; }
+
+	newsEditGeneration++;
 	document.getElementById('newsModal').style.display = 'none';
 }
 
@@ -401,11 +450,12 @@ function applyQuickFilter(){
 
 document.getElementById('newsForm').addEventListener('submit', function(ev){
 	ev.preventDefault();
-	if (newsEditor) {
-		const html = newsEditor.root.innerHTML || '';
-		const plain = (newsEditor.getText() || '').replace(/\s+/g,' ').trim();
-		document.getElementById('news_mensaje').value = plain ? html : '';
-	}
+	{
+        try {
+            if (!newsEditor) throw new Error('Editor no disponible; no se ha guardado.');
+            newsEditor.sync();
+        } catch (err) { alert(err.message); return; }
+    }
 	if (!String(document.getElementById('news_mensaje').value || '').trim()) {
 		alert('El mensaje es obligatorio.');
 		return;
@@ -435,8 +485,3 @@ bindRows();
 </script>
 
 <?php admin_panel_close(); ?>
-
-
-
-
-

@@ -18,4 +18,11 @@ Orden recomendado:
 12. [12_CI_AND_TESTS.md](./12_CI_AND_TESTS.md)
 13. [13_DOMAIN_MAP.md](./13_DOMAIN_MAP.md)
 
+Documentación especializada vigente:
+
+- [Editor HTML y Jodit](./EDITOR_COMPATIBILITY_LAB.md)
+- [Política de sanitización HTML](./HTML_SANITIZATION_CANDIDATE.md)
+
+La propuesta CSP se sigue en el [PR #94](https://github.com/starkvind/heavens-gate/pull/94), todavía no desplegada según la documentación del proyecto.
+
 Regla de oro: si una modificación cruza dos subsistemas, lee los dos manuales y ejecuta los checks de ambos.

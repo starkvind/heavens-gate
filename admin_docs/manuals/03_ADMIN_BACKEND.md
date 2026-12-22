@@ -13,6 +13,10 @@ El backend editorial entra por /talim. Los controladores viven en app/controller
 
 Nunca inventes autenticación paralela ni confíes en cookies controladas por cliente.
 
+## HTML enriquecido
+
+Jodit 4.21.0 es el editor único para los nueve módulos enriquecidos. Reutiliza app/helpers/admin_jodit.php, app/partials/admin/jodit_assets.php y assets/js/admin/hg-jodit-editor.js. La carga individual debe devolver HTML saneado; usa hg_prepare_rich_html() antes de persistir, comprueba sesión y CSRF, y bloquea guardado si falla el editor o el sanitizador. No reintroducir Quill ni sus flags de piloto. Véanse [editor](./EDITOR_COMPATIBILITY_LAB.md) y [política HTML](./HTML_SANITIZATION_CANDIDATE.md).
+
 ## Datos
 
 La lógica SQL compartida debe estar fuera del controlador cuando exista propietario de dominio. Los controladores Admin son borde HTTP: pueden manejar GET/POST explícitos, pero $_REQUEST está prohibido.

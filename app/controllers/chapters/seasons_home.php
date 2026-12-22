@@ -222,6 +222,7 @@ foreach ($seasonSectionDefs as $kind => $sectionDef) {
                             </div>
                             <div class="season-home-card-body">
                                 <p><?= hg_sh_h(hg_sh_excerpt($desc !== '' ? $desc : 'Sin descripcion.', 170)) ?></p>
+                                <?php include(__DIR__ . '/../../partials/chapters/season_card_metadata.php'); ?>
                                 <div class="season-home-card-summary">
                                     <span class="season-home-count"><?= number_format($chapterCount, 0, ',', '.') ?> capitulos</span>
                                     <span class="season-home-status <?= hg_sh_h($statusClass) ?>"><?= hg_sh_h($statusText) ?></span>

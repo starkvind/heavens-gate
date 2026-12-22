@@ -25,6 +25,36 @@ jobs:
           php-version: '8.2'
           coverage: none
 
+      - name: Lint read-only content API
+        run: |
+          php -l app/controllers/api/content_v1.php
+          php -l app/domains/api/content_queries.php
+          php -l app/domains/api/content_forum.php
+          php -l app/domains/api/content_organizations.php
+          php .github/ci/php-content-api-forum-regression.php
+          php -l app/domains/api/content_rolls.php
+          php .github/ci/php-content-api-rolls-regression.php
+          php -l app/domains/api/content_details.php
+          php .github/ci/php-content-api-character-mechanics-regression.php
+          php -l app/domains/api/content_atlas_music.php
+          php .github/ci/php-content-api-atlas-music-regression.php
+          php -l app/domains/api/content_details.php
+          php -l app/helpers/content_api_auth.php
+          php -l app/controllers/api/mcp.php
+          php -l app/domains/api/mcp_protocol.php
+          php .github/ci/php-mcp-protocol-regression.php
+          php -l app/domains/api/audit.php
+          php -l app/controllers/admin/admin_api_activity.php
+          php .github/ci/php-api-audit-regression.php
+          php -l app/domains/api/mcp_oauth.php
+          php -l app/domains/api/mcp_oauth_refresh.php
+          php -l app/controllers/api/mcp_oauth_metadata.php
+          php -l app/controllers/api/mcp_oauth_authorize.php
+          php -l app/controllers/api/mcp_oauth_token.php
+          php .github/ci/php-mcp-oauth-regression.php
+          python3 .github/ci/php-mcp-oauth-discovery-rewrite-regression.py
+          php .github/ci/php-content-api-auth-regression.php
+
       - name: Characterize router contract
         run: php .github/ci/php-router-characterization.php
 
@@ -67,6 +97,13 @@ jobs:
       - name: Audit classified schema introspection
         run: python3 .github/ci/php-schema-contract-audit.py
 
+      - name: Guard Gift variant navigation (#44)
+        run: |
+          php -l app/domains/powers/gift_relationships.php
+          php -l app/controllers/pwrs/don_page.php
+          php -l app/mobile/controllers/powers.php
+          python3 .github/ci/php-gift-variant-navigation-regression.py
+
       - name: Audit Gift availability bridge integration
         run: |
           php -l app/domains/systems/queries.php
@@ -80,6 +117,16 @@ jobs:
 
       - name: Characterize runtime regressions
         run: php .github/ci/php-runtime-regression.php
+
+      - name: Verify effective Maneuver discovery (#45)
+        run: |
+          php -l app/domains/systems/maneuver_availability.php
+          php -l app/controllers/systems/system_overview_page.php
+          php -l app/controllers/docs/maneuver_list.php
+          php -l app/mobile/controllers/systems.php
+          python3 .github/ci/php-maneuver-discovery-regression.py
+          node --check .github/ci/js-maneuver-datatable-regression.cjs
+          node .github/ci/js-maneuver-datatable-regression.cjs
 
       - name: Audit canonical basal Form contract
         run: python3 .github/ci/php-basal-form-contract-audit.py
@@ -140,6 +187,12 @@ jobs:
           node .github/ci/js-admin-relations-regression.cjs
           php -l app/controllers/admin/admin_relations.php
 
+      - name: Protect Admin Gallery upload errors and multipart limits
+        run: |
+          php -l app/controllers/admin/admin_gallery.php
+          php .github/ci/php-admin-gallery-upload-regression.php
+          node .github/ci/js-admin-gallery-upload-regression.cjs
+
       - name: Enforce runtime architecture baseline
         run: python3 .github/ci/php-runtime-baseline-audit.py
 
@@ -163,6 +216,21 @@ jobs:
 
       - name: Run spoiler editorial regressions
         run: python3 .github/ci/php-spoiler-regression.py
+
+      - name: Protect external map tile URLs
+        run: |
+          php -l app/helpers/maps.php
+          php -l app/controllers/admin/admin_pois.php
+          php .github/ci/php-map-tile-url-regression.php
+
+      - name: Protect privacy-minimal map tile telemetry
+        run: |
+          php -l app/controllers/maps/maps_api.php
+          php -l app/controllers/admin/admin_usage.php
+          php -l app/domains/maps/telemetry.php
+          php .github/ci/php-map-tile-telemetry-regression.php
+          node --check assets/js/hg-maps.js
+          node .github/ci/js-map-tile-telemetry-regression.cjs
 
       - name: Enforce PWA contract
         run: python3 .github/ci/php-pwa-contract-audit.py

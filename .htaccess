@@ -1,13 +1,18 @@
-# Production error settings (prefer php.ini or vhost config when possible)
-php_value error_reporting 0
-php_flag display_errors Off
-php_flag display_startup_errors Off
+# PHP-FPM settings live in .user.ini; php_value/php_flag break Apache.
+
+# Gallery uploads: allow image files up to 3 MiB (configured in .user.ini).
+# POST includes multipart form overhead, so it must exceed the file limit.
 
 Options -Indexes
 
 <IfModule mod_rewrite.c>
 RewriteEngine On
 RewriteBase /
+# Forward Bearer credentials to PHP-FPM for token-authenticated API routes.
+RewriteRule ^api/v1/content$ - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
+RewriteRule ^mcp$ - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
+# Ensure OAuth discovery routes reach the front controller even if .well-known exists.
+RewriteRule ^\.well-known/oauth-(?:protected-resource|authorization-server)$ index.php [L,QSA]
 
 # ==============================
 # Security
@@ -15,6 +20,8 @@ RewriteBase /
 RewriteRule (^|/)\.(?:git|svn|hg)(?:/|$) index.php?p=error404 [L,NC,QSA]
 RewriteRule ^\.github(?:/|$) index.php?p=error404 [L,NC,QSA]
 RewriteRule (^|/)(?:\.(?:gitignore|gitattributes|env(?:\..*)?)|config\.env(?:\..*)?)$ index.php?p=error404 [L,NC,QSA]
+# Keep per-directory PHP settings private.
+RewriteRule (^|/)\.user\.ini$ - [F,L]
 RewriteRule ^app(?:/|$) index.php?p=error404 [L,NC,QSA]
 
 # Block only real internal files/directories under /tools and /sql.

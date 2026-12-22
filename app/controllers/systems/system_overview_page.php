@@ -1,6 +1,7 @@
 <?php
 
 require_once __DIR__ . '/../../domains/systems/queries.php';
+require_once __DIR__ . '/../../helpers/html_sanitizer.php';
 require_once __DIR__ . '/../../domains/bibliography/publication_context.php';
 require_once __DIR__ . '/../../domains/systems/maneuver_availability.php';
 
@@ -25,7 +26,7 @@ if (!$ordenQueryResult) {
     $systemNameRaw = (string)($ordenQueryResult["name"] ?? '');
     $systemName = htmlspecialchars($systemNameRaw);
     $systemImg = htmlspecialchars((string)($ordenQueryResult["image_url"] ?? ''));
-    $systemDesc = (string)($ordenQueryResult["description"] ?? '');
+    $systemDesc = hg_render_rich_html((string)($ordenQueryResult["description"] ?? ''));
     $systemForm = (int)($ordenQueryResult["forms"] ?? 0);
     $systemNameAlt = $systemNameRaw;
     $systemDetailLabels = hg_systems_fetch_detail_labels($link, $systemCategoryId);
@@ -128,22 +129,6 @@ if (!$ordenQueryResult) {
         }
     }
 
-    $systemManeuvers = hg_systems_fetch_system_maneuvers_normalized($link, $systemCategoryId);
-    if (!empty($systemManeuvers)) {
-        $showToggle = count($systemManeuvers) > 12;
-        $cls = $showToggle ? "syst-section collapsed" : "syst-section";
-        $toggleBtn = $showToggle ? "<button type='button' class='syst-toggle' data-toggle='1'></button>" : "";
-        echo "<fieldset class='$cls'><legend><b>Maniobras de combate</b>$toggleBtn</legend><div class='syst-grid'>";
-        foreach ($systemManeuvers as $idx => $maneuver) {
-            $maneuverId = (int)($maneuver['id'] ?? 0);
-            $maneuverName = htmlspecialchars((string)($maneuver['name'] ?? ''));
-            $maneuverHref = pretty_url($link, 'fact_combat_maneuvers', '/rules/maneuvers', $maneuverId);
-            $dataIdx = $showToggle ? " data-idx='" . (int)$idx . "'" : "";
-            echo "<a class='syst-card'$dataIdx href='" . htmlspecialchars($maneuverHref) . "'>$maneuverName</a>";
-        }
-        echo "</div></fieldset>";
-    }
-
     $sectionDefs = [
         ['label' => 'Razas', 'table' => 'dim_breeds', 'base' => '/systems/breeds'],
         ['label' => $nameAuspice, 'table' => 'dim_auspices', 'base' => '/systems/auspices'],
@@ -212,7 +197,7 @@ if (!$ordenQueryResult) {
             echo "<div class='syst-subhead'>Renombre</div>";
             echo "<div class='syst-resource-list'>";
             foreach ($resByKind['renombre'] as $resItem) {
-                $descHtml = html_entity_decode((string)($resItem['description'] ?? ''), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+                $descHtml = hg_render_rich_html(html_entity_decode((string)($resItem['description'] ?? ''), ENT_QUOTES | ENT_HTML5, 'UTF-8'));
                 $hasDesc = (trim((string)$descHtml) !== '');
                 echo "<div class='syst-pill" . ($hasDesc ? " collapsed-desc-item" : "") . "'>";
                 echo "<div class='syst-pill-head'>";
@@ -228,7 +213,7 @@ if (!$ordenQueryResult) {
             echo "<div class='syst-subhead'>Estado</div>";
             echo "<div class='syst-resource-list'>";
             foreach ($resByKind['estado'] as $resItem) {
-                $descHtml = html_entity_decode((string)($resItem['description'] ?? ''), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+                $descHtml = hg_render_rich_html(html_entity_decode((string)($resItem['description'] ?? ''), ENT_QUOTES | ENT_HTML5, 'UTF-8'));
                 $hasDesc = (trim((string)$descHtml) !== '');
                 echo "<div class='syst-pill" . ($hasDesc ? " collapsed-desc-item" : "") . "'>";
                 echo "<div class='syst-pill-head'>";
@@ -242,6 +227,22 @@ if (!$ordenQueryResult) {
         }
         echo "</fieldset>";
     }
+    $systemManeuvers = hg_systems_fetch_system_maneuvers_normalized($link, $systemCategoryId);
+    if (!empty($systemManeuvers)) {
+        $showToggle = count($systemManeuvers) > 12;
+        $cls = $showToggle ? "syst-section collapsed" : "syst-section";
+        $toggleBtn = $showToggle ? "<button type='button' class='syst-toggle' data-toggle='1'></button>" : "";
+        echo "<fieldset class='$cls'><legend><b>Maniobras de combate</b>$toggleBtn</legend><div class='syst-grid'>";
+        foreach ($systemManeuvers as $idx => $maneuver) {
+            $maneuverId = (int)($maneuver['id'] ?? 0);
+            $maneuverName = htmlspecialchars((string)($maneuver['name'] ?? ''));
+            $maneuverHref = pretty_url($link, 'fact_combat_maneuvers', '/rules/maneuvers', $maneuverId);
+            $dataIdx = $showToggle ? " data-idx='" . (int)$idx . "'" : "";
+            echo "<a class='syst-card'$dataIdx href='" . htmlspecialchars($maneuverHref) . "'>$maneuverName</a>";
+        }
+        echo "</div></fieldset>";
+    }
+
 ?>
   </div>
 </div>

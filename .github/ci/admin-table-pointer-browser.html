@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Admin table pointer regression</title>
+<link rel="stylesheet" href="../../assets/css/hg-admin.css">
+<style>
+body { margin:0; }
+.adm-table-scroll { width:100%; overflow:auto; max-height:360px; }
+table { min-width:1600px !important; }
+th, td { padding:8px; box-sizing:border-box; }
+th:first-child { min-width:48px; }
+th:nth-child(2) { min-width:320px; }
+th:nth-child(3), th:nth-child(4) { min-width:160px; }
+.modal { background:#fff; }
+iframe { display:block; border:0; height:600px; }
+</style>
+<script src="../../assets/js/hg-admin-dense-tables.js" defer></script>
+</head>
+<body id="mainBody" class="route-admin">
+<div class="adm-table-scroll">
+<table id="tablePointerFixture"><thead><tr><th>ID</th><th>Nombre</th><th>Sistema</th><th>Origen</th><th>Acciones</th></tr></thead>
+<tbody><tr><td>1</td><td>Nombre sintético suficientemente largo</td><td>Sistema</td><td>Origen</td><td><button type="button" data-edit="1">Editar</button><button type="button">Borrar</button></td></tr></tbody>
+</table>
+</div>
+<div class="jodit-container"><div class="jodit-wysiwyg"><p>Texto normal <span style="color:rgb(255,0,0)">Rojo explícito</span></p></div></div>
+<pre id="result">{"error":"browser did not execute"}</pre>
+<script>
+(async function () {
+  'use strict';
+  const frameMode = new URL(location.href).searchParams.has('fixture');
+  const tick = () => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+  if (!frameMode) {
+    document.querySelector('.adm-table-scroll').remove();
+    const widths = [320, 390, 768, 1280];
+    const frames = widths.map(width => {
+      const frame = document.createElement('iframe');
+      frame.width = width;
+      frame.src = location.pathname + '?fixture=1';
+      document.body.appendChild(frame);
+      return frame;
+    });
+    const results = [];
+    addEventListener('message', event => {
+      const index = frames.findIndex(frame => frame.contentWindow === event.source);
+      if (index < 0 || !event.data || event.data.type !== 'hg-table-pointer') return;
+      if (results.some(result => result.width === widths[index])) return;
+      results.push({width:widths[index], ...event.data.result});
+      if (results.length === widths.length) {
+        document.getElementById('result').textContent = JSON.stringify({
+          ok:results.every(result => result.ok), cases:results
+        });
+      }
+    });
+    return;
+  }
+  const report = {viewport:innerWidth, checks:[]};
+  function check(name, ok) {
+    report.checks.push({name, ok:!!ok});
+    if (!ok) throw new Error(name);
+  }
+  function hit(control) {
+    const rect = control.getBoundingClientRect();
+    const target = document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2);
+    return target === control || control.contains(target);
+  }
+  try {
+    await new Promise(resolve => {
+      if (document.readyState === 'complete') resolve();
+      else addEventListener('load', resolve, {once:true});
+    });
+    await tick();
+    check('editor_default_contrast', getComputedStyle(document.querySelector('.jodit-wysiwyg')).color === 'rgb(24, 34, 48)');
+    check('editor_explicit_color_preserved', getComputedStyle(document.querySelector('.jodit-wysiwyg span')).color === 'rgb(255, 0, 0)');
+    const wrapper = document.querySelector('.adm-table-scroll');
+    const button = document.querySelector('[data-edit]');
+    check('table_initialized', document.querySelector('table').dataset.admDenseReady === '1');
+    for (const fraction of [0, 0.5, 1]) {
+      wrapper.scrollLeft = fraction * (wrapper.scrollWidth - wrapper.clientWidth);
+      await tick();
+      check('edit_pointer_at_scroll_' + fraction, hit(button));
+    }
+    check('scroll_rail_visibility', getComputedStyle(document.querySelector('.adm-table-bottom-rail')).display === (innerWidth > 800 ? 'block' : 'none'));
+    const modal = document.createElement('div');
+    modal.className = 'modal';
+    modal.innerHTML = '<button type="button" style="position:absolute;bottom:0;left:40%;height:28px">Guardar</button>';
+    document.body.appendChild(modal);
+    await tick();
+    check('modal_above_scroll_rail', hit(modal.querySelector('button')));
+    modal.remove();
+    report.ok = true;
+  } catch (error) {
+    report.ok = false;
+    report.error = error.message;
+  }
+  parent.postMessage({type:'hg-table-pointer', result:report}, '*');
+}());
+</script>
+</body>
+</html>

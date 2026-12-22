@@ -3,6 +3,8 @@
 include_once(__DIR__ . '/../../helpers/public_response.php');
 include_once(__DIR__ . '/../../helpers/character_avatar.php');
 require_once __DIR__ . '/../../domains/powers/queries.php';
+require_once __DIR__ . '/../../helpers/html_sanitizer.php';
+require_once __DIR__ . '/../../domains/powers/gift_relationships.php';
 require_once __DIR__ . '/../../domains/bibliography/publication_context.php';
 
 function hg_mpw_h($value): string
@@ -274,11 +276,23 @@ function hg_mpw_detail_data(mysqli $db, string $kind, int $id): ?array
     if ($kind === 'gifts') {
         $row = hg_powers_fetch_gift($db, $id);
         if (!$row || !is_array($row)) return null;
+        $related = [];
+        foreach (hg_powers_fetch_gift_navigation($db, $id) as $giftRelation) {
+            $targetId = (int)($giftRelation['related_gift_id'] ?? 0);
+            $targetName = trim((string)($giftRelation['related_name'] ?? ''));
+            if ($targetId <= 0 || $targetName === '') continue;
+            $related[] = [
+                (string)($giftRelation['navigation_label'] ?? 'Relacionado'),
+                $targetName,
+                hg_mpw_url($db, 'fact_gifts', '/powers/gift', $targetId) . '?view=mobile',
+                (string)($giftRelation['navigation_symbol'] ?? ''),
+            ];
+        }
         return [
             'name' => $row['name'] ?? '', 'image' => hg_mpw_image((string)($row['image_url'] ?? ''), 'img/gifts'), 'origin' => $row['origin_name'] ?? '', 'owning_system_id' => (int)($row['system_id'] ?? 0),
             'fields' => [['Fêra', $row['resolved_system_name'] ?? ''], ['Tipo', $row['type_name'] ?? ''], ['Grupo', $row['gift_group'] ?? ''], ['Rango', $row['rank'] ?? ''], ['Tirada', hg_mpw_roll($row['attribute_name'] ?? '', $row['ability_name'] ?? '')]],
             'sections' => [['Descripción', $row['description'] ?? ''], ['Sistema', $row['mechanics_resolved'] ?? '']],
-            'owners' => hg_powers_fetch_bridge_owners($db, 'dones', $id, hg_mpw_excluded_chronicles()), 'links' => [],
+            'owners' => hg_powers_fetch_bridge_owners($db, 'dones', $id, hg_mpw_excluded_chronicles()), 'links' => $related,
         ];
     }
 
@@ -346,13 +360,13 @@ function hg_mpw_render_detail(mysqli $db, string $kind, array $data): void
         </section>
 
         <?php foreach (($data['sections'] ?? []) as $section): ?>
-            <?php $html = (string)($section[1] ?? ''); if (trim(strip_tags($html)) === '') continue; ?>
+            <?php $html = hg_render_rich_html((string)($section[1] ?? '')); if (trim(strip_tags($html)) === '') continue; ?>
             <section class="hg-mobile-section hg-mobile-prose hg-mobile-rich-body"><h2><?= hg_mpw_h($section[0] ?? '') ?></h2><?= $html ?></section>
         <?php endforeach; ?>
 
         <?php if (!empty($data['links'])): ?>
             <section class="hg-mobile-section"><h2>Vinculos</h2><div class="hg-mobile-card-list">
-                <?php foreach ($data['links'] as $link): ?><a class="hg-mobile-card" href="<?= hg_mpw_h($link[2] ?? '#') ?>"><strong><?= hg_mpw_h($link[1] ?? '') ?></strong><span><?= hg_mpw_h($link[0] ?? '') ?></span></a><?php endforeach; ?>
+                <?php foreach ($data['links'] as $link): ?><a class="hg-mobile-card" href="<?= hg_mpw_h($link[2] ?? '#') ?>"><strong><?= hg_mpw_h($link[1] ?? '') ?></strong><?php if (!empty($link[3])): ?><span class="hg-mobile-related-symbol" title="<?= hg_mpw_h($link[0] ?? '') ?>" role="img" aria-label="<?= hg_mpw_h($link[0] ?? '') ?>"><?= hg_mpw_h($link[3]) ?></span><?php else: ?><span><?= hg_mpw_h($link[0] ?? '') ?></span><?php endif; ?></a><?php endforeach; ?>
             </div></section>
         <?php endif; ?>
 

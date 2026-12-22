@@ -14,6 +14,18 @@ Protege sintaxis PHP, seguridad, árboles privados, CSS, cache/versionado, auth 
 
 Protege routing, request context, boundaries de SQL/dominio, aliases legacy, runtime, móvil, PWA, rendimiento, Admin y features retiradas.
 
+### HTML Sanitizer Candidate
+
+.github/workflows/html-sanitizer-candidate.yml
+
+Regresiones de política HTML en PHP 8.2/8.4, inventario de lectura en MariaDB desechable, controles Admin responsive y escrituras atómicas de Poderes. El nombre del workflow es histórico; el sanitizador está desplegado.
+
+### Editor compatibility laboratory
+
+.github/workflows/editor-compatibility.yml
+
+Jodit 4.21.0: lock npm, auditoría, Chromium, tablas/celdas combinadas, menciones, pegado y múltiples campos; sesión/CSRF por HTTP aislado. Produce el artefacto local con licencia y SHA256SUMS. La ejecución certificada de master es [46753810774](https://github.com/starkvind/heavens-gate/actions/runs/46753810774). Los workflows tienen filtros por rutas; comprobar cuáles aplican al cambio, sin confundir un workflow omitido con una prueba ejecutada.
+
 ## Scripts para ejecutar a mano
 
 Smoke real:
@@ -74,6 +86,8 @@ CSS: css guard + revisión visual.
 BDD/query: domain/query + schema + contrato general.
 
 Admin: Admin checks + prueba manual /talim.
+
+Editor y HTML: HTML Sanitizer Candidate + Editor compatibility laboratory + CRUD en staging aislado. Con dependencia instalada, ejecutar php .github/ci/php-html-sanitizer-regression.php y php tools/audit_rich_html.php --self-test. Nunca ejecutar los fixtures de escritura contra producción.
 
 Móvil/PWA: checks móviles/PWA + smoke.
 

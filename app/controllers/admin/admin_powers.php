@@ -25,9 +25,11 @@ if (session_status() === PHP_SESSION_NONE) { @session_start(); }
 header('Content-Type: text/html; charset=utf-8');
 if ($link) { mysqli_set_charset($link, "utf8mb4"); }
 include_once(__DIR__ . '/../../helpers/admin_ajax.php');
-include_once(__DIR__ . '/../../partials/admin/quill_toolbar_inner.php');
 include_once(__DIR__ . '/../../domains/powers/admin.php');
-$quillToolbarInner = admin_quill_toolbar_inner();
+require_once(__DIR__ . '/../../helpers/html_sanitizer.php');
+require_once(__DIR__ . '/../../helpers/admin_jodit.php');
+$joditConfig = hg_admin_jodit_settings('powers', 'csrf_admin_poderes', $hgRequest);
+require_once(__DIR__ . '/../../helpers/mentions.php');
 // Subidas de imagen (Dones)
 $DOCROOT = rtrim($_SERVER['DOCUMENT_ROOT'] ?? __DIR__, '/');
 $DON_IMG_UPLOAD_DIR = $DOCROOT . '/public/img/gifts';
@@ -293,8 +295,23 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['crud_action']) && iss
             }
         }
 
+        $htmlValid = true;
+        if (!$isDeleteAction) {
+            try {
+                foreach ($M['fields'] as $field) {
+                    if (($field['ui'] ?? '') !== 'textarea') continue;
+                    $key = $field['k'];
+                    $vals[$key] = hg_prepare_rich_html($vals[$key],
+                        static fn(string $type, string $value) => hg_mentions_lookup($link, $type, $value));
+                }
+            } catch (Throwable $e) {
+                $htmlValid = false;
+                hg_runtime_log_error('admin.powers.sanitize', get_class($e));
+                $flash[] = ['type'=>'error','msg'=>'No se ha guardado: no se pudo validar el HTML.'];
+            }
+        }
         // Subida de imagen (Dones y Totems)
-        if (!$isDeleteAction && ($postTab === 'dones' || $postTab === 'totems')) {
+        if ($htmlValid && !$isDeleteAction && ($postTab === 'dones' || $postTab === 'totems')) {
             $currentImg = trim((string)($_POST['current_img'] ?? ''));
             $uploadDir = ($postTab === 'dones') ? $DON_IMG_UPLOAD_DIR : $TOTEM_IMG_UPLOAD_DIR;
             $urlBase   = ($postTab === 'dones') ? $DON_IMG_URL_BASE   : $TOTEM_IMG_URL_BASE;
@@ -457,6 +474,23 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['crud_action']) && iss
    Listado + paginación
 ------------------------------ */
 $ajaxMode = (string)($_GET['ajax_mode'] ?? ($_GET['ajax'] ?? ''));
+if ($ajaxMode === 'content') {
+    hg_admin_require_session(true);
+    if ($_SERVER['REQUEST_METHOD'] !== 'GET') hg_admin_json_error('Método no permitido', 405);
+    $selectedTab = hg_request_query_param($hgRequest, 'tab');
+    $id = filter_var(hg_request_query_param($hgRequest, 'id'), FILTER_VALIDATE_INT, ['options'=>['min_range'=>1]]);
+    if (!in_array($selectedTab, $tabsAllowed, true) || $id === false) hg_admin_json_error('Registro inválido', 400);
+    try {
+        $selectedMeta = meta_for($selectedTab, $opts_origen, $opts_systems, $opts_tipo_dones, $opts_tipo_rit, $opts_tipo_tot, $opts_tipo_disc, $giftMechanicsCol, $giftSystemLabelCol);
+        $fields = hg_powers_admin_rich_content($link, $selectedMeta, $id);
+        if ($fields === null) hg_admin_json_error('Poder no encontrado', 404);
+        foreach ($fields as $key => $value) $fields[$key] = hg_admin_jodit_editor_html((string)$value, $joditConfig);
+        hg_admin_json_success(['fields'=>$fields]);
+    } catch (Throwable $e) {
+        hg_runtime_log_error('admin.powers.read', get_class($e));
+        hg_admin_json_error('No se pudo abrir el poder de forma segura.', 503);
+    }
+}
 if ($ajaxMode === 'search') {
     $tabAjax = (string)($_GET['tab'] ?? $tab);
     $tabAjax = in_array($tabAjax, $tabsAllowed, true) ? $tabAjax : 'dones';
@@ -699,9 +733,8 @@ function ui_short(string $s, int $n=120): string {
   </div>
 </div>
 
-<!-- Quill (CDN, sin API key, sin carpetas) -->
-<link href="/assets/vendor/quill/1.3.7/quill.snow.css" rel="stylesheet">
-<script src="/assets/vendor/quill/1.3.7/quill.min.js"></script>
+<!-- Editor local -->
+<?php include(__DIR__ . '/../../partials/admin/jodit_assets.php'); ?>
 <?php include_once(__DIR__ . '/../../partials/admin/mentions_includes.php'); ?>
 <?php
 $adminHttpJs = '/assets/js/admin/admin-http.js';
@@ -714,7 +747,6 @@ window.ADMIN_CSRF_TOKEN = <?= json_encode($CSRF, JSON_HEX_TAG|JSON_HEX_APOS|JSON
 
 <script>
 var HG_MENTION_TYPES = ['character','season','episode','organization','group','gift','rite','totem','discipline','item','trait','background','merit','flaw','merydef','doc','system','breed','auspice','tribe'];
-var QUILL_TOOLBAR_INNER = <?= json_encode($quillToolbarInner, JSON_HEX_TAG|JSON_HEX_APOS|JSON_HEX_QUOT|JSON_HEX_AMP|JSON_UNESCAPED_UNICODE); ?>;
 var TAB = <?= json_encode($tab, JSON_HEX_TAG|JSON_HEX_APOS|JSON_HEX_QUOT|JSON_HEX_AMP|JSON_UNESCAPED_UNICODE|JSON_INVALID_UTF8_SUBSTITUTE); ?>;
 var META = <?= json_encode($META, JSON_HEX_TAG|JSON_HEX_APOS|JSON_HEX_QUOT|JSON_HEX_AMP|JSON_UNESCAPED_UNICODE|JSON_INVALID_UTF8_SUBSTITUTE); ?>;
 var ROWMAP = <?= json_encode($rowMap, JSON_HEX_TAG|JSON_HEX_APOS|JSON_HEX_QUOT|JSON_HEX_AMP|JSON_UNESCAPED_UNICODE|JSON_INVALID_UTF8_SUBSTITUTE); ?>;
@@ -737,53 +769,31 @@ function pickOptsForField(fieldKey){
   return [];
 }
 
-// ---- Quill helpers ----
-var QUILL_MAP = {}; // textareaId -> quill instance
+// ---- Editor helpers ----
+var JODIT_MAP = {}; // textareaId -> editor instance
 
 function destroyEditors(){
-  QUILL_MAP = {};
+  Object.values(JODIT_MAP).forEach(function(editor){editor.destroy();});
+  JODIT_MAP = {};
 }
 
 function initEditors(){
-  if (typeof Quill === 'undefined') return;
-  document.querySelectorAll('[data-wys=\"1\"]').forEach(function(wrap){
-    var taId = wrap.getAttribute('data-ta');
-    var toolbarId = wrap.getAttribute('data-toolbar');
-    var editorId  = wrap.getAttribute('data-editor');
-    if (!taId || QUILL_MAP[taId]) return;
-
-    var textarea = document.getElementById(taId);
-    var toolbar  = document.getElementById(toolbarId);
-    var editor   = document.getElementById(editorId);
-    if (!textarea || !toolbar || !editor) return;
-
-    var q = new Quill(editor, {
-      theme: 'snow',
-      modules: {
-        toolbar: toolbar,
-        clipboard: { matchVisual: false }
-      }
+    document.querySelectorAll('[data-wys="1"]').forEach(function(wrap){
+      var id=wrap.getAttribute('data-ta');
+      if (!JODIT_MAP[id]) JODIT_MAP[id]=window.HGJodit.createForField(id,HG_MENTION_TYPES);
     });
+    return;
 
-    if (window.hgMentions && HG_MENTION_TYPES) {
-      window.hgMentions.attachQuill(q, { types: HG_MENTION_TYPES });
-    }
-
-    var html = textarea.value || '';
-    q.root.innerHTML = html;
-    QUILL_MAP[taId] = q;
-  });
 }
 
 function syncEditorsToTextarea(){
-  Object.keys(QUILL_MAP).forEach(function(taId){
-    var q = QUILL_MAP[taId];
-    var textarea = document.getElementById(taId);
-    if (!q || !textarea) return;
-    var html = q.root.innerHTML || '';
-    var plain = (q.getText() || '').replace(/\s+/g,' ').trim();
-    textarea.value = plain ? html : '';
-  });
+    document.querySelectorAll('[data-wys="1"]').forEach(function(wrap){
+      var id=wrap.getAttribute('data-ta');
+      if (!JODIT_MAP[id]) throw new Error('Editor no disponible; no se ha guardado.');
+      JODIT_MAP[id].sync();
+    });
+    return;
+
 }
 
 (function(){
@@ -841,24 +851,14 @@ function syncEditorsToTextarea(){
 
     if (ui === 'textarea') {
       var taId = 'f_'+k;
-      var toolbarId = 'qt_'+k;
-      var editorId  = 'qe_'+k;
 
       input = el('textarea', {name:k, id:taId, class:'inp', style:'display:none;'});
 
       var wysWrap = el('div', {
         'data-wys':'1',
-        'data-ta': taId,
-        'data-toolbar': toolbarId,
-        'data-editor': editorId
+        'data-ta': taId
       });
       wysWrap.className = 'wys-wrap';
-
-      var tb = el('div', {id:toolbarId, class:'ql-toolbar ql-snow'}, QUILL_TOOLBAR_INNER);
-      var ed = el('div', {id:editorId, class:'ql-container ql-snow'}, '');
-
-      wysWrap.appendChild(tb);
-      wysWrap.appendChild(ed);
 
       label.appendChild(input);
       label.appendChild(wysWrap);
@@ -947,7 +947,9 @@ function syncEditorsToTextarea(){
     });
   }
 
+  var powerEditGeneration = 0;
   function openCreate(){
+    powerEditGeneration++;
     document.getElementById('modalTitle').textContent = 'Nuevo — '+(META.title||'');
     document.getElementById('crud_action').value = 'create';
     document.getElementById('f_id').value = '0';
@@ -985,7 +987,7 @@ function syncEditorsToTextarea(){
       }
     });
 
-    initEditors();
+    try { initEditors(); } catch (err) { destroyEditors(); mb.style.display='none'; destroyEditors(); alert(err.message); return; }
     mb.style.display = 'flex';
     setTimeout(function(){
       var first = grid.querySelector('input,textarea,select');
@@ -993,9 +995,27 @@ function syncEditorsToTextarea(){
     }, 0);
   }
 
-  function openEdit(id){
-    var row = ROWMAP[String(id)];
-    if (!row) return;
+  async function openEdit(id){
+    var original = ROWMAP[String(id)];
+    if (!original) return;
+    var generation = ++powerEditGeneration;
+    var row;
+    var url = new URL(window.location.href);
+    url.searchParams.set('s', 'admin_powers');
+    url.searchParams.set('ajax', '1');
+    url.searchParams.set('ajax_mode', 'content');
+    url.searchParams.set('tab', TAB);
+    url.searchParams.set('id', String(id));
+    try {
+      var response = await fetch(url.toString(), {credentials:'same-origin', cache:'no-store'});
+      var payload = await response.json();
+      if (!response.ok || !payload.ok || !payload.data || !payload.data.fields) throw new Error((payload && (payload.message || payload.error)) || 'Contenido no disponible');
+      if (generation !== powerEditGeneration) return;
+      row = Object.assign({}, original, payload.data.fields);
+    } catch (err) {
+      if (generation === powerEditGeneration) alert(err.message || 'Error al abrir poder');
+      return;
+    }
     currentEditRow = row;
 
     document.getElementById('modalTitle').textContent = 'Editar — '+(META.title||'');
@@ -1034,7 +1054,7 @@ function syncEditorsToTextarea(){
       }
     });
 
-    initEditors();
+    try { initEditors(); } catch (err) { destroyEditors(); mb.style.display='none'; destroyEditors(); alert(err.message); return; }
     mb.style.display = 'flex';
     setTimeout(function(){
       var first = grid.querySelector('input,textarea,select');
@@ -1043,8 +1063,8 @@ function syncEditorsToTextarea(){
   }
 
   btnNew.addEventListener('click', openCreate);
-  btnCancel.addEventListener('click', function(){ mb.style.display='none'; });
-  mb.addEventListener('click', function(e){ if (e.target === mb) mb.style.display='none'; });
+  btnCancel.addEventListener('click', function(){ powerEditGeneration++; mb.style.display='none'; destroyEditors(); });
+  mb.addEventListener('click', function(e){ if (e.target === mb) { powerEditGeneration++; mb.style.display='none'; destroyEditors(); } });
 
   function runDeleteCurrent(){
     if (!currentEditRow) {
@@ -1087,7 +1107,7 @@ function syncEditorsToTextarea(){
         alert(msg);
         return;
       }
-      mb.style.display='none';
+      mb.style.display='none'; destroyEditors();
       if (window.HGAdminHttp && typeof window.HGAdminHttp.notify === 'function') {
         window.HGAdminHttp.notify(json.message || 'Eliminado', 'ok');
       }
@@ -1131,7 +1151,7 @@ function syncEditorsToTextarea(){
 
   formCrud.addEventListener('submit', function(ev){
     ev.preventDefault();
-    syncEditorsToTextarea();
+    try { syncEditorsToTextarea(); } catch (err) { alert(err.message); return; }
     var errs = [];
     (META.fields||[]).forEach(function(f){
       if (!f.req) return;
@@ -1163,7 +1183,7 @@ function syncEditorsToTextarea(){
         alert(msg);
         return;
       }
-      mb.style.display='none';
+      mb.style.display='none'; destroyEditors();
       if (window.HGAdminHttp && typeof window.HGAdminHttp.notify === 'function') {
         window.HGAdminHttp.notify(json.message || 'Guardado', 'ok');
       }
@@ -1307,8 +1327,3 @@ function syncEditorsToTextarea(){
   window.runPowerSearch = runSearch;
 })();
 </script>
-
-
-
-
-

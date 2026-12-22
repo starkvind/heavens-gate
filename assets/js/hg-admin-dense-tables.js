@@ -291,12 +291,20 @@
     var indexes = identityColumns(table);
     var offsets = Object.create(null);
     var running = 0;
+    var wrapper = wrapperFor(table);
+    var actionHead = table.querySelector('thead .adm-th-actions');
+    var actionWidth = actionHead ? actionHead.getBoundingClientRect().width : 0;
+    // Keep room for the action column and a readable strip of scrolling data.
+    // Wide identity cells must scroll normally when they do not fit.
+    var budget = Math.max(0, wrapper.clientWidth - actionWidth - 96);
 
     indexes.forEach(function (index) {
       var head = table.tHead && table.tHead.rows[0] ? table.tHead.rows[0].cells[index] : null;
       if (!head || head.classList.contains('adm-col-hidden')) return;
+      var width = head.getBoundingClientRect().width;
+      if (running + width > budget) return;
       offsets[index] = running;
-      running += head.getBoundingClientRect().width;
+      running += width;
     });
 
     Array.prototype.forEach.call(table.rows, function (row) {
@@ -434,7 +442,7 @@
 
     var help = document.createElement('span');
     help.className = 'adm-table-tools-help';
-    help.textContent = 'ID/nombre y acciones quedan fijos';
+    help.textContent = 'Desplaza la tabla para ver más columnas';
     toolbar.appendChild(help);
 
     wrapper.parentNode.insertBefore(toolbar, wrapper);

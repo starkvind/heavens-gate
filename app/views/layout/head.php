@@ -67,6 +67,7 @@
 
     <link rel="stylesheet" href="assets/css/hg-tokens.css?v=<?= $tokensCssVersion ?>">
     <link rel="stylesheet" href="assets/css/hg-base.css?v=<?= $baseCssVersion ?>">
+    <link rel="stylesheet" href="assets/css/hg-rich-text.css?v=<?= (int)@filemtime(__DIR__ . '/../../../assets/css/hg-rich-text.css') ?>">
     <link rel="stylesheet" href="assets/css/hg-core.css?v=<?= $coreCssVersion ?>">
     <link rel="stylesheet" href="assets/css/hg-legacy-components.css?v=<?= $legacyComponentsCssVersion ?>">
     <link rel="stylesheet" href="assets/css/hg-components.css?v=<?= $componentsCssVersion ?>">

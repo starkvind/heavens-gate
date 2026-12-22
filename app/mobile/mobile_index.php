@@ -105,6 +105,7 @@
     <link rel="icon" type="image/webp" sizes="32x32" href="/img/favicon/favicon-32x32.webp">
     <link rel="manifest" href="/manifest.json">
     <link rel="stylesheet" href="assets/css/hg-mobile.css?v=<?= hg_mobile_h($mobileCssVersion) ?>">
+    <link rel="stylesheet" href="assets/css/hg-rich-text.css?v=<?= (int)@filemtime(__DIR__ . '/../../assets/css/hg-rich-text.css') ?>">
     <link rel="stylesheet" href="assets/css/hg-mobile-filters.css?v=<?= hg_mobile_h($mobileFilterCssVersion) ?>">
     <?php
         // Mobile controllers are buffered before <head>, so embedded tools can

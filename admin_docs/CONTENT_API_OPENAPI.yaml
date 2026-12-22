@@ -1,0 +1,300 @@
+openapi: 3.0.3
+info:
+  title: Heaven's Gate Content API
+  version: 1.0.0
+  description: Read-only access to website-published Heaven's Gate content. Every request requires Bearer authentication.
+servers:
+  - url: https://naufragio-heavensgate.duckdns.org
+security:
+  - bearerAuth: []
+paths:
+  /api/v1/content:
+    get:
+      operationId: readHeavensGateContent
+      summary: Search published entities, maps, music, timeline and forum content
+      description: >-
+        Use resource=catalog first to see supported sections. Forum requires topic_id
+        to read approved messages in an editorially enabled topic; without it returns
+        the published topic list. Resource=tiradas (alias rolls/dice) requires id and
+        returns the stored dice roll ONLY when referenced by BBCode in an approved
+        post in an enabled topic. Roll lists and arbitrary searches are disabled.
+        Maps, POIs, areas, categories, songs, song associations and active timeline events support paginated search and ID detail.
+        POIs and areas retain their original map ID; geometry follows the public map representation.
+        Song associations return the stored entity type and ID, not inferred narrative links.
+        Character lists and details return character_kind (pj, pnj, mon or null if unknown); legacy monster is normalized to mon.
+        The read response never contains roller IP or internal admin data.
+      parameters:
+        - name: resource
+          in: query
+          required: false
+          schema:
+            type: string
+            default: catalog
+          description: "catalog, characters, episodes, seasons, forum, inventory, powers, systems, attributes, skills, traits, backgrounds, merits-flaws, maneuvers, actions, conditions, rites, totems, disciplines, archetypes, forms, resources, breeds, auspices, tribes, documents, chronicles, organizations, groups, tiradas (alias rolls/dice), maps, map_pois, map_areas, map_categories, soundtracks, soundtrack_links, timeline and additional catalog sections"
+        - name: id
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+          description: Entity ID (including resource=tiradas; required for tiradas). Returns a public-detail projection in item.
+        - name: topic_id
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+          description: Published forum topic ID (forum resource only; not accepted for tiradas)
+        - name: organization_id
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+          description: Optional active organization membership filter for resource=characters or biografias lists; incompatible with entity id.
+        - name: character_kind
+          in: query
+          schema: {type: string, enum: [pj, pnj, mon]}
+          description: Filter characters or biografias lists by sheet kind, independent of narrative type_name; incompatible with entity id.
+        - name: group_id
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+          description: Optional active manada/group membership filter for resource=characters or biografias lists; incompatible with entity id.
+        - name: map_id
+          in: query
+          schema: {type: integer, minimum: 1}
+          description: Filter map_pois, map_areas or map_categories by map ID.
+        - name: category_id
+          in: query
+          schema: {type: integer, minimum: 1}
+          description: Filter map_pois or map_areas by category ID.
+        - name: soundtrack_id
+          in: query
+          schema: {type: integer, minimum: 1}
+          description: Filter soundtrack_links by song ID.
+        - name: object_type
+          in: query
+          schema: {type: string, enum: [personaje, temporada, episodio]}
+          description: Linked entity type for soundtracks or soundtrack_links.
+        - name: object_id
+          in: query
+          schema: {type: integer, minimum: 1}
+          description: Linked entity ID; requires object_type.
+        - name: q
+          in: query
+          schema:
+            type: string
+            maxLength: 160
+          description: Search term; not used for forum topics
+        - name: page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 25
+            default: 10
+      responses:
+        '200':
+          description: Paginated JSON items or resource catalog
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok: {type: boolean}
+                  resource: {type: string}
+                  items:
+                    type: array
+                    items: {type: object}
+                  item:
+                    type: object
+                    description: >-
+                      When resource=tiradas, this follows PublishedDiceRoll below.
+                      For maps, POIs, areas, categories, soundtracks, associations and timeline,
+                      see the corresponding schema below. For biografias/characters detail, see CharacterMechanics for the additive fields. Other resources retain their existing detail projections.
+                  page: {type: integer}
+                  limit: {type: integer}
+                  has_more: {type: boolean}
+        '400': {description: Invalid request}
+        '401': {description: Missing or invalid bearer token}
+        '404': {description: Unknown resource, missing roll, or roll not referenced in an accessible approved post}
+        '405': {description: Read-only API; GET only}
+        '503': {description: Service unconfigured or backing resource unavailable}
+components:
+  schemas:
+    CharacterResourceValue:
+      type: object
+      required: [id, name, perm, temp]
+      properties:
+        id: {type: integer}
+        name: {type: string}
+        perm: {type: integer, nullable: true}
+        temp: {type: integer, nullable: true}
+    CharacterMechanics:
+      type: object
+      description: Character sheet kind is also returned in lists; rank and resources are detail only. No creation defaults or inferred values.
+      required: [character_kind, rank, resources]
+      properties:
+        character_kind: {type: string, nullable: true, enum: [pj, pnj, mon, null]}
+        rank: {type: string, nullable: true, description: Stored rank label on a public PJ sheet; null when absent or not published.}
+        resources:
+          type: object
+          description: Stored character resources grouped by catalogue kind. Empty arrays indicate no exposed rows; null values are unknown, not zero.
+          required: [renombre, estado, exp]
+          properties:
+            renombre: {type: array, items: {$ref: '#/components/schemas/CharacterResourceValue'}}
+            estado: {type: array, items: {$ref: '#/components/schemas/CharacterResourceValue'}}
+            exp: {type: array, items: {$ref: '#/components/schemas/CharacterResourceValue'}}
+          additionalProperties:
+            type: array
+            items: {$ref: '#/components/schemas/CharacterResourceValue'}
+    Map:
+      type: object
+      properties:
+        id: {type: integer}
+        name: {type: string}
+        slug: {type: string}
+        center_lat: {type: number, nullable: true}
+        center_lng: {type: number, nullable: true}
+        default_zoom: {type: integer}
+        default_tile: {type: string}
+        min_zoom: {type: integer}
+        max_zoom: {type: integer}
+        bounds:
+          type: array
+          nullable: true
+          items:
+            type: array
+            items: {type: number}
+    MapPOI:
+      type: object
+      properties:
+        id: {type: integer}
+        pretty_id: {type: string}
+        name: {type: string}
+        description: {type: string}
+        thumbnail: {type: string}
+        latitude: {type: number}
+        longitude: {type: number}
+        map_id: {type: integer}
+        map_name: {type: string}
+        map_slug: {type: string}
+        category_id: {type: integer}
+        category_name: {type: string}
+        color_hex: {type: string}
+        detail_url: {type: string}
+    MapArea:
+      type: object
+      properties:
+        id: {type: integer}
+        map_id: {type: integer}
+        map_name: {type: string}
+        map_slug: {type: string}
+        category_id: {type: integer}
+        category_name: {type: string}
+        name: {type: string}
+        description: {type: string}
+        color_hex: {type: string}
+        geometry:
+          type: object
+          description: Stored geometry normalized by the public map domain.
+    MapCategory:
+      type: object
+      properties:
+        id: {type: integer}
+        name: {type: string}
+        color_hex: {type: string}
+        sort_order: {type: integer}
+    Soundtrack:
+      type: object
+      properties:
+        id: {type: integer}
+        context_title: {type: string, nullable: true}
+        title: {type: string, nullable: true}
+        artist: {type: string, nullable: true}
+        youtube_url: {type: string, nullable: true}
+        added_at: {type: string, nullable: true}
+    SoundtrackLink:
+      type: object
+      properties:
+        id: {type: integer}
+        soundtrack_id: {type: integer}
+        object_type: {type: string, enum: [personaje, temporada, episodio]}
+        object_id: {type: integer}
+        object_name: {type: string, nullable: true}
+        context_title: {type: string, nullable: true}
+        title: {type: string, nullable: true}
+        artist: {type: string, nullable: true}
+        youtube_url: {type: string, nullable: true}
+    TimelineEvent:
+      type: object
+      properties:
+        id: {type: integer}
+        pretty_id: {type: string, nullable: true}
+        title: {type: string}
+        description: {type: string, nullable: true}
+        event_date: {type: string, nullable: true}
+        sort_date: {type: string, nullable: true}
+        date_precision: {type: string, nullable: true}
+        date_note: {type: string, nullable: true}
+        location: {type: string, nullable: true}
+        type_name: {type: string, nullable: true}
+        characters: {type: array, items: {type: object}}
+        episodes: {type: array, items: {type: object}}
+        chronicles: {type: array, items: {type: object}}
+        realities: {type: array, items: {type: object}}
+    PublishedDiceRoll:
+      type: object
+      description: >-
+        Resource tiradas detail. No SQL linkage to a character or authenticated
+        roller is stored; name is a free-text roller label, forum_author is the
+        author of a visible post referencing the roll. A roll can be referenced
+        in multiple posts (at most 10 returned). The persisted successes and
+        botch flags are authoritative, never recalculated by this endpoint.
+      properties:
+        id: {type: integer}
+        message_id: {type: integer}
+        topic_id: {type: integer}
+        forum_author: {type: string}
+        forum_member_id: {type: integer}
+        posted_at: {type: integer, description: SMF poster_time Unix timestamp}
+        forum_references:
+          type: array
+          maxItems: 10
+          items:
+            type: object
+            properties:
+              message_id: {type: integer}
+              topic_id: {type: integer}
+              poster_name: {type: string}
+              member_id: {type: integer}
+              posted_at: {type: integer}
+        name: {type: string, nullable: true}
+        roll_name: {type: string, nullable: true}
+        character_id: {type: integer, nullable: true, description: Not persisted by current roller}
+        system: {type: string, nullable: true, description: Not persisted by current roller}
+        rolled_at: {type: string, nullable: true, description: Database datetime without declared timezone}
+        dice_pool: {type: integer, nullable: true}
+        difficulty: {type: integer, nullable: true}
+        roll_results:
+          type: array
+          nullable: true
+          items: {type: integer, minimum: 1, maximum: 10}
+        successes: {type: integer, nullable: true, description: Stored final successes, includes willpower when spent}
+        botch: {type: boolean, nullable: true}
+        outcome: {type: string, nullable: true, enum: [exito, fallo, pifia, null]}
+        ones_rolled: {type: integer, nullable: true}
+        ones_rule: {type: string, enum: [single_penalty_if_any_one]}
+        willpower_spent: {type: boolean, nullable: true}
+        other_modifiers: {type: object, nullable: true, description: Other modifier details are not stored}
+        special_circumstances: {type: object, nullable: true, description: Not separately stored}
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: HG_CONTENT_API_TOKEN stored on the server, not in the repository.
