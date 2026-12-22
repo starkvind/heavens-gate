@@ -129,6 +129,10 @@ if (!function_exists('hg_admin_login_return_path')) {
 
         $path = (string)(parse_url($candidate, PHP_URL_PATH) ?? '');
         $query = (string)(parse_url($candidate, PHP_URL_QUERY) ?? '');
+        // Hidden shares the administrator login; return only to its fixed local home.
+        if ($path === '/hidden' || str_starts_with($path, '/hidden/')) {
+            return '/hidden/';
+        }
         if ($path !== '/talim' || $query === '') {
             return '/talim';
         }
