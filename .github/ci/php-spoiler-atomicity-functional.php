@@ -149,6 +149,7 @@ $locker->rollback();
 $worker->rollback();
 
 // Successful operations commit before cache invalidation and update all endpoints.
+$query($server, "UPDATE fact_spoiler_layers SET is_published = 1, published_at = CURRENT_TIMESTAMP WHERE id = 1");
 $result = hg_spoilers_admin_add_relation($server, 1, 434, 'ally', '', 1, 'test', 'to');
 $assert(!empty($result['ok']), 'successful add_relation failed');
 $assert($scalar($server, 'SELECT COUNT(*) FROM bridge_spoiler_character_relations') === '1', 'successful add_relation was not committed');
