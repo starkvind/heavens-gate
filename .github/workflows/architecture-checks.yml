@@ -211,6 +211,12 @@ jobs:
           node --check .github/ci/js-quick-ui-regression.cjs
           node .github/ci/js-quick-ui-regression.cjs
 
+      - name: Enforce spoiler-publication boundaries
+        run: python3 .github/ci/php-spoiler-visibility-audit.py
+
+      - name: Run spoiler editorial regressions
+        run: python3 .github/ci/php-spoiler-regression.py
+
       - name: Protect external map tile URLs
         run: |
           php -l app/helpers/maps.php
