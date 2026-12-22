@@ -260,3 +260,37 @@ jobs:
             -H "X-GitHub-Api-Version: 2022-11-28" \
             "https://api.github.com/repos/${GITHUB_REPOSITORY}/statuses/${GITHUB_SHA}" \
             -d "{\"state\":\"${state}\",\"context\":\"Architecture Regression Checks\",\"description\":\"Architecture regression CI ${state}\"}"
+
+  spoiler_atomicity_functional:
+    name: Spoiler atomicity functional regressions
+    runs-on: ubuntu-latest
+    services:
+      mariadb:
+        image: mariadb:11.8
+        env:
+          MARIADB_ROOT_PASSWORD: root
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=12
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: mysqli
+          coverage: none
+
+      - name: Run MariaDB transactional regressions
+        env:
+          HG_SPOILER_TEST_DB_HOST: 127.0.0.1
+          HG_SPOILER_TEST_DB_PORT: 3306
+          HG_SPOILER_TEST_DB_USER: root
+          HG_SPOILER_TEST_DB_PASSWORD: root
+          HG_SPOILER_TEST_DB_NAME: hg_spoiler_atomicity
+        run: php .github/ci/php-spoiler-atomicity-functional.php
