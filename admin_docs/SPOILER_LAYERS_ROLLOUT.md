@@ -75,3 +75,32 @@ No se añade una columna `is_spoiler` a `bridge_characters_relations`: los lecto
   nueva publicacion explicita. Publicar, retirar, editar o borrar invalida el
   cache del propietario y de todos los personajes afectados; el destino de un
   borrado se obtiene de la fila almacenada.
+
+## Validacion de produccion — 22/12/2026
+
+No existe un entorno de staging separado para esta instalacion. La validacion
+se hizo de forma controlada en la instalacion real, sin cargar contenido
+editorial. El esquema se verifico antes de usar el editor:
+
+- Base `u807926597_hg`, host `raspberrypi`, MariaDB `11.8.6` sobre Raspbian.
+- Las tres tablas existen con InnoDB y `utf8mb4_unicode_ci`.
+- Las columnas, tipos `INT UNSIGNED`, FKs, indices y `CHECK` coinciden con el
+  contrato real de `fact_characters` y `bridge_characters_relations`.
+- La aplicacion se desplego en `f1e04e33c2c0e427aac682f1b833904d282f6c32`.
+- El despliegue fue fast-forward desde `master`; los cambios locales del
+  gateway `/hidden` y los assets Jodit se conservaron.
+- El smoke HTTP equivalente a `tools/production_smoke.sh` obtuvo 40/40
+  comprobaciones correctas. El script Bash no se pudo ejecutar literalmente
+  desde el entorno Windows de mantenimiento; se reprodujeron sus peticiones
+  con `curl.exe`.
+
+El fixture tecnico usa la capa `1`, propietaria del personaje `110`, y el
+personaje `434` como destino de la relacion. Se repitieron publicaciones,
+ediciones de capas publicadas y retiradas. El historial registro correctamente
+los eventos `publish`, `edit_unpublish` y `unpublish`; una edicion publicada
+volvio a ocultar la capa y exigio republicarla.
+
+La capa debe permanecer retirada despues de la validacion. No se debe reutilizar
+el fixture para contenido editorial real. El editor permite eliminar sus
+relaciones, pero todavia no ofrece borrado administrativo de una capa completa;
+por eso la capa de prueba se conserva como fila retirada y no publica datos.
