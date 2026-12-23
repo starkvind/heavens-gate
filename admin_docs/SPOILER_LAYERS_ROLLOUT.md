@@ -104,3 +104,27 @@ La capa debe permanecer retirada despues de la validacion. No se debe reutilizar
 el fixture para contenido editorial real. El editor permite eliminar sus
 relaciones, pero todavia no ofrece borrado administrativo de una capa completa;
 por eso la capa de prueba se conserva como fila retirada y no publica datos.
+
+## Estado posterior a PR #73 y revisión de seguridad
+
+La PR #73 está fusionada en `master` y desplegada. Esta documentación ya no
+describe una implementación pendiente: las tres tablas existen en producción y
+la validación editorial de la capa técnica fue completada con la capa retirada.
+
+La revisión posterior al despliegue añade estas garantías:
+
+- guardar texto, añadir relaciones, publicar y retirar se ejecutan dentro de
+  una transacción comprobada; un fallo en cualquier escritura provoca rollback;
+- las operaciones que compiten por una capa toman su fila con `FOR UPDATE`, por
+  lo que edición, publicación, retirada y relaciones se serializan;
+- ninguna invalidación de caché se ejecuta antes de que `commit()` devuelva
+  éxito, y se incluyen propietario, origen y destino cuando corresponde;
+- publicar, editar una capa publicada o añadir una relación no puede dejar un
+  estado parcialmente visible si falla el historial administrativo;
+- las regresiones funcionales de atomicidad se ejecutan contra un servicio
+  MariaDB efímero en GitHub Actions. No usan la base de producción.
+
+El bloqueador operativo restante es que producción no dispone de staging
+separado; las pruebas funcionales aisladas de transacciones se ejecutan en CI,
+pero cualquier cambio posterior en la base real sigue requiriendo backup,
+rollback revisado y smoke controlado.
