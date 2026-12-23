@@ -94,7 +94,9 @@ function hg_request_context_normalize_input(array $input): array
         if (!is_string($key) && !is_int($key)) {
             continue;
         }
-        $normalized[(string)$key] = hg_request_context_string($value);
+        $normalized[(string)$key] = is_array($value)
+            ? hg_request_context_normalize_input($value)
+            : hg_request_context_string($value);
     }
     return $normalized;
 }
