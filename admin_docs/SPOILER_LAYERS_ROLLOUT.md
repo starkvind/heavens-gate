@@ -70,7 +70,27 @@ No se añade una columna `is_spoiler` a `bridge_characters_relations`: los lecto
 - La migracion externa debe crear tambien `fact_spoiler_layer_publication_history`
   (`layer_id INT UNSIGNED`, `event VARCHAR(32)`, `actor VARCHAR(190)`,
   `created_at`). La aplicacion falla cerrada mientras falte cualquiera de las
-  tres tablas; no se ejecuta DDL en runtime.
+  cuatro tablas; no se ejecuta DDL en runtime.
+
+## ExtensiÃ³n: borrado y campos editoriales
+
+La extensiÃ³n requiere una cuarta tabla externa, `fact_spoiler_layer_texts`, con
+`id` y `layer_id` `INT UNSIGNED`, `field_key VARCHAR(64)`,
+`field_label VARCHAR(190)`, `content_text TEXT`, `sort_order INT DEFAULT 0`,
+timestamps, una clave Ãºnica `(layer_id, field_key)`, un Ã­ndice
+`(layer_id, sort_order, id)` y una FK a `fact_spoiler_layers(id)`. Debe usar
+InnoDB, `utf8mb4` y `utf8mb4_unicode_ci`, igual que las tablas existentes.
+
+`content_text` se conserva como bloque principal para compatibilidad. Los
+bloques nombrados se validan como texto plano, se ordenan editorialmente y se
+exponen como `text_fields` Ãºnicamente junto a una capa publicada. La aplicaciÃ³n
+falla cerrada hasta que esta cuarta tabla exista; no se ejecuta DDL en runtime.
+
+El administrador dispone de un borrado POST con CSRF y confirmaciÃ³n explÃ­cita.
+La operaciÃ³n bloquea la capa, elimina de forma atÃ³mica la capa, relaciones,
+campos de texto e historial, y solo invalida cachÃ©s despuÃ©s de confirmar el
+commit. Es irreversible desde la aplicaciÃ³n: conservar backup y rollback es
+obligatorio antes de instalar el esquema.
 - Editar texto o anadir relaciones a una capa publicada la retira y exige una
   nueva publicacion explicita. Publicar, retirar, editar o borrar invalida el
   cache del propietario y de todos los personajes afectados; el destino de un

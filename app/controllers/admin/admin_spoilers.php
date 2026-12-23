@@ -29,6 +29,14 @@ $csrf = hg_admin_ensure_csrf_token($csrfKey);
 $flash = [];
 $characterId = max(0, (int)hg_request_query_param($hgRequest, 'character'));
 $editId = max(0, (int)hg_request_query_param($hgRequest, 'edit'));
+$postedTextFields = static function (array $request): array {
+    $keys = is_array($request['body']['text_field_key'] ?? null) ? $request['body']['text_field_key'] : [];
+    $labels = is_array($request['body']['text_field_label'] ?? null) ? $request['body']['text_field_label'] : [];
+    $texts = is_array($request['body']['text_field_content'] ?? null) ? $request['body']['text_field_content'] : [];
+    $fields = [];
+    foreach ($keys as $index => $key) $fields[] = ['field_key' => $key, 'field_label' => $labels[$index] ?? '', 'content_text' => $texts[$index] ?? '', 'sort_order' => $index];
+    return $fields;
+};
 
 if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
     $token = hg_request_body_value($hgRequest, 'csrf');
@@ -43,7 +51,8 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
                 $layerId,
                 max(0, (int)hg_request_body_param($hgRequest, 'character_id')),
                 hg_request_body_value($hgRequest, 'title'),
-                hg_request_body_value($hgRequest, 'content_text')
+                hg_request_body_value($hgRequest, 'content_text'),
+                $postedTextFields($hgRequest)
             );
             if (!empty($result['ok'])) {
                 $editId = (int)$result['id'];
@@ -80,6 +89,12 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
                 $characterId = (int)$result['character_id'];
                 $editId = $layerId;
             }
+        } elseif ($action === 'delete_layer') {
+            $result = hg_spoilers_admin_delete_layer($link, $layerId);
+            if (!empty($result['ok'])) {
+                $characterId = (int)$result['character_id'];
+                $editId = 0;
+            }
         } else {
             $result = ['ok' => false, 'message' => 'Operación desconocida.'];
         }
@@ -93,6 +108,7 @@ if ($editing) $characterId = (int)$editing['entity_id'];
 $characters = hg_spoilers_admin_characters($link);
 $layers = hg_spoilers_admin_list($link, $characterId);
 $relations = $editing ? hg_spoilers_admin_list_relations($link, (int)$editing['id']) : [];
+$textFields = $editing ? hg_spoilers_admin_list_text_fields($link, (int)$editing['id']) : [];
 $history = $editing ? hg_spoilers_admin_history($link, (int)$editing['id']) : [];
 $characterNameById = [];
 foreach ($characters as $character) $characterNameById[(int)$character['id']] = (string)$character['name'];
@@ -143,9 +159,30 @@ admin_panel_open('Revelaciones / Spoilers', '<a class="btn" href="/talim?s=admin
     <label>Texto adicional (texto plano; se respetan saltos de línea)
         <textarea class="ta" name="content_text" rows="10"><?= hg_admin_spoiler_h($editing['content_text'] ?? '') ?></textarea>
     </label>
+    <h4>Campos de texto adicionales</h4>
+    <p class="adm-color-muted">Bloques opcionales, ordenados y visibles únicamente junto con la capa publicada.</p>
+    <div id="spoiler-text-fields">
+    <?php foreach ($textFields as $field): ?>
+        <div class="spoiler-text-field">
+            <label>Clave <input class="inp" type="text" name="text_field_key[]" maxlength="64" pattern="[a-z0-9_]+" required value="<?= hg_admin_spoiler_h($field['field_key']) ?>"></label>
+            <label>Etiqueta <input class="inp" type="text" name="text_field_label[]" maxlength="190" required value="<?= hg_admin_spoiler_h($field['field_label']) ?>"></label>
+            <label>Contenido<textarea class="ta" name="text_field_content[]" rows="5"><?= hg_admin_spoiler_h($field['content_text']) ?></textarea></label>
+        </div>
+    <?php endforeach; ?>
+    </div>
+    <button class="btn" type="button" onclick="hgAddSpoilerTextField()">Añadir campo de texto</button>
     <p class="adm-color-muted">No pegues aquí información ya pública. Esta capa solo se muestra cuando se publica.</p>
     <button class="btn btn-green" type="submit"><?= $editing ? 'Guardar texto' : 'Crear capa oculta' ?></button>
 </form>
+<script>
+function hgAddSpoilerTextField() {
+    const root = document.getElementById('spoiler-text-fields');
+    const item = document.createElement('div');
+    item.className = 'spoiler-text-field';
+    item.innerHTML = '<label>Clave <input class="inp" type="text" name="text_field_key[]" maxlength="64" pattern="[a-z0-9_]+" required></label>' + '<label>Etiqueta <input class="inp" type="text" name="text_field_label[]" maxlength="190" required></label>' + '<label>Contenido<textarea class="ta" name="text_field_content[]" rows="5"></textarea></label>';
+    root.appendChild(item);
+}
+</script>
 
 <?php if ($editing): ?>
     <hr>
@@ -156,6 +193,13 @@ admin_panel_open('Revelaciones / Spoilers', '<a class="btn" href="/talim?s=admin
         <input type="hidden" name="layer_id" value="<?= (int)$editing['id'] ?>">
         <input type="hidden" name="action" value="<?= !empty($editing['is_published']) ? 'unpublish' : 'publish' ?>">
         <button class="btn <?= !empty($editing['is_published']) ? 'btn-red' : 'btn-green' ?>" type="submit"><?= !empty($editing['is_published']) ? 'Volver a ocultar' : 'Publicar revelación' ?></button>
+    </form>
+
+    <form method="post" onsubmit="return confirm('Esta acción borrará permanentemente la capa, sus relaciones, campos de texto e historial. ¿Continuar?');">
+        <input type="hidden" name="csrf" value="<?= hg_admin_spoiler_h($csrf) ?>">
+        <input type="hidden" name="action" value="delete_layer">
+        <input type="hidden" name="layer_id" value="<?= (int)$editing['id'] ?>">
+        <button class="btn btn-red" type="submit">Borrar capa completa</button>
     </form>
 
     <?php if ($history): ?>

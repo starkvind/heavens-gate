@@ -96,8 +96,13 @@
 		foreach (($bioPublishedRevelations ?? []) as $revelation) {
 			$revelationTitle = h((string)($revelation['title'] ?? 'Revelación'));
 			$revelationText = nl2br(h((string)($revelation['content_text'] ?? '')));
-			if (trim((string)($revelation['content_text'] ?? '')) === '') continue;
-			echo "<div class='bioTextData'><fieldset class='bioSeccion'><legend>" . $revelationTitle . "</legend><div class='bio-revelation-text'>" . $revelationText . "</div></fieldset></div>";
+			if (trim((string)($revelation['content_text'] ?? '')) !== '') {
+				echo "<div class='bioTextData'><fieldset class='bioSeccion'><legend>" . $revelationTitle . "</legend><div class='bio-revelation-text'>" . $revelationText . "</div></fieldset></div>";
+			}
+			foreach (($revelation['text_fields'] ?? []) as $field) {
+				if (trim((string)($field['content_text'] ?? '')) === '') continue;
+				echo "<div class='bioTextData'><fieldset class='bioSeccion'><legend>" . h((string)($field['field_label'] ?? '')) . "</legend><div class='bio-revelation-text'>" . nl2br(h((string)$field['content_text'])) . "</div></fieldset></div>";
+			}
 		}
 		if ($bioIsAdminFlag && trim($bioNotes) !== '') {
 			echo "<div class='bioTextData'>";

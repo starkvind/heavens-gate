@@ -26,6 +26,27 @@ if (!function_exists('hg_spoilers_public_layers')) {
             $result = $stmt->get_result();
             $rows = $result ? $result->fetch_all(MYSQLI_ASSOC) : [];
             $stmt->close();
+            if (!$rows) return [];
+            $ids = array_map(static fn(array $row): int => (int)$row['id'], $rows);
+            $layerIdList = implode(',', $ids);
+            $fieldStmt = $link->prepare("SELECT layer_id, field_key, field_label, content_text, sort_order
+                                           FROM fact_spoiler_layer_texts
+                                          WHERE layer_id IN ($layerIdList)
+                                          ORDER BY layer_id, sort_order, id");
+            if ($fieldStmt) {
+                if ($fieldStmt->execute()) {
+                    $fieldResult = $fieldStmt->get_result();
+                    $fieldsByLayer = [];
+                    if ($fieldResult) while ($field = $fieldResult->fetch_assoc()) {
+                        $layerId = (int)$field['layer_id'];
+                        unset($field['layer_id']);
+                        $fieldsByLayer[$layerId][] = $field;
+                    }
+                    foreach ($rows as &$row) $row['text_fields'] = $fieldsByLayer[(int)$row['id']] ?? [];
+                    unset($row);
+                }
+                $fieldStmt->close();
+            }
             return $rows;
         } catch (Throwable $error) {
             error_log('hg_spoilers_public_layers: spoiler data unavailable');

@@ -88,6 +88,22 @@ CREATE TABLE bridge_spoiler_character_relations (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
 SQL);
 $query($server, <<<'SQL'
+CREATE TABLE fact_spoiler_layer_texts (
+    id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    layer_id INT UNSIGNED NOT NULL,
+    field_key VARCHAR(64) NOT NULL,
+    field_label VARCHAR(190) NOT NULL,
+    content_text TEXT NOT NULL,
+    sort_order INT NOT NULL DEFAULT 0,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    UNIQUE KEY uq_test_layer_text_key (layer_id, field_key),
+    KEY idx_test_layer_text_order (layer_id, sort_order, id),
+    CONSTRAINT fk_test_layer_text_layer FOREIGN KEY (layer_id) REFERENCES fact_spoiler_layers(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+SQL);
+$query($server, <<<'SQL'
 CREATE TABLE fact_spoiler_layer_publication_history (
     id INT UNSIGNED NOT NULL AUTO_INCREMENT,
     layer_id INT UNSIGNED NOT NULL,
@@ -156,6 +172,38 @@ $assert($scalar($server, 'SELECT COUNT(*) FROM bridge_spoiler_character_relation
 $assert($scalar($server, 'SELECT is_published FROM fact_spoiler_layers WHERE id = 1') === '0', 'successful add_relation did not retire the layer');
 $assert($scalar($server, "SELECT event FROM fact_spoiler_layer_publication_history ORDER BY id DESC LIMIT 1") === 'edit_unpublish', 'missing edit_unpublish history');
 $assert($scalar($server, "SELECT COUNT(*) FROM fact_content_updates WHERE entity_type = 'character' AND entity_id IN (110, 434)") === '2', 'cache invalidation did not cover both characters');
+
+// Named text blocks are saved atomically and remain hidden until publication.
+$result = hg_spoilers_admin_save_layer($server, 1, 110, 'Con campos', '', [
+    ['field_key' => 'resumen', 'field_label' => 'Resumen', 'content_text' => 'Texto de resumen', 'sort_order' => 0],
+    ['field_key' => 'consecuencias', 'field_label' => 'Consecuencias', 'content_text' => 'Texto de consecuencias', 'sort_order' => 1],
+]);
+$assert(!empty($result['ok']), 'named text fields could not be saved');
+$assert($scalar($server, 'SELECT COUNT(*) FROM fact_spoiler_layer_texts WHERE layer_id = 1') === '2', 'named text fields were not persisted');
+require_once __DIR__ . '/../../app/domains/spoilers/queries.php';
+$assert(count(hg_spoilers_public_layers($server, 'character', 110)) === 0, 'unpublished layer leaked through the public read model');
+$result = hg_spoilers_admin_publish($server, 1, true);
+$assert(!empty($result['ok']), 'layer with named text fields could not be published');
+$publicLayers = hg_spoilers_public_layers($server, 'character', 110);
+$assert(count($publicLayers) === 1 && count($publicLayers[0]['text_fields'] ?? []) === 2, 'published named fields were not exposed by the public read model');
+
+// Deleting a layer is atomic and removes all dependent editorial data.
+$query($server, <<<'SQL'
+CREATE TRIGGER fail_spoiler_layer_delete BEFORE DELETE ON fact_spoiler_layers
+FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'forced delete failure'
+SQL);
+$result = hg_spoilers_admin_delete_layer($server, 1);
+$assert(empty($result['ok']), 'delete_layer must fail when the final delete fails');
+$assert($scalar($server, 'SELECT COUNT(*) FROM fact_spoiler_layers WHERE id = 1') === '1', 'failed delete_layer removed the layer');
+$assert($scalar($server, 'SELECT COUNT(*) FROM fact_spoiler_layer_texts WHERE layer_id = 1') === '2', 'failed delete_layer removed text fields');
+$assert($scalar($server, 'SELECT COUNT(*) FROM bridge_spoiler_character_relations WHERE layer_id = 1') === '1', 'failed delete_layer removed relations');
+$query($server, 'DROP TRIGGER fail_spoiler_layer_delete');
+$result = hg_spoilers_admin_delete_layer($server, 1);
+$assert(!empty($result['ok']), 'delete_layer failed');
+$assert($scalar($server, 'SELECT COUNT(*) FROM fact_spoiler_layers WHERE id = 1') === '0', 'delete_layer left the layer behind');
+$assert($scalar($server, 'SELECT COUNT(*) FROM fact_spoiler_layer_texts WHERE layer_id = 1') === '0', 'delete_layer left text fields behind');
+$assert($scalar($server, 'SELECT COUNT(*) FROM bridge_spoiler_character_relations WHERE layer_id = 1') === '0', 'delete_layer left relations behind');
+$assert($scalar($server, 'SELECT COUNT(*) FROM fact_spoiler_layer_publication_history WHERE layer_id = 1') === '0', 'delete_layer left history behind');
 
 $server->close();
 $locker->close();
