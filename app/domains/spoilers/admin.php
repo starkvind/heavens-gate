@@ -124,13 +124,81 @@ if (!function_exists('hg_spoilers_admin_schema_ready')) {
             $a = @$link->query('SELECT id, entity_kind, entity_id, title, content_text, is_published, published_at FROM fact_spoiler_layers LIMIT 0');
             $b = @$link->query('SELECT id, layer_id, source_id, target_id, relation_type, tag, importance, description, arrows FROM bridge_spoiler_character_relations LIMIT 0');
             $h = @$link->query('SELECT id, layer_id, event, actor, created_at FROM fact_spoiler_layer_publication_history LIMIT 0');
+            $t = @$link->query('SELECT id, layer_id, field_key, field_label, content_text, sort_order, created_at, updated_at FROM fact_spoiler_layer_texts LIMIT 0');
             if ($a) $a->free();
             if ($b) $b->free();
             if ($h) $h->free();
-            return (bool)($a && $b && $h);
+            if ($t) $t->free();
+            return (bool)($a && $b && $h && $t);
         } catch (Throwable $error) {
             return false;
         }
+    }
+}
+
+if (!function_exists('hg_spoilers_admin_list_text_fields')) {
+    function hg_spoilers_admin_list_text_fields(mysqli $link, int $layerId): array
+    {
+        if ($layerId <= 0) return [];
+        $stmt = $link->prepare('SELECT id, field_key, field_label, content_text, sort_order
+                                  FROM fact_spoiler_layer_texts
+                                 WHERE layer_id = ? ORDER BY sort_order, id');
+        if (!$stmt) return [];
+        $stmt->bind_param('i', $layerId);
+        if (!$stmt->execute()) { $stmt->close(); return []; }
+        $result = $stmt->get_result();
+        $rows = $result ? $result->fetch_all(MYSQLI_ASSOC) : [];
+        $stmt->close();
+        return $rows;
+    }
+}
+
+if (!function_exists('hg_spoilers_admin_normalize_text_fields')) {
+    function hg_spoilers_admin_normalize_text_fields(?array $fields): ?array
+    {
+        if ($fields === null) return null;
+        $normalized = [];
+        foreach ($fields as $field) {
+            if (!is_array($field)) continue;
+            $key = strtolower(trim((string)($field['field_key'] ?? '')));
+            $label = trim((string)($field['field_label'] ?? ''));
+            $content = trim((string)($field['content_text'] ?? ''));
+            if (!preg_match('/^[a-z0-9_]{1,64}$/', $key) || $label === '' || strlen($label) > 190) {
+                return null;
+            }
+            if (isset($normalized[$key])) return null;
+            $normalized[$key] = [
+                'field_key' => $key,
+                'field_label' => $label,
+                'content_text' => $content,
+                'sort_order' => max(0, min(2147483647, (int)($field['sort_order'] ?? count($normalized)))),
+            ];
+        }
+        return array_values($normalized);
+    }
+}
+
+if (!function_exists('hg_spoilers_admin_replace_text_fields')) {
+    function hg_spoilers_admin_replace_text_fields(mysqli $link, int $layerId, array $fields): bool
+    {
+        $delete = $link->prepare('DELETE FROM fact_spoiler_layer_texts WHERE layer_id = ?');
+        if (!$delete) return false;
+        $delete->bind_param('i', $layerId);
+        $ok = $delete->execute();
+        $delete->close();
+        if (!$ok) return false;
+        $insert = $link->prepare('INSERT INTO fact_spoiler_layer_texts
+            (layer_id, field_key, field_label, content_text, sort_order)
+            VALUES (?, ?, ?, ?, ?)');
+        if (!$insert) return false;
+        foreach ($fields as $field) {
+            $key = $field['field_key']; $label = $field['field_label'];
+            $content = $field['content_text']; $order = $field['sort_order'];
+            $insert->bind_param('isssi', $layerId, $key, $label, $content, $order);
+            if (!$insert->execute()) { $insert->close(); return false; }
+        }
+        $insert->close();
+        return true;
     }
 }
 
@@ -240,14 +308,16 @@ if (!function_exists('hg_spoilers_admin_character_exists')) {
 /* Atomic editorial mutations. These definitions precede the legacy guards below
  * so existing deployments can include this file safely during an upgrade. */
 if (!function_exists('hg_spoilers_admin_save_layer_atomic')) {
-    function hg_spoilers_admin_save_layer_atomic(mysqli $link, int $id, int $characterId, string $title, string $content): array
+    function hg_spoilers_admin_save_layer_atomic(mysqli $link, int $id, int $characterId, string $title, string $content, ?array $textFields = null): array
     {
         $title = trim($title);
         $content = trim($content);
         if ($title === '' || (function_exists('mb_strlen') ? mb_strlen($title, 'UTF-8') : strlen($title)) > 190) {
             return ['ok' => false, 'message' => 'Indica un tÃ­tulo de hasta 190 caracteres.'];
         }
-        $result = hg_spoilers_admin_transaction($link, function () use ($link, $id, $characterId, $title, $content): array {
+        $textFields = hg_spoilers_admin_normalize_text_fields($textFields);
+        if ($textFields === null) return ['ok' => false, 'message' => 'Los campos de texto no son válidos.'];
+        $result = hg_spoilers_admin_transaction($link, function () use ($link, $id, $characterId, $title, $content, $textFields): array {
             $layerId = $id;
             $ownerId = $characterId;
             $wasPublished = false;
@@ -276,6 +346,9 @@ if (!function_exists('hg_spoilers_admin_save_layer_atomic')) {
             if ($ok && $layerId <= 0) $layerId = (int)$link->insert_id;
             $stmt->close();
             if (!$ok) return ['ok' => false, 'message' => 'Error guardando la capa.'];
+            if ($textFields !== null && !hg_spoilers_admin_replace_text_fields($link, $layerId, $textFields)) {
+                return ['ok' => false, 'message' => 'No se pudieron guardar los campos de texto.'];
+            }
             if ($wasPublished && !hg_spoilers_admin_record_event($link, $layerId, 'edit_unpublish')) {
                 return ['ok' => false, 'message' => 'No se pudo registrar la retirada de la capa.'];
             }
@@ -304,7 +377,12 @@ if (!function_exists('hg_spoilers_admin_publish_atomic')) {
             $layer = hg_spoilers_admin_get($link, $id, true);
             if (!$layer) return ['ok' => false, 'message' => 'Capa no encontrada.'];
             $relations = hg_spoilers_admin_list_relations($link, $id);
-            if ($publish && trim((string)$layer['content_text']) === '' && !$relations) {
+            $textFields = hg_spoilers_admin_list_text_fields($link, $id);
+            $hasTextFieldContent = false;
+            foreach ($textFields as $textField) {
+                if (trim((string)($textField['content_text'] ?? '')) !== '') { $hasTextFieldContent = true; break; }
+            }
+            if ($publish && trim((string)$layer['content_text']) === '' && !$hasTextFieldContent && !$relations) {
                 return ['ok' => false, 'message' => 'No puedes publicar una capa sin texto ni relaciones.'];
             }
             $affected = hg_spoilers_admin_affected_character_ids($link, $id, (int)$layer['entity_id']);
@@ -326,6 +404,36 @@ if (!function_exists('hg_spoilers_admin_publish_atomic')) {
             return ['ok' => true, 'character_id' => (int)$layer['entity_id'],
                     'affected_character_ids' => $affected,
                     'message' => $publish ? 'Capa publicada para todos los lectores.' : 'Capa retirada de la vista pÃºblica.'];
+        });
+    }
+}
+
+if (!function_exists('hg_spoilers_admin_delete_layer_atomic')) {
+    function hg_spoilers_admin_delete_layer_atomic(mysqli $link, int $id): array
+    {
+        return hg_spoilers_admin_transaction($link, function () use ($link, $id): array {
+            $layer = hg_spoilers_admin_get($link, $id, true);
+            if (!$layer) return ['ok' => false, 'message' => 'Capa no encontrada.'];
+            $ownerId = (int)$layer['entity_id'];
+            $affected = hg_spoilers_admin_affected_character_ids($link, $id, $ownerId);
+            foreach ([
+                'DELETE FROM fact_spoiler_layer_texts WHERE layer_id = ?',
+                'DELETE FROM bridge_spoiler_character_relations WHERE layer_id = ?',
+                'DELETE FROM fact_spoiler_layer_publication_history WHERE layer_id = ?',
+                'DELETE FROM fact_spoiler_layers WHERE id = ? AND entity_kind = \'character\'',
+            ] as $sql) {
+                $stmt = $link->prepare($sql);
+                if (!$stmt) return ['ok' => false, 'message' => 'No se pudo preparar el borrado de la capa.'];
+                $stmt->bind_param('i', $id);
+                $ok = $stmt->execute();
+                $affectedRows = $stmt->affected_rows;
+                $stmt->close();
+                if (!$ok || ($sql === 'DELETE FROM fact_spoiler_layers WHERE id = ? AND entity_kind = \'character\'' && $affectedRows !== 1)) {
+                    return ['ok' => false, 'message' => 'No se pudo borrar la capa completa.'];
+                }
+            }
+            return ['ok' => true, 'character_id' => $ownerId, 'affected_character_ids' => $affected,
+                'message' => 'Capa, relaciones, campos e historial eliminados.'];
         });
     }
 }
@@ -409,10 +517,16 @@ if (!function_exists('hg_spoilers_admin_delete_relation_atomic')) {
  * reachable mutations. The legacy bodies below are never defined because these
  * wrappers occupy their historical symbols first. */
 if (!function_exists('hg_spoilers_admin_save_layer')) {
-    function hg_spoilers_admin_save_layer(mysqli $link, int $id, int $characterId, string $title, string $content): array
+    function hg_spoilers_admin_save_layer(mysqli $link, int $id, int $characterId, string $title, string $content, ?array $textFields = null): array
     {
         if (false) return hg_spoilers_admin_save_layer_legacy($link, $id, $characterId, $title, $content);
-        return hg_spoilers_admin_save_layer_atomic($link, $id, $characterId, $title, $content);
+        return hg_spoilers_admin_save_layer_atomic($link, $id, $characterId, $title, $content, $textFields);
+    }
+}
+if (!function_exists('hg_spoilers_admin_delete_layer')) {
+    function hg_spoilers_admin_delete_layer(mysqli $link, int $id): array
+    {
+        return hg_spoilers_admin_delete_layer_atomic($link, $id);
     }
 }
 if (!function_exists('hg_spoilers_admin_publish')) {

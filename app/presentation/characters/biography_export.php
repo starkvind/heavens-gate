@@ -50,8 +50,10 @@ $bioExportSections = [];
 		if ($bioIsAdminFlag && trim((string)$bioNotes) !== '') $bioExportInfo[] = 'Notas internas (admin):' . "\n" . bio_plain_text($bioNotes);
 		bio_export_add_section($bioExportSections, 'INFORMACION', $bioExportInfo);
 		foreach (($bioPublishedRevelations ?? []) as $revelation) {
-			if (trim((string)($revelation['content_text'] ?? '')) === '') continue;
 			bio_export_add_section($bioExportSections, (string)($revelation['title'] ?? 'Revelación'), [(string)$revelation['content_text']]);
+			foreach (($revelation['text_fields'] ?? []) as $field) {
+				bio_export_add_section($bioExportSections, (string)($field['field_label'] ?? 'Campo'), [(string)($field['content_text'] ?? '')]);
+			}
 		}
 
 		if ($bioHasSheet) {
