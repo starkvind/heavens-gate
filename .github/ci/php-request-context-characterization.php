@@ -67,6 +67,7 @@ $arrayInput = hg_request_context_from_query(
 hg_request_context_same('', hg_request_param($arrayInput, 'player'), 'non-scalar route input is rejected');
 hg_request_context_same('', hg_request_query_param($arrayInput, 'filter'), 'non-scalar generic query input is rejected');
 hg_request_context_same('', hg_request_body_param($arrayInput, 'bad'), 'non-scalar body input is rejected');
+hg_request_context_same(['array'], $arrayInput['body']['bad'] ?? null, 'non-scalar body input remains available to explicit array consumers');
 
 $requestSource = file_get_contents(__DIR__ . '/../../app/http/request_context.php');
 if ($requestSource === false) {
