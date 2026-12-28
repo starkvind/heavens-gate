@@ -80,7 +80,7 @@ for marker in ['adm-panel', 'adm-panel-header', 'adm-panel-actions', 'adm-panel-
     if marker not in admin_styles:
         errors.append(f'Admin panel helper lost shared markup marker: {marker}')
 
-if len(admin_files) != 64:
+if len(admin_files) != 65:
     errors.append(f'Admin UX inventory changed unexpectedly: expected 65 controllers, found {len(admin_files)}')
 
 if inline_style_files:
