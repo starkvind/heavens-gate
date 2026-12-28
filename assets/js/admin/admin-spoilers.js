@@ -66,15 +66,29 @@
     if (ev.key === 'Escape' && pendingConfirm) settleConfirm(false);
   });
 
+  function syncSpoilerSelect2Palette(scope) {
+    if (!scope) return;
+    var probe = scope.querySelector('select.select, select');
+    if (!probe) return;
+    var cs = window.getComputedStyle(probe);
+    var bg = (cs.backgroundColor || '').trim() || '#000033';
+    var fg = (cs.color || '').trim() || '#ffffff';
+    var bd = (cs.borderColor || '').trim() || '#333333';
+    scope.style.setProperty('--adm-s2-bg', bg);
+    scope.style.setProperty('--adm-s2-color', fg);
+    scope.style.setProperty('--adm-s2-border', bd);
+  }
+
   function initCharacterSelect2(scope) {
     if (!scope || !window.jQuery || !window.jQuery.fn || !window.jQuery.fn.select2) return;
-    var $root = window.jQuery(scope);
-    $root.find('select.spoiler-character-select').each(function () {
+    syncSpoilerSelect2Palette(scope);
+    var $parent = window.jQuery(scope);
+    $parent.find('select.spoiler-character-select').each(function () {
       var $select = window.jQuery(this);
       if ($select.data('select2')) $select.select2('destroy');
       $select.select2({
-        width: '100%',
-        dropdownParent: window.jQuery('body'),
+        width: 'style',
+        dropdownParent: $parent,
         placeholder: $select.attr('data-placeholder') || 'Buscar personaje...',
         minimumResultsForSearch: 0,
         matcher: function (params, data) {

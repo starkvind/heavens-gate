@@ -542,8 +542,12 @@ if ($isAjaxRequest) {
     ], $postedAction !== '' ? $ajaxMessage : 'Listado actualizado.');
 }
 
+$characterLayoutCss = '/assets/css/pages/admin-characters-layout.css';
+$characterLayoutVersion = @filemtime($_SERVER['DOCUMENT_ROOT'] . $characterLayoutCss) ?: '1';
 admin_panel_open('Revelaciones / Spoilers', '<a class="btn" data-spoiler-reset="1" href="/talim?s=admin_spoilers">Todas las capas</a>');
 ?>
+<link rel="stylesheet" href="/assets/vendor/select2/select2.min.4.1.0.css">
+<link rel="stylesheet" href="<?= hg_admin_spoiler_h($characterLayoutCss) ?>?v=<?= hg_admin_spoiler_h((string)$characterLayoutVersion) ?>">
 <p class="adm-color-muted">Estas capas son independientes de la biografía pública. La capa actúa como contenedor editorial: el lector solo recibe un campo de texto o una relación cuando <strong>la capa está publicada</strong> y <strong>ese elemento está publicado</strong>. Las capas, campos y relaciones nuevas nacen <strong>ocultos</strong>. Este editor es la única superficie que muestra también el contenido oculto.</p>
 
 <?php foreach ($flash as $notice): ?>
@@ -552,7 +556,7 @@ admin_panel_open('Revelaciones / Spoilers', '<a class="btn" data-spoiler-reset="
     </div>
 <?php endforeach; ?>
 
-<form method="get" action="/talim" id="spoiler-filter-form">
+<form method="get" action="/talim" id="spoiler-filter-form" class="spoiler-s2-scope">
     <input type="hidden" name="s" value="admin_spoilers">
     <label for="spoiler-character-filter">Filtrar por personaje</label>
     <select class="select spoiler-character-select" name="character" id="spoiler-character-filter" data-placeholder="Buscar personaje...">
@@ -561,7 +565,7 @@ admin_panel_open('Revelaciones / Spoilers', '<a class="btn" data-spoiler-reset="
     <button class="btn" type="submit">Filtrar</button>
 </form>
 
-<div id="spoiler-editor-panel"><?= hg_admin_spoilers_render_editor_panel($ctx) ?></div>
+<div id="spoiler-editor-panel" class="spoiler-s2-scope"><?= hg_admin_spoilers_render_editor_panel($ctx) ?></div>
 
 <hr>
 <div id="spoiler-layers-panel"><?= hg_admin_spoilers_render_layers_panel($ctx) ?></div>
@@ -582,7 +586,6 @@ $spoilerJs = '/assets/js/admin/admin-spoilers.js';
 $adminHttpVersion = @filemtime($_SERVER['DOCUMENT_ROOT'] . $adminHttpJs) ?: '1';
 $spoilerVersion = @filemtime($_SERVER['DOCUMENT_ROOT'] . $spoilerJs) ?: '1';
 ?>
-<link rel="stylesheet" href="/assets/vendor/select2/select2.min.4.1.0.css">
 <script>window.ADMIN_CSRF_TOKEN = <?= json_encode($csrf, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE) ?>;</script>
 <script src="/assets/vendor/jquery/jquery-3.7.1.min.js"></script>
 <script src="/assets/vendor/select2/select2.min.4.1.0.js"></script>
