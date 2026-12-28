@@ -57,10 +57,12 @@ if (!function_exists('hg_admin_spoilers_render_layers_panel')) {
     {
         $layers = $ctx['layers'] ?? [];
         $labels = $ctx['characterLabels'] ?? [];
+        $shortLabels = $ctx['characterShortLabels'] ?? [];
+        $metaLabels = $ctx['characterMetaLabels'] ?? [];
         $characterId = (int)($ctx['characterId'] ?? 0);
         ob_start(); ?>
 <h3>Capas registradas<?= $characterId > 0 ? ' para este personaje' : '' ?></h3>
-<table class="table">
+<table class="table adm-spoilers-layers-table">
     <thead><tr><th>Personaje</th><th>Revelación</th><th>Estado</th><th>Acciones</th></tr></thead>
     <tbody>
         <?php if (!$layers): ?>
@@ -70,12 +72,21 @@ if (!function_exists('hg_admin_spoilers_render_layers_panel')) {
                 <?php
                 $entityId = (int)($layer['entity_id'] ?? 0);
                 $characterLabel = $labels[$entityId] ?? (string)($layer['character_name'] ?? ('#' . $entityId));
+                $characterShortLabel = $shortLabels[$entityId] ?? (string)($layer['character_name'] ?? ('#' . $entityId));
+                $characterMetaLabel = $metaLabels[$entityId] ?? '';
                 ?>
                 <tr>
-                    <td><?= hg_admin_spoiler_h($characterLabel) ?></td>
+                    <td>
+                        <div class="adm-spoiler-character-cell" title="<?= hg_admin_spoiler_h($characterLabel) ?>">
+                            <div class="adm-spoiler-character-name"><?= hg_admin_spoiler_h($characterShortLabel) ?></div>
+                            <?php if ($characterMetaLabel !== ''): ?>
+                                <div class="adm-spoiler-character-meta"><?= hg_admin_spoiler_h($characterMetaLabel) ?></div>
+                            <?php endif; ?>
+                        </div>
+                    </td>
                     <td><?= hg_admin_spoiler_h($layer['title']) ?></td>
                     <td><?= !empty($layer['is_published']) ? 'Publicada' : 'Oculta' ?></td>
-                    <td><a class="btn" data-spoiler-edit="<?= (int)$layer['id'] ?>" href="/talim?s=admin_spoilers&amp;edit=<?= (int)$layer['id'] ?>">Editar / ver relaciones</a></td>
+                    <td class="adm-spoiler-actions"><a class="btn" data-spoiler-edit="<?= (int)$layer['id'] ?>" href="/talim?s=admin_spoilers&amp;edit=<?= (int)$layer['id'] ?>">Editar / ver relaciones</a></td>
                 </tr>
             <?php endforeach; ?>
         <?php endif; ?>
@@ -197,18 +208,22 @@ if (!function_exists('hg_admin_spoilers_render_relations_inner')) {
         $editing = $ctx['editing'] ?? null;
         $relations = $ctx['relations'] ?? [];
         $labels = $ctx['characterLabels'] ?? [];
+        $shortLabels = $ctx['characterShortLabels'] ?? [];
+        $metaLabels = $ctx['characterMetaLabels'] ?? [];
         $csrf = (string)($ctx['csrf'] ?? '');
         if (!$editing) return '';
         ob_start(); ?>
 <?php if (!$relations): ?>
 <p class="adm-color-muted">Esta capa todavía no tiene relaciones.</p>
 <?php else: ?>
-<table class="table"><thead><tr><th>Destino</th><th>Relación</th><th>Descripción</th><th>Estado</th><th>Acciones</th></tr></thead><tbody>
+<table class="table adm-spoilers-relations-table"><thead><tr><th>Destino</th><th>Relación</th><th>Descripción</th><th>Estado</th><th>Acciones</th></tr></thead><tbody>
 <?php foreach ($relations as $relation): ?>
     <?php
     $relationId = (int)($relation['id'] ?? 0);
     $targetId = (int)($relation['target_id'] ?? 0);
     $targetLabel = $labels[$targetId] ?? (string)($relation['target_name'] ?? ('#' . $targetId));
+    $targetShortLabel = $shortLabels[$targetId] ?? (string)($relation['target_name'] ?? ('#' . $targetId));
+    $targetMetaLabel = $metaLabels[$targetId] ?? '';
     $relationIsPublished = !empty($relation['is_published']);
     $relationType = (string)($relation['relation_type'] ?? '');
     $relationVisibilityTitle = $relationIsPublished ? 'Ocultar relación' : 'Publicar relación';
@@ -218,11 +233,18 @@ if (!function_exists('hg_admin_spoilers_render_relations_inner')) {
     $relationVisibilityLabel = $relationIsPublished ? 'Ocultar relación' : 'Publicar relación';
     ?>
     <tr>
-        <td><?= hg_admin_spoiler_h($targetLabel) ?></td>
+        <td>
+            <div class="adm-spoiler-character-cell" title="<?= hg_admin_spoiler_h($targetLabel) ?>">
+                <div class="adm-spoiler-character-name"><?= hg_admin_spoiler_h($targetShortLabel) ?></div>
+                <?php if ($targetMetaLabel !== ''): ?>
+                    <div class="adm-spoiler-character-meta"><?= hg_admin_spoiler_h($targetMetaLabel) ?></div>
+                <?php endif; ?>
+            </div>
+        </td>
         <td><?= hg_admin_spoiler_h($relation['relation_type']) ?></td>
         <td><?= hg_admin_spoiler_h($relation['description']) ?></td>
         <td><?= $relationIsPublished ? 'Publicada' : 'Oculta' ?></td>
-        <td>
+        <td class="adm-spoiler-actions">
             <form method="post" data-spoiler-form="1"<?= hg_admin_spoilers_confirm_attrs($relationVisibilityTitle, $relationVisibilityMessage, $relationVisibilityLabel, $relationIsPublished) ?>>
                 <input type="hidden" name="csrf" value="<?= hg_admin_spoiler_h($csrf) ?>">
                 <input type="hidden" name="action" value="<?= $relationIsPublished ? 'unpublish_relation' : 'publish_relation' ?>">
@@ -495,8 +517,13 @@ $editing = $editId > 0 ? hg_spoilers_admin_get($link, $editId) : null;
 if ($editing) $characterId = (int)$editing['entity_id'];
 $characters = hg_spoilers_admin_characters($link);
 $characterLabels = [];
+$characterShortLabels = [];
+$characterMetaLabels = [];
 foreach ($characters as $character) {
-    $characterLabels[(int)$character['id']] = hg_spoilers_admin_character_label($character);
+    $characterIdForKey = (int)$character['id'];
+    $characterLabels[$characterIdForKey] = hg_spoilers_admin_character_label($character);
+    $characterShortLabels[$characterIdForKey] = hg_spoilers_admin_character_short_label($character);
+    $characterMetaLabels[$characterIdForKey] = hg_spoilers_admin_character_meta_label($character);
 }
 $layers = hg_spoilers_admin_list($link, $characterId);
 $relations = $editing ? hg_spoilers_admin_list_relations($link, (int)$editing['id']) : [];
@@ -508,6 +535,8 @@ $ctx = [
     'characterId' => $characterId,
     'characters' => $characters,
     'characterLabels' => $characterLabels,
+    'characterShortLabels' => $characterShortLabels,
+    'characterMetaLabels' => $characterMetaLabels,
     'textFields' => $textFields,
     'relations' => $relations,
     'history' => $history,

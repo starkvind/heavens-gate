@@ -177,6 +177,8 @@ $origenLabel = isset($adminCharactersById[110]) ? hg_spoilers_admin_character_la
 $alternativoLabel = isset($adminCharactersById[434]) ? hg_spoilers_admin_character_label($adminCharactersById[434]) : '';
 $assert(strpos($origenLabel, 'PJ') !== false && strpos($origenLabel, 'Realidad: Mundo Alfa') !== false && strpos($origenLabel, 'Crónica: Cronica Principal') !== false, 'PJ character label must include reality and chronicle names');
 $assert(strpos($alternativoLabel, 'Realidad: Mundo Beta') !== false && strpos($alternativoLabel, 'Crónica: Cronica Uno') !== false, 'character label must include reality and chronicle names');
+$assert(isset($adminCharactersById[110]) && hg_spoilers_admin_character_short_label($adminCharactersById[110]) === 'Origen (Orig) (#110)', 'short character label must remain compact for tables');
+$assert(isset($adminCharactersById[110]) && hg_spoilers_admin_character_meta_label($adminCharactersById[110]) === 'PJ · Realidad: Mundo Alfa · Crónica: Cronica Principal', 'character meta label must group kind, reality and chronicle');
 $initialPublicLayers = hg_spoilers_public_layers($server, 'character', 110);
 $assert(
     count($initialPublicLayers) === 1

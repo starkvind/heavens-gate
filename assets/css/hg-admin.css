@@ -3048,3 +3048,49 @@ body { font-family: Verdana, Arial, sans-serif; }
 .spoiler-s2-scope .select2-container--default.select2-container--open .select2-selection--single .select2-selection__arrow b {
   border-color: transparent transparent #9fd8ff transparent !important;
 }
+
+/* Spoilers Admin: compact character cells so the actions column always stays visible */
+.adm-spoilers-layers-table {
+  width: 100%;
+  table-layout: fixed;
+}
+.adm-spoilers-layers-table th:nth-child(1),
+.adm-spoilers-layers-table td:nth-child(1) { width: 40%; }
+.adm-spoilers-layers-table th:nth-child(2),
+.adm-spoilers-layers-table td:nth-child(2) { width: 26%; }
+.adm-spoilers-layers-table th:nth-child(3),
+.adm-spoilers-layers-table td:nth-child(3) { width: 12%; }
+.adm-spoilers-layers-table th:nth-child(4),
+.adm-spoilers-layers-table td:nth-child(4) { width: 22%; }
+.adm-spoilers-layers-table td,
+.adm-spoilers-relations-table td {
+  vertical-align: top;
+}
+.adm-spoiler-character-cell {
+  min-width: 0;
+  max-width: 100%;
+}
+.adm-spoiler-character-name {
+  font-weight: 600;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.adm-spoiler-character-meta {
+  margin-top: 2px;
+  color: #a9bfe0;
+  font-size: 10px;
+  line-height: 1.25;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.adm-spoilers-relations-table .adm-spoiler-character-cell {
+  max-width: 260px;
+}
+.adm-spoiler-actions {
+  white-space: nowrap;
+}
+.adm-spoiler-actions .btn {
+  max-width: 100%;
+  white-space: normal;
+}
