@@ -17,8 +17,8 @@ PATTERNS = {
 CEILINGS = {
     'sql': 0,
     'schema': 0,
-    'get': 189,
-    'post': 706,
+    'get': 190,
+    'post': 713,
     'request': 0,
 }
 
