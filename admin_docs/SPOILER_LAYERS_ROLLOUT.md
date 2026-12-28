@@ -148,3 +148,114 @@ El bloqueador operativo restante es que producción no dispone de staging
 separado; las pruebas funcionales aisladas de transacciones se ejecutan en CI,
 pero cualquier cambio posterior en la base real sigue requiriendo backup,
 rollback revisado y smoke controlado.
+
+## Visibilidad editorial por elemento (rama `feat/spoiler-item-visibility`)
+
+Ampliación funcional: la capa sigue siendo el contenedor editorial de un
+personaje, pero la visibilidad se decide ahora por cada campo de texto y por
+cada relación. No existe nivel seleccionable por el lector.
+
+### Regla de visibilidad pública
+
+El público solo recibe un elemento cuando se cumplen las dos condiciones:
+
+1. la capa está publicada (`fact_spoiler_layers.is_published = 1`);
+2. el campo o la relación está publicado (`is_published = 1` en su fila).
+
+`content_text` se mantiene como bloque principal a nivel de capa por
+compatibilidad; su visibilidad sigue ligada a la publicación de la capa. Los
+bloques nombrados de `fact_spoiler_layer_texts` y las filas de
+`bridge_spoiler_character_relations` tienen estado editorial independiente.
+Los elementos nuevos nacen con `is_published = 0` y `published_at = NULL`.
+
+### Contrato de esquema (migración externa)
+
+La migración se aplica fuera del repositorio de producción, con backup
+recuperable y rollback revisado antes de autorizar el despliegue. No se ejecuta
+DDL en runtime. InnoDB, `utf8mb4` y `utf8mb4_unicode_ci`; IDs `INT UNSIGNED`.
+
+- `fact_spoiler_layer_texts`: añadir `is_published TINYINT(1) NOT NULL
+  DEFAULT 0`, `published_at DATETIME NULL DEFAULT NULL` e índice
+  `(layer_id, is_published, sort_order, id)`.
+- `bridge_spoiler_character_relations`: añadir `is_published TINYINT(1) NOT
+  NULL DEFAULT 0`, `published_at DATETIME NULL DEFAULT NULL` e índice
+  `(layer_id, is_published)`.
+- `fact_spoiler_layer_publication_history`: añadir `subject_type VARCHAR(16)
+  NULL DEFAULT NULL`, `subject_id INT UNSIGNED NULL DEFAULT NULL` e índice
+  `(layer_id, subject_type, subject_id)`.
+
+Tras crear las columnas con valor por defecto oculto, la migración rellena los
+datos existentes para conservar su comportamiento actual:
+
+- filas de `fact_spoiler_layer_texts` y
+  `bridge_spoiler_character_relations` cuya capa estaba publicada pasan a
+  `is_published = 1` y heredan `published_at` de la capa (o la fecha de
+  migración si faltase);
+- filas de capas no publicadas permanecen ocultas (`is_published = 0`).
+
+La aplicación comprueba el esquema al abrir el editor y falla cerrada si falta
+cualquiera de las tablas o columnas esperadas. Los lectores públicos
+devuelven `[]` si una consulta obligatoria no puede prepararse o ejecutarse.
+Los ficheros de instalación, rollback y verificación se mantienen fuera del
+repositorio; el rollback elimina las columnas e índices añadidos y devuelve el
+comportamiento anterior (todos los elementos siguen la publicación de la capa),
+por lo que cualquier estado por elemento se pierde y requiere backup.
+
+### Operaciones editoriales
+
+- Publicar u ocultar un campo o relación se ejecuta en transacción propia,
+  bloqueando primero la capa con `FOR UPDATE` y después el elemento.
+- Las nuevas acciones de Admin son `publish_field`, `unpublish_field`,
+  `publish_relation` y `unpublish_relation`, siempre con sesión Admin
+  comprobada en servidor y CSRF.
+- El historial registra `publish`, `unpublish`, `edit_unpublish`,
+  `field_publish`, `field_unpublish`, `relation_publish`, `relation_unpublish`
+  y `relation_delete`, con `subject_type`/`subject_id` para saber si el cambio
+  afecta a la capa, a un campo o a una relación.
+- Publicar una capa exige al menos un contenido publicado (texto principal no
+  vacío, un campo publicado con contenido o una relación publicada). Publicar la
+  capa no publica automáticamente los elementos ocultos.
+- Editar una capa publicada la retira automáticamente (`edit_unpublish`), la
+  pasa a oculta y guarda los campos reemplazados como ocultos; no deja cambios
+  parcialmente visibles. Añadir una relación a una capa publicada mantiene la
+  retirada de la capa y la nueva relación nace oculta.
+- Borrar una capa sigue siendo atómico: elimina campos, relaciones, historial y
+  la capa en una transacción; un fallo revierte todo.
+- Las cachés públicas (`fact_content_updates`) solo se invalidan cuando el
+  commit ha devuelto éxito, e incluyen propietario, origen y destino cuando
+  corresponde. El editor Admin lee directamente la base editorial y no comparte
+  la caché pública ni los datos ocultos con superficies públicas, API, móvil,
+  mapas o exportaciones.
+- La autorización Admin no confía en `?admin=1` ni en parámetros de cliente: los
+  lectores públicos no consultan la sesión Admin y el editor exige sesión real
+  en servidor. Únicamente las superficies Admin muestran contenido oculto.
+
+### Procedimiento de prueba
+
+1. Ejecutar `php -l` sobre los ficheros PHP modificados.
+2. Ejecutar las pruebas estáticas:
+   `python .github/ci/php-spoiler-visibility-audit.py` y
+   `python .github/ci/php-spoiler-regression.py`.
+3. Ejecutar las pruebas funcionales contra MariaDB efímera en CI
+   (`.github/ci/php-spoiler-atomicity-functional.php`): datos existentes
+   preservados, campos y relaciones ocultos fuera de los read models públicos
+   (perfil, detalle, grafo/mapas y API), elementos publicados visibles, Admin
+   viendo ambos estados, doble filtro capa/elemento, fallo y rollback de
+   publicación/retirada, concurrencia con `FOR UPDATE`, edición que oculta,
+   borrado atómico, invalidación de caché solo tras commit, campos repetibles
+   desde POST y fallo cerrado ante columna ausente.
+4. Ejecutar Architecture Regression Checks y `git diff --check`.
+
+### Prueba manual en Admin
+
+1. Crear una capa oculta con dos campos de texto y añadir una relación.
+2. Verificar que no aparece nada en la ficha pública, versión móvil, mapa,
+   exportación de biografía ni respuestas de API.
+3. Publicar un campo y comprobar que sigue oculto mientras la capa no se
+   publique; después publicar la capa y verificar que solo aparece ese campo.
+4. Publicar la relación y verificar que aparece tras publicar la capa; ocultarla
+   y comprobar que desaparece.
+5. Editar el texto de una capa publicada y comprobar que la capa se retira y
+   nada queda parcialmente visible.
+6. Revisar el historial con los eventos y ámbitos registrados; comprobar que la
+   invalidación de caché ocurre tras la operación correcta.

@@ -89,6 +89,28 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
                 $characterId = (int)$result['character_id'];
                 $editId = $layerId;
             }
+        } elseif ($action === 'publish_field' || $action === 'unpublish_field') {
+            $result = hg_spoilers_admin_set_text_field_visibility(
+                $link,
+                $layerId,
+                max(0, (int)hg_request_body_param($hgRequest, 'field_id')),
+                $action === 'publish_field'
+            );
+            if (!empty($result['ok'])) {
+                $characterId = (int)$result['character_id'];
+                $editId = $layerId;
+            }
+        } elseif ($action === 'publish_relation' || $action === 'unpublish_relation') {
+            $result = hg_spoilers_admin_set_relation_visibility(
+                $link,
+                $layerId,
+                max(0, (int)hg_request_body_param($hgRequest, 'relation_id')),
+                $action === 'publish_relation'
+            );
+            if (!empty($result['ok'])) {
+                $characterId = (int)$result['character_id'];
+                $editId = $layerId;
+            }
         } elseif ($action === 'delete_layer') {
             $result = hg_spoilers_admin_delete_layer($link, $layerId);
             if (!empty($result['ok'])) {
@@ -115,7 +137,7 @@ foreach ($characters as $character) $characterNameById[(int)$character['id']] = 
 
 admin_panel_open('Revelaciones / Spoilers', '<a class="btn" href="/talim?s=admin_spoilers">Todas las capas</a>');
 ?>
-<p class="adm-color-muted">Estas capas son independientes de la biografía pública. Las capas nuevas nacen <strong>ocultas</strong>. Solo publicar desde aquí hace visibles sus textos y relaciones en las fichas y mapas públicos.</p>
+<p class="adm-color-muted">Estas capas son independientes de la biografía pública. La capa actúa como contenedor editorial: el lector solo recibe un campo de texto o una relación cuando <strong>la capa está publicada</strong> y <strong>ese elemento está publicado</strong>. Las capas, campos y relaciones nuevas nacen <strong>ocultos</strong>. Este editor es la única superficie que muestra también el contenido oculto.</p>
 
 <?php foreach ($flash as $notice): ?>
     <div class="flash">
@@ -160,20 +182,51 @@ admin_panel_open('Revelaciones / Spoilers', '<a class="btn" href="/talim?s=admin
         <textarea class="ta" name="content_text" rows="10"><?= hg_admin_spoiler_h($editing['content_text'] ?? '') ?></textarea>
     </label>
     <h4>Campos de texto adicionales</h4>
-    <p class="adm-color-muted">Bloques opcionales, ordenados y visibles únicamente junto con la capa publicada.</p>
+    <p class="adm-color-muted">Bloques opcionales, ordenados y con visibilidad independiente. Al guardar este formulario se reemplazan los campos y todos nacen ocultos; publícalos después uno a uno si deben ser visibles.</p>
     <div id="spoiler-text-fields">
     <?php foreach ($textFields as $field): ?>
         <div class="spoiler-text-field">
             <label>Clave <input class="inp" type="text" name="text_field_key[]" maxlength="64" pattern="[a-z0-9_]+" required value="<?= hg_admin_spoiler_h($field['field_key']) ?>"></label>
             <label>Etiqueta <input class="inp" type="text" name="text_field_label[]" maxlength="190" required value="<?= hg_admin_spoiler_h($field['field_label']) ?>"></label>
             <label>Contenido<textarea class="ta" name="text_field_content[]" rows="5"><?= hg_admin_spoiler_h($field['content_text']) ?></textarea></label>
+            <p class="adm-color-muted">Estado actual: <?= !empty($field['is_published']) ? 'publicado' : 'oculto' ?>. Guardar este formulario lo volverá a ocultar.</p>
         </div>
     <?php endforeach; ?>
     </div>
     <button class="btn" type="button" onclick="hgAddSpoilerTextField()">Añadir campo de texto</button>
-    <p class="adm-color-muted">No pegues aquí información ya pública. Esta capa solo se muestra cuando se publica.</p>
+    <p class="adm-color-muted">No pegues aquí información ya pública. Un elemento oculto nunca se muestra al lector aunque su capa esté publicada.</p>
     <button class="btn btn-green" type="submit"><?= $editing ? 'Guardar texto' : 'Crear capa oculta' ?></button>
 </form>
+
+<?php if ($editing): ?>
+    <h4>Visibilidad de los campos de texto guardados</h4>
+    <p class="adm-color-muted">Cada campo se publica u oculta por separado. Publicar un campo requiere que la capa también esté publicada.</p>
+    <?php if (!$textFields): ?>
+        <p>Todavía no hay campos de texto guardados en esta capa.</p>
+    <?php else: ?>
+        <table class="table">
+            <thead><tr><th>Clave</th><th>Etiqueta</th><th>Estado</th><th>Acción</th></tr></thead>
+            <tbody>
+            <?php foreach ($textFields as $field): ?>
+                <tr>
+                    <td><?= hg_admin_spoiler_h($field['field_key']) ?></td>
+                    <td><?= hg_admin_spoiler_h($field['field_label']) ?></td>
+                    <td><?= !empty($field['is_published']) ? 'Publicado' : 'Oculto' ?></td>
+                    <td>
+                        <form method="post" onsubmit="return confirm('¿Confirmas cambiar la visibilidad de este campo de texto?');">
+                            <input type="hidden" name="csrf" value="<?= hg_admin_spoiler_h($csrf) ?>">
+                            <input type="hidden" name="layer_id" value="<?= (int)$editing['id'] ?>">
+                            <input type="hidden" name="field_id" value="<?= (int)$field['id'] ?>">
+                            <input type="hidden" name="action" value="<?= !empty($field['is_published']) ? 'unpublish_field' : 'publish_field' ?>">
+                            <button class="btn <?= !empty($field['is_published']) ? 'btn-red' : 'btn-green' ?>" type="submit"><?= !empty($field['is_published']) ? 'Ocultar campo' : 'Publicar campo' ?></button>
+                        </form>
+                    </td>
+                </tr>
+            <?php endforeach; ?>
+            </tbody>
+        </table>
+    <?php endif; ?>
+<?php endif; ?>
 <script>
 function hgAddSpoilerTextField() {
     const root = document.getElementById('spoiler-text-fields');
@@ -187,7 +240,7 @@ function hgAddSpoilerTextField() {
 <?php if ($editing): ?>
     <hr>
     <h3>Estado editorial</h3>
-    <p>Esta capa está <strong><?= !empty($editing['is_published']) ? 'PUBLICADA' : 'OCULTA' ?></strong>.</p>
+    <p>Esta capa está <strong><?= !empty($editing['is_published']) ? 'PUBLICADA' : 'OCULTA' ?></strong>. Publicar la capa no publica automáticamente sus campos ni relaciones: cada elemento conserva su propio estado.</p>
     <form method="post" onsubmit="return confirm('¿Confirmas el cambio global de visibilidad para todos los lectores?');">
         <input type="hidden" name="csrf" value="<?= hg_admin_spoiler_h($csrf) ?>">
         <input type="hidden" name="layer_id" value="<?= (int)$editing['id'] ?>">
@@ -204,30 +257,48 @@ function hgAddSpoilerTextField() {
 
     <?php if ($history): ?>
         <h3>Historial de publicación</h3>
-        <table class="table"><thead><tr><th>Evento</th><th>Administrador</th><th>Fecha</th></tr></thead><tbody>
+        <table class="table"><thead><tr><th>Evento</th><th>Ámbito</th><th>Administrador</th><th>Fecha</th></tr></thead><tbody>
         <?php foreach ($history as $event): ?>
-            <tr><td><?= hg_admin_spoiler_h($event['event'] ?? '') ?></td><td><?= hg_admin_spoiler_h($event['actor'] ?? '') ?></td><td><?= hg_admin_spoiler_h($event['created_at'] ?? '') ?></td></tr>
+            <?php
+            $historySubjectType = (string)($event['subject_type'] ?? '');
+            $historySubjectId = (int)($event['subject_id'] ?? 0);
+            if ($historySubjectType === 'field') $historySubjectLabel = 'Campo #' . $historySubjectId;
+            elseif ($historySubjectType === 'relation') $historySubjectLabel = 'Relación #' . $historySubjectId;
+            elseif ($historySubjectType === 'layer') $historySubjectLabel = 'Capa';
+            else $historySubjectLabel = '—';
+            ?>
+            <tr><td><?= hg_admin_spoiler_h($event['event'] ?? '') ?></td><td><?= hg_admin_spoiler_h($historySubjectLabel) ?></td><td><?= hg_admin_spoiler_h($event['actor'] ?? '') ?></td><td><?= hg_admin_spoiler_h($event['created_at'] ?? '') ?></td></tr>
         <?php endforeach; ?>
         </tbody></table>
     <?php endif; ?>
 
     <hr>
     <h3>Relaciones de esta capa</h3>
-    <p class="adm-color-muted">Origen: <?= hg_admin_spoiler_h($characterNameById[$characterId] ?? ('#' . $characterId)) ?>. Las relaciones solo aparecen en la web cuando esta capa está publicada. No se duplican en las relaciones públicas existentes.</p>
+    <p class="adm-color-muted">Origen: <?= hg_admin_spoiler_h($characterNameById[$characterId] ?? ('#' . $characterId)) ?>. Cada relación tiene visibilidad propia y solo aparece en la web cuando la capa y la relación están publicadas. No se duplican en las relaciones públicas existentes.</p>
     <?php if ($relations): ?>
-        <table class="table"><thead><tr><th>Destino</th><th>Relación</th><th>Descripción</th><th>Acción</th></tr></thead><tbody>
+        <table class="table"><thead><tr><th>Destino</th><th>Relación</th><th>Descripción</th><th>Estado</th><th>Acciones</th></tr></thead><tbody>
         <?php foreach ($relations as $relation): ?>
             <tr>
                 <td><?= hg_admin_spoiler_h($relation['target_name']) ?></td>
                 <td><?= hg_admin_spoiler_h($relation['relation_type']) ?></td>
                 <td><?= hg_admin_spoiler_h($relation['description']) ?></td>
-                <td><form method="post" onsubmit="return confirm('¿Eliminar esta relación de la capa?');">
-                    <input type="hidden" name="csrf" value="<?= hg_admin_spoiler_h($csrf) ?>">
-                    <input type="hidden" name="action" value="delete_relation">
-                    <input type="hidden" name="layer_id" value="<?= (int)$editing['id'] ?>">
-                    <input type="hidden" name="relation_id" value="<?= (int)$relation['id'] ?>">
-                    <button class="btn btn-red" type="submit">Eliminar</button>
-                </form></td>
+                <td><?= !empty($relation['is_published']) ? 'Publicada' : 'Oculta' ?></td>
+                <td>
+                    <form method="post" onsubmit="return confirm('¿Confirmas cambiar la visibilidad de esta relación?');">
+                        <input type="hidden" name="csrf" value="<?= hg_admin_spoiler_h($csrf) ?>">
+                        <input type="hidden" name="action" value="<?= !empty($relation['is_published']) ? 'unpublish_relation' : 'publish_relation' ?>">
+                        <input type="hidden" name="layer_id" value="<?= (int)$editing['id'] ?>">
+                        <input type="hidden" name="relation_id" value="<?= (int)$relation['id'] ?>">
+                        <button class="btn <?= !empty($relation['is_published']) ? 'btn-red' : 'btn-green' ?>" type="submit"><?= !empty($relation['is_published']) ? 'Ocultar relación' : 'Publicar relación' ?></button>
+                    </form>
+                    <form method="post" onsubmit="return confirm('¿Eliminar esta relación de la capa?');">
+                        <input type="hidden" name="csrf" value="<?= hg_admin_spoiler_h($csrf) ?>">
+                        <input type="hidden" name="action" value="delete_relation">
+                        <input type="hidden" name="layer_id" value="<?= (int)$editing['id'] ?>">
+                        <input type="hidden" name="relation_id" value="<?= (int)$relation['id'] ?>">
+                        <button class="btn btn-red" type="submit">Eliminar</button>
+                    </form>
+                </td>
             </tr>
         <?php endforeach; ?>
         </tbody></table>

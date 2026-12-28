@@ -47,8 +47,14 @@ for file in (ROOT / "app").rglob("*.php"):
 
 if "is_published = 1" not in public:
     errors.append("Public spoilers read model must require explicit publication")
-if public.count("is_published = 1") < 3:
-    errors.append("All three public spoiler read paths must guard publication")
+if public.count("is_published = 1") < 5:
+    errors.append("Public spoiler read paths must guard layer and element publication")
+if public.count("sr.is_published = 1") < 2:
+    errors.append("Public spoiler relations must require relation-level publication")
+if "t.is_published = 1" not in public:
+    errors.append("Public spoiler text fields must require field-level publication")
+if "if (!$stmt) continue;" in public:
+    errors.append("Public spoiler queries must fail closed when a query cannot be prepared")
 if "sl.entity_id = sr.source_id" not in public:
     errors.append("Public spoiler relations must match their layer owner")
 if "SELECT id, title, content_text" not in public:
@@ -59,16 +65,45 @@ if "fact_spoiler_layer_publication_history" not in admin:
     errors.append("Admin spoiler service must persist publication history")
 if "edit_unpublish" not in admin:
     errors.append("Editing a published layer must require an explicit republish")
-if "SELECT target_id FROM bridge_spoiler_character_relations" not in admin:
+if not re.search(r"SELECT target_id, is_published FROM bridge_spoiler_character_relations", admin):
     errors.append("Deleting a relation must resolve its target from storage")
 if "hg_spoilers_admin_affected_character_ids" not in admin:
     errors.append("Publication changes must invalidate every affected character")
+if "hg_spoilers_admin_set_text_field_visibility" not in admin or "hg_spoilers_admin_set_relation_visibility" not in admin:
+    errors.append("Admin spoiler service must expose per-element visibility mutations")
+if "field_publish" not in admin or "field_unpublish" not in admin or "relation_publish" not in admin or "relation_unpublish" not in admin:
+    errors.append("Per-element visibility changes must be registered in history")
+if "subject_type" not in admin or "subject_id" not in admin:
+    errors.append("Admin history must identify the changed layer, field or relation")
+if "is_published, published_at" not in admin:
+    errors.append("Admin schema probe must require element visibility columns")
+if "subject_type, subject_id" not in admin:
+    errors.append("Admin schema probe must require history scope columns")
 if "hg_admin_require_session(false)" not in controller or "hg_admin_csrf_valid(" not in controller:
     errors.append("Spoiler editor must require authenticated Admin + CSRF for writes")
 if "hg_spoilers_admin_schema_ready" not in controller:
     errors.append("Spoiler editor must fail closed before schema migration")
+if "publish_field" not in controller or "publish_relation" not in controller:
+    errors.append("Spoiler editor must expose per-element visibility actions")
 if "admin_spoilers" not in registry:
     errors.append("Spoiler editor must have an explicit Admin route")
+
+# Admin-only storage and editorial helpers must never be reachable from public
+# or API surfaces. Hidden content is visible only on Admin surfaces.
+for file in (ROOT / "app").rglob("*.php"):
+    relative = file.relative_to(ROOT).as_posix()
+    if relative in {"app/domains/spoilers/admin.php", "app/controllers/admin/admin_spoilers.php"}:
+        continue
+    source = file.read_text(encoding="utf-8", errors="replace")
+    if re.search(r"\bhg_spoilers_admin_", source) or re.search(r"spoilers/admin\.php", source):
+        errors.append(f"{relative} must not consume Admin spoiler helpers or storage")
+    if re.search(r"\$\s*(?:_GET|_POST|_REQUEST)\s*\[\s*['\"]admin['\"]\s*\]", source):
+        errors.append(f"{relative} must not trust a client admin parameter")
+
+for path in ("app/domains/spoilers/queries.php", "app/controllers/bio/bio_page.php", "app/mobile/controllers/character_detail_data.php"):
+    source = read(path)
+    if re.search(r"\b(?:hg_admin_is_authenticated|hg_admin_require_session|is_admin)\b", source):
+        errors.append(f"{path} must keep public spoiler reads independent from admin session")
 
 for label, source, needle in [
     ("desktop controller", desktop, "hg_spoilers_public_layers("),
