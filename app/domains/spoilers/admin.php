@@ -5,6 +5,7 @@
  */
 
 require_once __DIR__ . '/../../helpers/content_updates.php';
+require_once __DIR__ . '/../../helpers/schema_introspection.php';
 
 if (!function_exists('hg_spoilers_admin_actor')) {
     function hg_spoilers_admin_actor(): string
@@ -20,19 +21,35 @@ if (!function_exists('hg_spoilers_admin_actor')) {
 }
 
 if (!function_exists('hg_spoilers_admin_record_event')) {
-    function hg_spoilers_admin_record_event(mysqli $link, int $layerId, string $event): bool
-    {
-        if ($layerId <= 0 || !in_array($event, ['publish', 'unpublish', 'edit_unpublish'], true)) return false;
-        $stmt = $link->prepare(
-            'INSERT INTO fact_spoiler_layer_publication_history (layer_id, event, actor, created_at)
-             VALUES (?, ?, ?, CURRENT_TIMESTAMP)'
-        );
-        if (!$stmt) return false;
-        $actor = hg_spoilers_admin_actor();
-        $stmt->bind_param('iss', $layerId, $event, $actor);
-        $ok = $stmt->execute();
-        $stmt->close();
-        return (bool)$ok;
+    function hg_spoilers_admin_record_event(
+        mysqli $link,
+        int $layerId,
+        string $event,
+        ?string $subjectType = null,
+        ?int $subjectId = null
+    ): bool {
+        $allowedEvents = ['publish', 'unpublish', 'edit_unpublish'];
+        if ($layerId <= 0 || !in_array($event, $allowedEvents, true)) return false;
+        if (!in_array($subjectType, [null, 'layer', 'field', 'relation'], true)) return false;
+        if ($subjectType !== null && ($subjectId === null || $subjectId <= 0)) return false;
+        $subjectTypeValue = $subjectType ?? '';
+        $subjectIdValue = $subjectId ?? 0;
+        try {
+            $stmt = $link->prepare(
+                'INSERT INTO fact_spoiler_layer_publication_history
+                    (layer_id, subject_type, subject_id, event, actor, created_at)
+                 VALUES (?, NULLIF(?, \'\'), NULLIF(?, 0), ?, ?, CURRENT_TIMESTAMP)'
+            );
+            if (!$stmt) return false;
+            $actor = hg_spoilers_admin_actor();
+            $stmt->bind_param('isiss', $layerId, $subjectTypeValue, $subjectIdValue, $event, $actor);
+            $ok = $stmt->execute();
+            $stmt->close();
+            return (bool)$ok;
+        } catch (Throwable $error) {
+            error_log('hg_spoilers_admin_record_event: ' . get_class($error) . ': ' . $error->getMessage());
+            return false;
+        }
     }
 }
 
@@ -99,15 +116,17 @@ if (!function_exists('hg_spoilers_admin_transaction')) {
             try {
                 $committed = $link->commit();
             } catch (Throwable $error) {
+                error_log('hg_spoilers_admin_transaction commit: ' . get_class($error) . ': ' . $error->getMessage());
                 $committed = false;
             }
             if (!$committed) {
                 hg_spoilers_admin_rollback($link);
-                return ['ok' => false, 'message' => 'No se pudo confirmar la transacciÃ³n.'];
+                return ['ok' => false, 'message' => 'No se pudo confirmar la transacción.'];
             }
         } catch (Throwable $error) {
             hg_spoilers_admin_rollback($link);
-            return ['ok' => false, 'message' => 'No se pudo completar la operaciÃ³n.'];
+            error_log('hg_spoilers_admin_transaction: ' . get_class($error) . ': ' . $error->getMessage());
+            return ['ok' => false, 'message' => 'No se pudo completar la operación.'];
         }
 
         if (!empty($result['affected_character_ids']) && is_array($result['affected_character_ids'])) {
@@ -122,9 +141,9 @@ if (!function_exists('hg_spoilers_admin_schema_ready')) {
     {
         try {
             $a = @$link->query('SELECT id, entity_kind, entity_id, title, content_text, is_published, published_at FROM fact_spoiler_layers LIMIT 0');
-            $b = @$link->query('SELECT id, layer_id, source_id, target_id, relation_type, tag, importance, description, arrows FROM bridge_spoiler_character_relations LIMIT 0');
-            $h = @$link->query('SELECT id, layer_id, event, actor, created_at FROM fact_spoiler_layer_publication_history LIMIT 0');
-            $t = @$link->query('SELECT id, layer_id, field_key, field_label, content_text, sort_order, created_at, updated_at FROM fact_spoiler_layer_texts LIMIT 0');
+            $b = @$link->query('SELECT id, layer_id, source_id, target_id, relation_type, tag, importance, description, arrows, is_published, published_at FROM bridge_spoiler_character_relations LIMIT 0');
+            $h = @$link->query('SELECT id, layer_id, subject_type, subject_id, event, actor, created_at FROM fact_spoiler_layer_publication_history LIMIT 0');
+            $t = @$link->query('SELECT id, layer_id, field_key, field_label, content_text, sort_order, is_published, published_at, created_at, updated_at FROM fact_spoiler_layer_texts LIMIT 0');
             if ($a) $a->free();
             if ($b) $b->free();
             if ($h) $h->free();
@@ -140,7 +159,7 @@ if (!function_exists('hg_spoilers_admin_list_text_fields')) {
     function hg_spoilers_admin_list_text_fields(mysqli $link, int $layerId): array
     {
         if ($layerId <= 0) return [];
-        $stmt = $link->prepare('SELECT id, field_key, field_label, content_text, sort_order
+        $stmt = $link->prepare('SELECT id, field_key, field_label, content_text, sort_order, is_published, published_at
                                   FROM fact_spoiler_layer_texts
                                  WHERE layer_id = ? ORDER BY sort_order, id');
         if (!$stmt) return [];
@@ -188,8 +207,8 @@ if (!function_exists('hg_spoilers_admin_replace_text_fields')) {
         $delete->close();
         if (!$ok) return false;
         $insert = $link->prepare('INSERT INTO fact_spoiler_layer_texts
-            (layer_id, field_key, field_label, content_text, sort_order)
-            VALUES (?, ?, ?, ?, ?)');
+            (layer_id, field_key, field_label, content_text, sort_order, is_published, published_at)
+            VALUES (?, ?, ?, ?, ?, 0, NULL)');
         if (!$insert) return false;
         foreach ($fields as $field) {
             $key = $field['field_key']; $label = $field['field_label'];
@@ -205,11 +224,73 @@ if (!function_exists('hg_spoilers_admin_replace_text_fields')) {
 if (!function_exists('hg_spoilers_admin_characters')) {
     function hg_spoilers_admin_characters(mysqli $link): array
     {
-        $result = $link->query('SELECT id, name FROM fact_characters ORDER BY name ASC');
+        $hasAlias = hg_table_has_column($link, 'fact_characters', 'alias');
+        $kindColumn = hg_table_has_column($link, 'fact_characters', 'kind')
+            ? 'kind'
+            : (hg_table_has_column($link, 'fact_characters', 'character_kind') ? 'character_kind' : '');
+        $hasRealityColumn = hg_table_has_column($link, 'fact_characters', 'reality_id');
+        $hasRealitiesTable = $hasRealityColumn && hg_table_exists($link, 'dim_realities');
+        $hasChronicleColumn = hg_table_has_column($link, 'fact_characters', 'chronicle_id');
+        $hasChroniclesTable = $hasChronicleColumn && hg_table_exists($link, 'dim_chronicles');
+
+        $select = ['c.id', 'c.name'];
+        $select[] = $hasAlias ? "COALESCE(c.alias, '') AS alias" : "'' AS alias";
+        $select[] = $kindColumn !== '' ? "COALESCE(c.`{$kindColumn}`, '') AS character_kind" : "'' AS character_kind";
+        $joins = '';
+        if ($hasRealityColumn) {
+            $select[] = 'COALESCE(c.reality_id, 0) AS reality_id';
+            if ($hasRealitiesTable) {
+                $select[] = "COALESCE(dr.name, '') AS reality_name";
+                $joins .= ' LEFT JOIN dim_realities dr ON dr.id = c.reality_id';
+            } else {
+                $select[] = "'' AS reality_name";
+            }
+        } else {
+            $select[] = '0 AS reality_id';
+            $select[] = "'' AS reality_name";
+        }
+        if ($hasChronicleColumn) {
+            $select[] = 'COALESCE(c.chronicle_id, 0) AS chronicle_id';
+            if ($hasChroniclesTable) {
+                $select[] = "COALESCE(dc.name, '') AS chronicle_name";
+                $joins .= ' LEFT JOIN dim_chronicles dc ON dc.id = c.chronicle_id';
+            } else {
+                $select[] = "'' AS chronicle_name";
+            }
+        } else {
+            $select[] = '0 AS chronicle_id';
+            $select[] = "'' AS chronicle_name";
+        }
+
+        $sql = 'SELECT ' . implode(', ', $select) . ' FROM fact_characters c' . $joins . ' ORDER BY c.name ASC, c.id ASC';
+        $result = $link->query($sql);
         if (!$result) return [];
         $rows = $result->fetch_all(MYSQLI_ASSOC);
         $result->free();
         return $rows;
+    }
+}
+
+if (!function_exists('hg_spoilers_admin_character_label')) {
+    function hg_spoilers_admin_character_label(array $character): string
+    {
+        $id = (int)($character['id'] ?? 0);
+        $name = trim((string)($character['name'] ?? ''));
+        $alias = trim((string)($character['alias'] ?? ''));
+        $label = $name !== '' ? $name : ('#' . $id);
+        if ($alias !== '') $label .= ' (' . $alias . ')';
+        $label .= ' (#' . $id . ')';
+
+        $kind = strtolower(trim((string)($character['character_kind'] ?? '')));
+        if ($kind === 'pj') $label .= ' · PJ';
+        elseif ($kind === 'pnj') $label .= ' · PNJ';
+        elseif ($kind === 'mon' || $kind === 'monster') $label .= ' · Monstruo';
+
+        $reality = trim((string)($character['reality_name'] ?? ''));
+        if ($reality !== '') $label .= ' · Realidad: ' . $reality;
+        $chronicle = trim((string)($character['chronicle_name'] ?? ''));
+        if ($chronicle !== '') $label .= ' · Crónica: ' . $chronicle;
+        return $label;
     }
 }
 
@@ -256,7 +337,8 @@ if (!function_exists('hg_spoilers_admin_list_relations')) {
     {
         if ($layerId <= 0) return [];
         $stmt = $link->prepare(
-            'SELECT r.id, r.target_id, c.name AS target_name, r.relation_type, r.tag, r.importance, r.description, r.arrows
+            'SELECT r.id, r.target_id, c.name AS target_name, r.relation_type, r.tag, r.importance, r.description, r.arrows,
+                    r.is_published, r.published_at
                FROM bridge_spoiler_character_relations r
                INNER JOIN fact_characters c ON c.id = r.target_id
               WHERE r.layer_id = ? ORDER BY r.id'
@@ -277,7 +359,7 @@ if (!function_exists('hg_spoilers_admin_history')) {
         if ($layerId <= 0) return [];
         $limit = max(1, min(100, $limit));
         $stmt = $link->prepare(
-            'SELECT event, actor, created_at FROM fact_spoiler_layer_publication_history
+            'SELECT event, subject_type, subject_id, actor, created_at FROM fact_spoiler_layer_publication_history
               WHERE layer_id = ? ORDER BY id DESC LIMIT ' . $limit
         );
         if (!$stmt) return [];
@@ -349,7 +431,7 @@ if (!function_exists('hg_spoilers_admin_save_layer_atomic')) {
             if ($textFields !== null && !hg_spoilers_admin_replace_text_fields($link, $layerId, $textFields)) {
                 return ['ok' => false, 'message' => 'No se pudieron guardar los campos de texto.'];
             }
-            if ($wasPublished && !hg_spoilers_admin_record_event($link, $layerId, 'edit_unpublish')) {
+            if ($wasPublished && !hg_spoilers_admin_record_event($link, $layerId, 'edit_unpublish', 'layer', $layerId)) {
                 return ['ok' => false, 'message' => 'No se pudo registrar la retirada de la capa.'];
             }
             return [
@@ -358,8 +440,8 @@ if (!function_exists('hg_spoilers_admin_save_layer_atomic')) {
                 'character_id' => $ownerId,
                 'affected_character_ids' => hg_spoilers_admin_affected_character_ids($link, $layerId, $ownerId),
                 'message' => $wasPublished
-                    ? 'Capa guardada y retirada: vuelve a publicarla cuando la ediciÃ³n estÃ© revisada.'
-                    : 'Capa guardada como oculta.',
+                    ? 'Capa guardada y retirada: los campos nuevos quedan ocultos y exigen publicación explícita.'
+                    : 'Capa guardada como oculta; los campos nuevos nacen ocultos.',
             ];
         });
         if (!empty($result['ok'])) return $result;
@@ -378,12 +460,22 @@ if (!function_exists('hg_spoilers_admin_publish_atomic')) {
             if (!$layer) return ['ok' => false, 'message' => 'Capa no encontrada.'];
             $relations = hg_spoilers_admin_list_relations($link, $id);
             $textFields = hg_spoilers_admin_list_text_fields($link, $id);
-            $hasTextFieldContent = false;
-            foreach ($textFields as $textField) {
-                if (trim((string)($textField['content_text'] ?? '')) !== '') { $hasTextFieldContent = true; break; }
+            $hasPublishedContent = trim((string)$layer['content_text']) !== '';
+            if (!$hasPublishedContent) {
+                foreach ($textFields as $textField) {
+                    if (!empty($textField['is_published']) && trim((string)($textField['content_text'] ?? '')) !== '') {
+                        $hasPublishedContent = true;
+                        break;
+                    }
+                }
             }
-            if ($publish && trim((string)$layer['content_text']) === '' && !$hasTextFieldContent && !$relations) {
-                return ['ok' => false, 'message' => 'No puedes publicar una capa sin texto ni relaciones.'];
+            if (!$hasPublishedContent) {
+                foreach ($relations as $relation) {
+                    if (!empty($relation['is_published'])) { $hasPublishedContent = true; break; }
+                }
+            }
+            if ($publish && !$hasPublishedContent) {
+                return ['ok' => false, 'message' => 'No puedes publicar una capa sin contenido publicado: publica antes su texto principal, un campo o una relación.'];
             }
             $affected = hg_spoilers_admin_affected_character_ids($link, $id, (int)$layer['entity_id']);
             if ((int)$layer['is_published'] === $state) {
@@ -398,7 +490,7 @@ if (!function_exists('hg_spoilers_admin_publish_atomic')) {
             $stmt->bind_param('iii', $state, $state, $id);
             $ok = $stmt->execute();
             $stmt->close();
-            if (!$ok || !hg_spoilers_admin_record_event($link, $id, $publish ? 'publish' : 'unpublish')) {
+            if (!$ok || !hg_spoilers_admin_record_event($link, $id, $publish ? 'publish' : 'unpublish', 'layer', $id)) {
                 return ['ok' => false, 'message' => 'No se pudo actualizar el estado.'];
             }
             return ['ok' => true, 'character_id' => (int)$layer['entity_id'],
@@ -457,8 +549,8 @@ if (!function_exists('hg_spoilers_admin_add_relation_atomic')) {
             }
             $stmt = $link->prepare(
                 'INSERT INTO bridge_spoiler_character_relations
-                 (layer_id, source_id, target_id, relation_type, tag, importance, description, arrows)
-                 VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
+                 (layer_id, source_id, target_id, relation_type, tag, importance, description, arrows, is_published, published_at)
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, NULL)'
             );
             if (!$stmt) return ['ok' => false, 'message' => 'No se pudo preparar la relaciÃ³n.'];
             $stmt->bind_param('iiississ', $layerId, $source, $targetId, $type, $tag, $importance, $description, $arrows);
@@ -473,13 +565,13 @@ if (!function_exists('hg_spoilers_admin_add_relation_atomic')) {
                 $unpublish->bind_param('i', $layerId);
                 $ok = $unpublish->execute();
                 $unpublish->close();
-                if (!$ok || !hg_spoilers_admin_record_event($link, $layerId, 'edit_unpublish')) {
+                if (!$ok || !hg_spoilers_admin_record_event($link, $layerId, 'edit_unpublish', 'layer', $layerId)) {
                     return ['ok' => false, 'message' => 'No se pudo registrar la retirada de la capa.'];
                 }
             }
             return ['ok' => true, 'character_id' => $source,
                     'affected_character_ids' => hg_spoilers_admin_affected_character_ids($link, $layerId, $source),
-                    'message' => 'RelaciÃ³n incorporada a la capa.'];
+                    'message' => 'Relación incorporada a la capa como oculta; publícala de forma explícita cuando corresponda.'];
         });
     }
 }
@@ -490,7 +582,7 @@ if (!function_exists('hg_spoilers_admin_delete_relation_atomic')) {
         return hg_spoilers_admin_transaction($link, function () use ($link, $layerId, $relationId): array {
             $layer = hg_spoilers_admin_get($link, $layerId, true);
             if (!$layer) return ['ok' => false, 'message' => 'Capa no encontrada.'];
-            $targetStmt = $link->prepare('SELECT target_id FROM bridge_spoiler_character_relations WHERE layer_id = ? AND id = ? LIMIT 1');
+            $targetStmt = $link->prepare('SELECT target_id, is_published FROM bridge_spoiler_character_relations WHERE layer_id = ? AND id = ? LIMIT 1 FOR UPDATE');
             if (!$targetStmt) return ['ok' => false, 'message' => 'No se pudo preparar la operaciÃ³n.'];
             $targetStmt->bind_param('ii', $layerId, $relationId);
             if (!$targetStmt->execute()) { $targetStmt->close(); return ['ok' => false, 'message' => 'No se encontrÃ³ esa relaciÃ³n.']; }
@@ -505,10 +597,116 @@ if (!function_exists('hg_spoilers_admin_delete_relation_atomic')) {
             $ok = $stmt->execute() && $stmt->affected_rows === 1;
             $stmt->close();
             if (!$ok) return ['ok' => false, 'message' => 'No se encontrÃ³ esa relaciÃ³n.'];
+            if (!hg_spoilers_admin_record_event($link, $layerId, 'unpublish', 'relation', $relationId)) {
+                return ['ok' => false, 'message' => 'No se pudo registrar la retirada de la relación.'];
+            }
             return ['ok' => true, 'character_id' => (int)$layer['entity_id'],
                     'affected_character_ids' => !empty($layer['is_published'])
                         ? [(int)$layer['entity_id'], $targetId] : [],
                     'message' => 'RelaciÃ³n eliminada de la capa.'];
+        });
+    }
+}
+
+if (!function_exists('hg_spoilers_admin_set_text_field_visibility_atomic')) {
+    function hg_spoilers_admin_set_text_field_visibility_atomic(mysqli $link, int $layerId, int $fieldId, bool $publish): array
+    {
+        if ($layerId <= 0 || $fieldId <= 0) return ['ok' => false, 'message' => 'Campo de texto no encontrado.'];
+        return hg_spoilers_admin_transaction($link, function () use ($link, $layerId, $fieldId, $publish): array {
+            $layer = hg_spoilers_admin_get($link, $layerId, true);
+            if (!$layer) return ['ok' => false, 'message' => 'Capa no encontrada.'];
+            $ownerId = (int)$layer['entity_id'];
+            $stmt = $link->prepare('SELECT id, content_text, is_published
+                                      FROM fact_spoiler_layer_texts
+                                     WHERE id = ? AND layer_id = ? LIMIT 1 FOR UPDATE');
+            if (!$stmt) return ['ok' => false, 'message' => 'No se pudo preparar la visibilidad del campo.'];
+            $stmt->bind_param('ii', $fieldId, $layerId);
+            if (!$stmt->execute()) { $stmt->close(); return ['ok' => false, 'message' => 'No se encontró ese campo de texto.']; }
+            $result = $stmt->get_result();
+            $field = $result ? $result->fetch_assoc() : null;
+            $stmt->close();
+            if (!$field) return ['ok' => false, 'message' => 'No se encontró ese campo de texto.'];
+            if ($publish && trim((string)($field['content_text'] ?? '')) === '') {
+                return ['ok' => false, 'message' => 'No puedes publicar un campo de texto vacío.'];
+            }
+            $state = $publish ? 1 : 0;
+            if ((int)$field['is_published'] === $state) {
+                return ['ok' => true, 'layer_id' => $layerId, 'character_id' => $ownerId,
+                        'affected_character_ids' => [$ownerId]];
+            }
+            $update = $link->prepare('UPDATE fact_spoiler_layer_texts
+                                          SET is_published = ?,
+                                              published_at = IF(? = 1, CURRENT_TIMESTAMP, NULL),
+                                              updated_at = CURRENT_TIMESTAMP
+                                        WHERE id = ? AND layer_id = ?');
+            if (!$update) return ['ok' => false, 'message' => 'No se pudo cambiar la visibilidad del campo.'];
+            $update->bind_param('iiii', $state, $state, $fieldId, $layerId);
+            $ok = $update->execute() && $update->affected_rows === 1;
+            $update->close();
+            if (!$ok) return ['ok' => false, 'message' => 'No se pudo cambiar la visibilidad del campo.'];
+            if (!hg_spoilers_admin_record_event($link, $layerId, $publish ? 'publish' : 'unpublish', 'field', $fieldId)) {
+                return ['ok' => false, 'message' => 'No se pudo registrar el cambio de visibilidad del campo.'];
+            }
+            return ['ok' => true, 'layer_id' => $layerId, 'character_id' => $ownerId,
+                    'affected_character_ids' => [$ownerId],
+                    'message' => $publish
+                        ? (!empty($layer['is_published'])
+                            ? 'Campo de texto publicado para todos los lectores.'
+                            : 'Campo de texto publicado en la capa; sigue oculto hasta publicar la capa.')
+                        : 'Campo de texto ocultado.'];
+        });
+    }
+}
+
+if (!function_exists('hg_spoilers_admin_set_relation_visibility_atomic')) {
+    function hg_spoilers_admin_set_relation_visibility_atomic(mysqli $link, int $layerId, int $relationId, bool $publish): array
+    {
+        if ($layerId <= 0 || $relationId <= 0) return ['ok' => false, 'message' => 'Relación no encontrada.'];
+        return hg_spoilers_admin_transaction($link, function () use ($link, $layerId, $relationId, $publish): array {
+            $layer = hg_spoilers_admin_get($link, $layerId, true);
+            if (!$layer) return ['ok' => false, 'message' => 'Capa no encontrada.'];
+            $ownerId = (int)$layer['entity_id'];
+            $stmt = $link->prepare('SELECT id, source_id, target_id, relation_type, is_published
+                                      FROM bridge_spoiler_character_relations
+                                     WHERE id = ? AND layer_id = ? LIMIT 1 FOR UPDATE');
+            if (!$stmt) return ['ok' => false, 'message' => 'No se pudo preparar la visibilidad de la relación.'];
+            $stmt->bind_param('ii', $relationId, $layerId);
+            if (!$stmt->execute()) { $stmt->close(); return ['ok' => false, 'message' => 'No se encontró esa relación.']; }
+            $result = $stmt->get_result();
+            $relation = $result ? $result->fetch_assoc() : null;
+            $stmt->close();
+            if (!$relation) return ['ok' => false, 'message' => 'No se encontró esa relación.'];
+            if ((int)$relation['source_id'] !== $ownerId) {
+                return ['ok' => false, 'message' => 'La relación no pertenece al personaje propietario de la capa.'];
+            }
+            if ($publish && trim((string)($relation['relation_type'] ?? '')) === '') {
+                return ['ok' => false, 'message' => 'No puedes publicar una relación sin tipo.'];
+            }
+            $targetId = (int)$relation['target_id'];
+            $state = $publish ? 1 : 0;
+            if ((int)$relation['is_published'] === $state) {
+                return ['ok' => true, 'layer_id' => $layerId, 'character_id' => $ownerId,
+                        'affected_character_ids' => [$ownerId, $targetId]];
+            }
+            $update = $link->prepare('UPDATE bridge_spoiler_character_relations
+                                          SET is_published = ?,
+                                              published_at = IF(? = 1, CURRENT_TIMESTAMP, NULL)
+                                        WHERE id = ? AND layer_id = ?');
+            if (!$update) return ['ok' => false, 'message' => 'No se pudo cambiar la visibilidad de la relación.'];
+            $update->bind_param('iiii', $state, $state, $relationId, $layerId);
+            $ok = $update->execute() && $update->affected_rows === 1;
+            $update->close();
+            if (!$ok) return ['ok' => false, 'message' => 'No se pudo cambiar la visibilidad de la relación.'];
+            if (!hg_spoilers_admin_record_event($link, $layerId, $publish ? 'publish' : 'unpublish', 'relation', $relationId)) {
+                return ['ok' => false, 'message' => 'No se pudo registrar el cambio de visibilidad de la relación.'];
+            }
+            return ['ok' => true, 'layer_id' => $layerId, 'character_id' => $ownerId,
+                    'affected_character_ids' => [$ownerId, $targetId],
+                    'message' => $publish
+                        ? (!empty($layer['is_published'])
+                            ? 'Relación publicada para todos los lectores.'
+                            : 'Relación publicada en la capa; sigue oculta hasta publicar la capa.')
+                        : 'Relación ocultada.'];
         });
     }
 }
@@ -548,6 +746,18 @@ if (!function_exists('hg_spoilers_admin_delete_relation')) {
     {
         if (false) return hg_spoilers_admin_delete_relation_legacy($link, $layerId, $relationId);
         return hg_spoilers_admin_delete_relation_atomic($link, $layerId, $relationId);
+    }
+}
+if (!function_exists('hg_spoilers_admin_set_text_field_visibility')) {
+    function hg_spoilers_admin_set_text_field_visibility(mysqli $link, int $layerId, int $fieldId, bool $publish): array
+    {
+        return hg_spoilers_admin_set_text_field_visibility_atomic($link, $layerId, $fieldId, $publish);
+    }
+}
+if (!function_exists('hg_spoilers_admin_set_relation_visibility')) {
+    function hg_spoilers_admin_set_relation_visibility(mysqli $link, int $layerId, int $relationId, bool $publish): array
+    {
+        return hg_spoilers_admin_set_relation_visibility_atomic($link, $layerId, $relationId, $publish);
     }
 }
 

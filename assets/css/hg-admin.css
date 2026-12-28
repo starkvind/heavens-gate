@@ -3014,3 +3014,37 @@ body { font-family: Verdana, Arial, sans-serif; }
   .adm-export-grid,
   .adm-export-chronicles { grid-template-columns:1fr; }
 }
+
+
+/* ==== Spoilers Admin: same Select2 appearance contract as admin_characters (#mb) ==== */
+.spoiler-s2-scope {
+  position: relative;
+  --adm-s2-bg: #000033;
+  --adm-s2-color: #ffffff;
+  --adm-s2-border: #333333;
+  --adm-s2-hover: #001199;
+  --adm-s2-selected: #00105f;
+}
+.spoiler-s2-scope .select2-dropdown {
+  background: var(--adm-s2-bg) !important;
+  border: 1px solid var(--adm-s2-border) !important;
+  color: var(--adm-s2-color) !important;
+}
+.spoiler-s2-scope .select2-results__option {
+  background: transparent !important;
+  color: var(--adm-s2-color) !important;
+}
+.spoiler-s2-scope .select2-container--default .select2-results__option--selected {
+  background: var(--adm-s2-selected) !important;
+  color: var(--adm-s2-color) !important;
+}
+.spoiler-s2-scope .select2-container--default .select2-results__option--highlighted.select2-results__option--selectable {
+  background: var(--adm-s2-hover) !important;
+  color: #ffffff !important;
+}
+.spoiler-s2-scope .select2-container--default .select2-selection--single .select2-selection__arrow b {
+  border-color: #9fd8ff transparent transparent transparent !important;
+}
+.spoiler-s2-scope .select2-container--default.select2-container--open .select2-selection--single .select2-selection__arrow b {
+  border-color: transparent transparent #9fd8ff transparent !important;
+}

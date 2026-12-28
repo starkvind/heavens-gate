@@ -2,9 +2,11 @@
 /**
  * Public read model for editorial revelation layers.
  *
- * Important: unpublished records must never reach public controllers, templates,
- * exports, tooltips, search endpoints or JavaScript. The spoiler tables are
- * separate from the legacy public relationship table by design.
+ * Two-level visibility gate: a layer must be published AND each text field or
+ * relation must be published on its own. Hidden records must never reach public
+ * controllers, templates, exports, API responses, maps, tooltips, search
+ * endpoints or JavaScript. The spoiler tables are separate from the legacy
+ * public relationship table by design.
  *
  * A missing/unavailable schema fails closed: [] is returned, never a draft.
  */
@@ -29,25 +31,30 @@ if (!function_exists('hg_spoilers_public_layers')) {
             if (!$rows) return [];
             $ids = array_map(static fn(array $row): int => (int)$row['id'], $rows);
             $layerIdList = implode(',', $ids);
-            $fieldStmt = $link->prepare("SELECT layer_id, field_key, field_label, content_text, sort_order
-                                           FROM fact_spoiler_layer_texts
-                                          WHERE layer_id IN ($layerIdList)
-                                          ORDER BY layer_id, sort_order, id");
-            if ($fieldStmt) {
-                if ($fieldStmt->execute()) {
-                    $fieldResult = $fieldStmt->get_result();
-                    $fieldsByLayer = [];
-                    if ($fieldResult) while ($field = $fieldResult->fetch_assoc()) {
-                        $layerId = (int)$field['layer_id'];
-                        unset($field['layer_id']);
-                        $fieldsByLayer[$layerId][] = $field;
-                    }
-                    foreach ($rows as &$row) $row['text_fields'] = $fieldsByLayer[(int)$row['id']] ?? [];
-                    unset($row);
-                }
-                $fieldStmt->close();
+            $fieldStmt = $link->prepare("SELECT t.layer_id, t.field_key, t.field_label, t.content_text, t.sort_order
+                                           FROM fact_spoiler_layer_texts t
+                                          WHERE t.layer_id IN ($layerIdList)
+                                            AND t.is_published = 1
+                                          ORDER BY t.layer_id, t.sort_order, t.id");
+            if (!$fieldStmt) return [];
+            if (!$fieldStmt->execute()) { $fieldStmt->close(); return []; }
+            $fieldResult = $fieldStmt->get_result();
+            if (!$fieldResult) { $fieldStmt->close(); return []; }
+            $fieldsByLayer = [];
+            while ($field = $fieldResult->fetch_assoc()) {
+                $layerId = (int)$field['layer_id'];
+                unset($field['layer_id']);
+                $fieldsByLayer[$layerId][] = $field;
             }
-            return $rows;
+            $fieldStmt->close();
+            $visibleRows = [];
+            foreach ($rows as $row) {
+                $fields = $fieldsByLayer[(int)$row['id']] ?? [];
+                if (trim((string)$row['content_text']) === '' && !$fields) continue;
+                $row['text_fields'] = $fields;
+                $visibleRows[] = $row;
+            }
+            return $visibleRows;
         } catch (Throwable $error) {
             error_log('hg_spoilers_public_layers: spoiler data unavailable');
             return [];
@@ -79,14 +86,16 @@ if (!function_exists('hg_spoilers_public_character_relations')) {
                      WHERE sr." . $match . " = ?
                        AND sl.entity_kind = 'character'
                        AND sl.entity_id = sr.source_id
-                       AND sl.is_published = 1" . $scope;
+                       AND sl.is_published = 1
+                       AND sr.is_published = 1" . $scope;
             try {
                 $stmt = $link->prepare($sql);
-                if (!$stmt) continue;
+                if (!$stmt) return [];
                 $stmt->bind_param('i', $characterId);
-                if (!$stmt->execute()) { $stmt->close(); continue; }
+                if (!$stmt->execute()) { $stmt->close(); return []; }
                 $result = $stmt->get_result();
-                if ($result) $rows = array_merge($rows, $result->fetch_all(MYSQLI_ASSOC));
+                if (!$result) { $stmt->close(); return []; }
+                $rows = array_merge($rows, $result->fetch_all(MYSQLI_ASSOC));
                 $stmt->close();
             } catch (Throwable $error) {
                 error_log('hg_spoilers_public_character_relations: spoiler data unavailable');
@@ -108,7 +117,8 @@ if (!function_exists('hg_spoilers_public_graph_relations')) {
                    INNER JOIN fact_spoiler_layers sl ON sl.id = sr.layer_id
                   WHERE sl.entity_kind = 'character'
                     AND sl.entity_id = sr.source_id
-                    AND sl.is_published = 1"
+                    AND sl.is_published = 1
+                    AND sr.is_published = 1"
             );
             if (!$result) return [];
             $rows = $result->fetch_all(MYSQLI_ASSOC);

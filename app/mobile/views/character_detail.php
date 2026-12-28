@@ -55,10 +55,12 @@
     <?php endif; ?>
 
     <?php foreach (($mobilePublishedRevelations ?? []) as $revelation): ?>
-        <section class="hg-mobile-section hg-mobile-prose">
-            <h2><?= hg_mobile_bio_h($revelation['title'] ?? 'Revelación') ?></h2>
-            <?php if (trim((string)($revelation['content_text'] ?? '')) !== ''): ?><p><?= nl2br(hg_mobile_bio_h($revelation['content_text'] ?? '')) ?></p><?php endif; ?>
-        </section>
+        <?php if (trim((string)($revelation['content_text'] ?? '')) !== ''): ?>
+            <section class="hg-mobile-section hg-mobile-prose">
+                <h2><?= hg_mobile_bio_h($revelation['title'] ?? 'Revelación') ?></h2>
+                <p><?= nl2br(hg_mobile_bio_h($revelation['content_text'] ?? '')) ?></p>
+            </section>
+        <?php endif; ?>
         <?php foreach (($revelation['text_fields'] ?? []) as $field): ?>
             <?php if (trim((string)($field['content_text'] ?? '')) === '') continue; ?>
             <section class="hg-mobile-section hg-mobile-prose">
