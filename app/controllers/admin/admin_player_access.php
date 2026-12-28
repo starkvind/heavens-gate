@@ -32,8 +32,24 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $action = (string)($_POST['crud_action'] ?? '');
     $actor = (string)($_SESSION['admin_user'] ?? $_SESSION['admin_username'] ?? 'admin');
     if ($action === 'create') {
-        $expires = trim((string)($_POST['expires_at'] ?? ''));
-        $expires = $expires === '' ? null : $expires;
+        $expiresInput = trim((string)($_POST['expires_at'] ?? ''));
+        $expires = null;
+        if ($expiresInput !== '') {
+            $expiresDate = DateTimeImmutable::createFromFormat(
+                '!Y-m-d\\TH:i',
+                $expiresInput,
+                new DateTimeZone('Europe/Madrid')
+            );
+            $dateErrors = DateTimeImmutable::getLastErrors();
+            if (
+                $expiresDate === false ||
+                ($dateErrors !== false && ($dateErrors['warning_count'] > 0 || $dateErrors['error_count'] > 0))
+            ) {
+                echo '<p class="adm-admin-error">La caducidad no tiene un formato valido.</p>';
+                return;
+            }
+            $expires = $expiresDate->setTimezone(new DateTimeZone('UTC'))->format('Y-m-d H:i:s');
+        }
         $result = hg_player_access_create(
             $link,
             (int)($_POST['player_id'] ?? 0),
