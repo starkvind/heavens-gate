@@ -52,11 +52,11 @@ function hg_api_audit_begin(string $transport, string $method, array $query, str
 {
     $state = (object)['started' => hrtime(true), 'bytes' => 0, 'error' => false, 'row' => [
         'at' => gmdate('Y-m-d\TH:i:s\Z'),
-        'transport' => $transport === 'mcp' ? 'mcp' : 'rest',
-        'endpoint' => $transport === 'mcp' ? '/mcp' : '/api/v1/content',
+        'transport' => $transport === 'mcp' ? 'mcp' : ($transport === 'player' ? 'player' : 'rest'),
+        'endpoint' => $transport === 'mcp' ? '/mcp' : ($transport === 'player' ? '/api/v1/player/me' : '/api/v1/content'),
         'method' => in_array($method, ['GET', 'POST', 'HEAD', 'OPTIONS', 'PUT', 'PATCH', 'DELETE'], true) ? $method : 'OTHER',
         'client' => 'unchecked', 'agent' => hg_api_audit_agent($agent),
-        'operation' => $transport === 'mcp' ? 'unparsed' : 'content',
+        'operation' => $transport === 'mcp' ? 'unparsed' : ($transport === 'player' ? 'player.me' : 'content'),
     ] + hg_api_audit_query($query)];
     $directory = hg_api_audit_directory();
     // A separate local key creates a non-reversible origin label. Never store raw IPs.
