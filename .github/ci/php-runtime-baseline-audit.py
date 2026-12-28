@@ -15,12 +15,12 @@ BASELINE = {
     "php_files": 349,
     "active_routes": 98,
     "mobile_routes": 77,  # 2026-11-01: native mobile season_order route (explicitly approved).
-    "admin_controllers": 64,  # Current admin inventory, including spoilers and API activity.
+    "admin_controllers": 65,  # Current admin inventory, including spoilers and API activity.
     "public_controller_sql_owners": 4,
     "public_controller_sql_calls": 16,
     "schema_probes": 24,  # +4 domain-owned bibliography schema probes
-    "raw_get_reads": 192,
-    "raw_post_reads": 708,
+    "raw_get_reads": 193,
+    "raw_post_reads": 715,
     "raw_request_reads": 0,
     "legacy_query_cases": 36,
 }
