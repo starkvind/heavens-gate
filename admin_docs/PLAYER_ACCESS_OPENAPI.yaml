@@ -1,0 +1,66 @@
+openapi: 3.0.3
+info:
+  title: Heaven's Gate Player Access API
+  version: 1.0.0
+  description: Minimal identity projection for individually authenticated players.
+servers:
+  - url: https://naufragio-heavensgate.duckdns.org
+paths:
+  /api/v1/player/me:
+    get:
+      operationId: readPlayerIdentity
+      summary: Identify the player associated with the bearer credential
+      security:
+        - playerBearerAuth: []
+      responses:
+        '200':
+          description: Player identity, credential metadata and directly associated characters.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlayerMeResponse'
+        '401': {description: Missing, invalid, expired or revoked credential}
+        '403': {description: Credential lacks player:me}
+        '405': {description: Only GET is supported}
+        '503': {description: Player Access schema or storage unavailable}
+components:
+  securitySchemes:
+    playerBearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: hgpa
+  schemas:
+    PlayerMeResponse:
+      type: object
+      required: [ok, player, credential, characters]
+      properties:
+        ok: {type: boolean}
+        player:
+          type: object
+          required: [id, pretty_id, name]
+          properties:
+            id: {type: integer}
+            pretty_id: {type: string}
+            name: {type: string}
+        credential:
+          type: object
+          required: [id, name, prefix, scopes]
+          properties:
+            id: {type: integer}
+            name: {type: string}
+            prefix: {type: string}
+            scopes:
+              type: array
+              items: {type: string}
+            created_at: {type: string, format: date-time}
+            last_used_at: {type: string, format: date-time}
+            expires_at: {type: string, format: date-time, nullable: true}
+        characters:
+          type: array
+          items:
+            type: object
+            required: [id, name, alias]
+            properties:
+              id: {type: integer}
+              name: {type: string}
+              alias: {type: string}
