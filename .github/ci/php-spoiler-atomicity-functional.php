@@ -417,10 +417,10 @@ $query($server, "INSERT INTO fact_spoiler_layers (id, entity_id, title, content_
 $query($server, "INSERT INTO bridge_spoiler_character_relations (layer_id, source_id, target_id, relation_type, tag, importance, description, arrows, is_published) VALUES (2, 110, 434, 'respaldo', '', 1, 'respaldo', 'to', 1)");
 $assert(count(hg_spoilers_public_layers($server, 'character', 110)) === 1, 'published layer fixture for fail-closed check was not visible');
 $assert(count(hg_spoilers_public_character_relations($server, 110, '')) === 1, 'published relation fixture for fail-closed check was not visible');
-$query($server, 'ALTER TABLE fact_spoiler_layer_texts DROP INDEX idx_test_layer_text_visibility, DROP COLUMN is_published');
+$query($server, 'ALTER TABLE fact_spoiler_layer_texts DROP COLUMN is_published');
 $assert(hg_spoilers_admin_schema_ready($server) === false, 'Admin schema check must fail when a required column is missing');
 $assert(hg_spoilers_public_layers($server, 'character', 110) === [], 'public layer read model must fail closed when a required column is missing');
-$query($server, 'ALTER TABLE bridge_spoiler_character_relations DROP INDEX idx_test_relation_visibility, DROP COLUMN is_published');
+$query($server, 'ALTER TABLE bridge_spoiler_character_relations DROP COLUMN is_published');
 $assert(hg_spoilers_public_character_relations($server, 110, '') === [], 'public relation read model must fail closed when a required column is missing');
 $assert(hg_spoilers_public_graph_relations($server) === [], 'public graph read model must fail closed when a required column is missing');
 
