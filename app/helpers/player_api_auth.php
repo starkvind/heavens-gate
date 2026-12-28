@@ -113,7 +113,7 @@ function hg_player_api_authenticate(mysqli $link, string $token, array $required
     );
     if (!$touch) return ['ok' => false, 'error' => 'service_unavailable'];
     $touch->bind_param('i', $credentialId);
-    $updated = $touch->execute() && $touch->affected_rows === 1;
+    $updated = $touch->execute();
     $touch->close();
     if (!$updated) return ['ok' => false, 'error' => 'service_unavailable'];
 
