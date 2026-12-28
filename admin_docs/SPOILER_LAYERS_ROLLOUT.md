@@ -244,11 +244,10 @@ por lo que cualquier estado por elemento se pierde y requiere backup.
 - Los selectores de personaje (filtro, propietario de capa y destino de
   relación) usan Select2 con búsqueda insensible a acentos. Las etiquetas
   incluyen alias, ID, tipo (`PJ`/`PNJ`/`Monstruo`), realidad
-  (`fact_characters.reality_id`/`dim_realities`) y campaña
-  (`fact_characters.campaign_id` si existe; si no, crónica
-  `chronicle_id`/`dim_chronicles`). La detección de columnas/tablas opcionales
-  usa `app/helpers/schema_introspection.php` para respetar la auditoría de
-  introspección.
+  (`fact_characters.reality_id`/`dim_realities`) y crónica
+  (`fact_characters.chronicle_id`/`dim_chronicles`). La detección de
+  columnas/tablas opcionales usa `app/helpers/schema_introspection.php` para
+  respetar la auditoría de introspección.
 
 ### Procedimiento de prueba
 

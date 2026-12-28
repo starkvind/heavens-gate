@@ -108,8 +108,10 @@ else:
         errors.append("Spoiler editor script must send form mutations through AJAX")
 if "spoiler-character-select" not in controller or "select2" not in controller:
     errors.append("Spoiler character selectors must be searchable")
-if "hg_spoilers_admin_character_label" not in admin or "reality_id" not in admin or "campaign_id" not in admin:
-    errors.append("Spoiler character labels must include reality/campaign identification")
+if "hg_spoilers_admin_character_label" not in admin or "reality_id" not in admin or "chronicle_id" not in admin:
+    errors.append("Spoiler character labels must include reality/chronicle identification")
+if "campaign_id" in admin:
+    errors.append("Spoiler character labels must not consume the retired campaign_id field")
 if "hg_table_has_column" not in admin or "hg_table_exists" not in admin:
     errors.append("Spoiler character label schema probes must use the approved introspection helper")
 

@@ -49,7 +49,7 @@ checks = {
     "no native confirm": re.search(r"\b(?:window\.)?confirm\s*\(", controller) is None and re.search(r"\b(?:window\.)?confirm\s*\(", spoiler_js) is None,
     "ajax script loaded": "admin-spoilers.js" in controller and "HGAdminHttp" in spoiler_js and "FormData" in spoiler_js,
     "searchable character selects": "spoiler-character-select" in controller and "select2" in controller and "spoiler-character-select" in spoiler_js,
-    "character label schema-aware": all(token in admin for token in ("hg_spoilers_admin_character_label", "reality_id", "campaign_id", "hg_table_has_column", "hg_table_exists")),
+    "character label schema-aware": all(token in admin for token in ("hg_spoilers_admin_character_label", "reality_id", "chronicle_id", "hg_table_has_column", "hg_table_exists")) and "campaign_id" not in admin,
 }
 for name, ok in checks.items():
     if not ok:

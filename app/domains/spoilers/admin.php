@@ -230,7 +230,6 @@ if (!function_exists('hg_spoilers_admin_characters')) {
             : (hg_table_has_column($link, 'fact_characters', 'character_kind') ? 'character_kind' : '');
         $hasRealityColumn = hg_table_has_column($link, 'fact_characters', 'reality_id');
         $hasRealitiesTable = $hasRealityColumn && hg_table_exists($link, 'dim_realities');
-        $hasCampaignColumn = hg_table_has_column($link, 'fact_characters', 'campaign_id');
         $hasChronicleColumn = hg_table_has_column($link, 'fact_characters', 'chronicle_id');
         $hasChroniclesTable = $hasChronicleColumn && hg_table_exists($link, 'dim_chronicles');
 
@@ -249,11 +248,6 @@ if (!function_exists('hg_spoilers_admin_characters')) {
         } else {
             $select[] = '0 AS reality_id';
             $select[] = "'' AS reality_name";
-        }
-        if ($hasCampaignColumn) {
-            $select[] = "COALESCE(CAST(c.campaign_id AS CHAR), '') AS campaign_id";
-        } else {
-            $select[] = "'' AS campaign_id";
         }
         if ($hasChronicleColumn) {
             $select[] = 'COALESCE(c.chronicle_id, 0) AS chronicle_id';
@@ -294,10 +288,8 @@ if (!function_exists('hg_spoilers_admin_character_label')) {
 
         $reality = trim((string)($character['reality_name'] ?? ''));
         if ($reality !== '') $label .= ' · Realidad: ' . $reality;
-        $campaign = trim((string)($character['campaign_id'] ?? ''));
         $chronicle = trim((string)($character['chronicle_name'] ?? ''));
-        if ($campaign !== '') $label .= ' · Campaña: ' . $campaign;
-        elseif ($chronicle !== '') $label .= ' · Campaña/Crónica: ' . $chronicle;
+        if ($chronicle !== '') $label .= ' · Crónica: ' . $chronicle;
         return $label;
     }
 }
