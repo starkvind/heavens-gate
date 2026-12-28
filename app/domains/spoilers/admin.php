@@ -5,6 +5,7 @@
  */
 
 require_once __DIR__ . '/../../helpers/content_updates.php';
+require_once __DIR__ . '/../../helpers/schema_introspection.php';
 
 if (!function_exists('hg_spoilers_admin_actor')) {
     function hg_spoilers_admin_actor(): string
@@ -223,11 +224,81 @@ if (!function_exists('hg_spoilers_admin_replace_text_fields')) {
 if (!function_exists('hg_spoilers_admin_characters')) {
     function hg_spoilers_admin_characters(mysqli $link): array
     {
-        $result = $link->query('SELECT id, name FROM fact_characters ORDER BY name ASC');
+        $hasAlias = hg_table_has_column($link, 'fact_characters', 'alias');
+        $kindColumn = hg_table_has_column($link, 'fact_characters', 'kind')
+            ? 'kind'
+            : (hg_table_has_column($link, 'fact_characters', 'character_kind') ? 'character_kind' : '');
+        $hasRealityColumn = hg_table_has_column($link, 'fact_characters', 'reality_id');
+        $hasRealitiesTable = $hasRealityColumn && hg_table_exists($link, 'dim_realities');
+        $hasCampaignColumn = hg_table_has_column($link, 'fact_characters', 'campaign_id');
+        $hasChronicleColumn = hg_table_has_column($link, 'fact_characters', 'chronicle_id');
+        $hasChroniclesTable = $hasChronicleColumn && hg_table_exists($link, 'dim_chronicles');
+
+        $select = ['c.id', 'c.name'];
+        $select[] = $hasAlias ? "COALESCE(c.alias, '') AS alias" : "'' AS alias";
+        $select[] = $kindColumn !== '' ? "COALESCE(c.`{$kindColumn}`, '') AS character_kind" : "'' AS character_kind";
+        $joins = '';
+        if ($hasRealityColumn) {
+            $select[] = 'COALESCE(c.reality_id, 0) AS reality_id';
+            if ($hasRealitiesTable) {
+                $select[] = "COALESCE(dr.name, '') AS reality_name";
+                $joins .= ' LEFT JOIN dim_realities dr ON dr.id = c.reality_id';
+            } else {
+                $select[] = "'' AS reality_name";
+            }
+        } else {
+            $select[] = '0 AS reality_id';
+            $select[] = "'' AS reality_name";
+        }
+        if ($hasCampaignColumn) {
+            $select[] = "COALESCE(CAST(c.campaign_id AS CHAR), '') AS campaign_id";
+        } else {
+            $select[] = "'' AS campaign_id";
+        }
+        if ($hasChronicleColumn) {
+            $select[] = 'COALESCE(c.chronicle_id, 0) AS chronicle_id';
+            if ($hasChroniclesTable) {
+                $select[] = "COALESCE(dc.name, '') AS chronicle_name";
+                $joins .= ' LEFT JOIN dim_chronicles dc ON dc.id = c.chronicle_id';
+            } else {
+                $select[] = "'' AS chronicle_name";
+            }
+        } else {
+            $select[] = '0 AS chronicle_id';
+            $select[] = "'' AS chronicle_name";
+        }
+
+        $sql = 'SELECT ' . implode(', ', $select) . ' FROM fact_characters c' . $joins . ' ORDER BY c.name ASC, c.id ASC';
+        $result = $link->query($sql);
         if (!$result) return [];
         $rows = $result->fetch_all(MYSQLI_ASSOC);
         $result->free();
         return $rows;
+    }
+}
+
+if (!function_exists('hg_spoilers_admin_character_label')) {
+    function hg_spoilers_admin_character_label(array $character): string
+    {
+        $id = (int)($character['id'] ?? 0);
+        $name = trim((string)($character['name'] ?? ''));
+        $alias = trim((string)($character['alias'] ?? ''));
+        $label = $name !== '' ? $name : ('#' . $id);
+        if ($alias !== '') $label .= ' (' . $alias . ')';
+        $label .= ' (#' . $id . ')';
+
+        $kind = strtolower(trim((string)($character['character_kind'] ?? '')));
+        if ($kind === 'pj') $label .= ' · PJ';
+        elseif ($kind === 'pnj') $label .= ' · PNJ';
+        elseif ($kind === 'mon' || $kind === 'monster') $label .= ' · Monstruo';
+
+        $reality = trim((string)($character['reality_name'] ?? ''));
+        if ($reality !== '') $label .= ' · Realidad: ' . $reality;
+        $campaign = trim((string)($character['campaign_id'] ?? ''));
+        $chronicle = trim((string)($character['chronicle_name'] ?? ''));
+        if ($campaign !== '') $label .= ' · Campaña: ' . $campaign;
+        elseif ($chronicle !== '') $label .= ' · Campaña/Crónica: ' . $chronicle;
+        return $label;
     }
 }
 

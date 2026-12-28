@@ -47,6 +47,24 @@ CREATE TABLE fact_characters (
     alias VARCHAR(190) NOT NULL DEFAULT '',
     image_url VARCHAR(255) NOT NULL DEFAULT '',
     gender VARCHAR(32) NOT NULL DEFAULT '',
+    kind VARCHAR(16) NOT NULL DEFAULT 'pnj',
+    reality_id INT UNSIGNED NULL DEFAULT NULL,
+    campaign_id VARCHAR(64) NULL DEFAULT NULL,
+    chronicle_id INT UNSIGNED NULL DEFAULT NULL,
+    PRIMARY KEY (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+SQL);
+$query($server, <<<'SQL'
+CREATE TABLE dim_realities (
+    id INT UNSIGNED NOT NULL,
+    name VARCHAR(190) NOT NULL,
+    PRIMARY KEY (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+SQL);
+$query($server, <<<'SQL'
+CREATE TABLE dim_chronicles (
+    id INT UNSIGNED NOT NULL,
+    name VARCHAR(190) NOT NULL,
     PRIMARY KEY (id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
 SQL);
@@ -140,7 +158,9 @@ CREATE TABLE fact_spoiler_layer_publication_history (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
 SQL);
 
-$query($server, "INSERT INTO fact_characters (id, name) VALUES (110, 'Origen'), (434, 'Alternativo'), (435, 'Legado')");
+$query($server, "INSERT INTO dim_realities (id, name) VALUES (1, 'Mundo Alfa'), (2, 'Mundo Beta')");
+$query($server, "INSERT INTO dim_chronicles (id, name) VALUES (1, 'Cronica Uno')");
+$query($server, "INSERT INTO fact_characters (id, name, alias, kind, reality_id, campaign_id, chronicle_id) VALUES (110, 'Origen', 'Orig', 'pj', 1, 'CAMP-1', NULL), (434, 'Alternativo', '', 'pnj', 2, NULL, 1), (435, 'Legado', '', 'pnj', NULL, NULL, NULL)");
 $query($server, "INSERT INTO bridge_characters_relations (source_id, target_id, relation_type, tag, importance, description, arrows) VALUES (110, 435, 'legado', '', 3, 'Relacion publica existente', 'to')");
 $query($server, "INSERT INTO fact_spoiler_layers (id, entity_id, title, content_text, is_published, published_at) VALUES (1, 110, 'Original', 'Texto original', 1, CURRENT_TIMESTAMP)");
 $query($server, "INSERT INTO fact_spoiler_layer_texts (id, layer_id, field_key, field_label, content_text, sort_order, is_published, published_at) VALUES (1, 1, 'existente', 'Existente', 'Campo existente', 0, 1, CURRENT_TIMESTAMP)");
@@ -151,6 +171,13 @@ require_once __DIR__ . '/../../app/domains/relationships/queries.php';
 require_once __DIR__ . '/../../app/http/request_context.php';
 
 $assert(hg_spoilers_admin_schema_ready($server) === true, 'schema probe must accept the migrated schema');
+$adminCharacters = hg_spoilers_admin_characters($server);
+$adminCharactersById = [];
+foreach ($adminCharacters as $adminCharacter) $adminCharactersById[(int)$adminCharacter['id']] = $adminCharacter;
+$origenLabel = isset($adminCharactersById[110]) ? hg_spoilers_admin_character_label($adminCharactersById[110]) : '';
+$alternativoLabel = isset($adminCharactersById[434]) ? hg_spoilers_admin_character_label($adminCharactersById[434]) : '';
+$assert(strpos($origenLabel, 'PJ') !== false && strpos($origenLabel, 'Realidad: Mundo Alfa') !== false && strpos($origenLabel, 'Campaña: CAMP-1') !== false, 'PJ character label must include reality and campaign identifier');
+$assert(strpos($alternativoLabel, 'Campaña/Crónica: Cronica Uno') !== false, 'character label must fall back to chronicle when campaign_id is absent');
 $initialPublicLayers = hg_spoilers_public_layers($server, 'character', 110);
 $assert(
     count($initialPublicLayers) === 1

@@ -231,6 +231,25 @@ por lo que cualquier estado por elemento se pierde y requiere backup.
   lectores públicos no consultan la sesión Admin y el editor exige sesión real
   en servidor. Únicamente las superficies Admin muestran contenido oculto.
 
+### Interfaz Admin: confirmaciones, AJAX y búsqueda de personajes
+
+- Las confirmaciones de publicar, ocultar, retirar y borrar usan un modal
+  interno (`#spoilerConfirmModal` con clases `modal-back`/`modal`), no
+  `window.confirm` nativo.
+- Las mutaciones se envían por AJAX a `/talim?s=admin_spoilers&ajax=1`
+  (`admin_spoilers` tiene `ajax => true` en el registro de secciones) y
+  devuelven fragmentos HTML actualizados; el formulario conserva el fallback
+  POST normal sin JavaScript. La sesión Admin y el CSRF se siguen validando en
+  servidor y los errores se devuelven como JSON.
+- Los selectores de personaje (filtro, propietario de capa y destino de
+  relación) usan Select2 con búsqueda insensible a acentos. Las etiquetas
+  incluyen alias, ID, tipo (`PJ`/`PNJ`/`Monstruo`), realidad
+  (`fact_characters.reality_id`/`dim_realities`) y campaña
+  (`fact_characters.campaign_id` si existe; si no, crónica
+  `chronicle_id`/`dim_chronicles`). La detección de columnas/tablas opcionales
+  usa `app/helpers/schema_introspection.php` para respetar la auditoría de
+  introspección.
+
 ### Procedimiento de prueba
 
 1. Ejecutar `php -l` sobre los ficheros PHP modificados.

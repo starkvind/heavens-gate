@@ -89,6 +89,29 @@ if "publish_field" not in controller or "publish_relation" not in controller:
     errors.append("Spoiler editor must expose per-element visibility actions")
 if "admin_spoilers" not in registry:
     errors.append("Spoiler editor must have an explicit Admin route")
+if "'admin_spoilers' => ['target' => 'admin_spoilers.php', 'normal' => true, 'ajax' => true]" not in registry:
+    errors.append("Spoiler editor AJAX route must be enabled in the Admin registry")
+if "hg_admin_is_ajax_request" not in controller or "hg_admin_json_success" not in controller or "hg_admin_json_error" not in controller:
+    errors.append("Spoiler editor mutations must expose an authenticated AJAX JSON contract")
+if re.search(r"\bconfirm\s*\(", controller):
+    errors.append("Spoiler editor must not use native browser confirm dialogs")
+spoiler_js_path = ROOT / "assets/js/admin/admin-spoilers.js"
+if not spoiler_js_path.is_file():
+    errors.append("Missing spoiler editor AJAX/UI script")
+else:
+    spoiler_js = spoiler_js_path.read_text(encoding="utf-8")
+    if re.search(r"\b(?:window\.)?confirm\s*\(", spoiler_js):
+        errors.append("Spoiler editor script must use the in-page confirmation modal")
+    if "spoilerConfirmModal" not in controller or "spoilerConfirmModal" not in spoiler_js:
+        errors.append("Spoiler editor must provide an in-page confirmation modal")
+    if "HGAdminHttp" not in spoiler_js or "FormData" not in spoiler_js:
+        errors.append("Spoiler editor script must send form mutations through AJAX")
+if "spoiler-character-select" not in controller or "select2" not in controller:
+    errors.append("Spoiler character selectors must be searchable")
+if "hg_spoilers_admin_character_label" not in admin or "reality_id" not in admin or "campaign_id" not in admin:
+    errors.append("Spoiler character labels must include reality/campaign identification")
+if "hg_table_has_column" not in admin or "hg_table_exists" not in admin:
+    errors.append("Spoiler character label schema probes must use the approved introspection helper")
 
 # Admin-only storage and editorial helpers must never be reachable from public
 # or API surfaces. Hidden content is visible only on Admin surfaces.

@@ -15,6 +15,9 @@ admin = read("app/domains/spoilers/admin.php")
 controller = read("app/controllers/admin/admin_spoilers.php")
 public = read("app/domains/spoilers/queries.php")
 rollout = read("admin_docs/SPOILER_LAYERS_ROLLOUT.md")
+registry = read("app/helpers/admin_sections.php")
+spoiler_js_path = ROOT / "assets/js/admin/admin-spoilers.js"
+spoiler_js = spoiler_js_path.read_text(encoding="utf-8", errors="replace") if spoiler_js_path.is_file() else ""
 errors = []
 
 checks = {
@@ -40,6 +43,13 @@ checks = {
     "production schema documented": all(
         token in rollout for token in ("INT UNSIGNED", "utf8mb4_unicode_ci", "is_published", "subject_type")
     ),
+    "ajax route enabled": "'admin_spoilers' => ['target' => 'admin_spoilers.php', 'normal' => true, 'ajax' => true]" in registry,
+    "ajax JSON contract": all(token in controller for token in ("hg_admin_is_ajax_request", "hg_admin_json_success", "hg_admin_json_error")),
+    "in-page confirm modal": "spoilerConfirmModal" in controller and "spoilerConfirmModal" in spoiler_js,
+    "no native confirm": re.search(r"\b(?:window\.)?confirm\s*\(", controller) is None and re.search(r"\b(?:window\.)?confirm\s*\(", spoiler_js) is None,
+    "ajax script loaded": "admin-spoilers.js" in controller and "HGAdminHttp" in spoiler_js and "FormData" in spoiler_js,
+    "searchable character selects": "spoiler-character-select" in controller and "select2" in controller and "spoiler-character-select" in spoiler_js,
+    "character label schema-aware": all(token in admin for token in ("hg_spoilers_admin_character_label", "reality_id", "campaign_id", "hg_table_has_column", "hg_table_exists")),
 }
 for name, ok in checks.items():
     if not ok:
