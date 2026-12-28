@@ -13,6 +13,7 @@ return [
     'busq'       => ['app/controllers/main/main_search_form.php', 'Búsqueda'],
     'busk'       => ['app/controllers/main/main_search_result.php', 'Resultado de la búsqueda'],
     'talim'      => ['app/controllers/admin/admin_main.php', 'Administracion'],
+    'player_api_me' => ['app/controllers/api/player_me.php', null],
     'error404'   => ['app/controllers/main/error404.php', 'Error'],
 
     // Temporadas
