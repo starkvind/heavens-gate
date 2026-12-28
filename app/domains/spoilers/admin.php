@@ -271,26 +271,45 @@ if (!function_exists('hg_spoilers_admin_characters')) {
     }
 }
 
-if (!function_exists('hg_spoilers_admin_character_label')) {
-    function hg_spoilers_admin_character_label(array $character): string
+if (!function_exists('hg_spoilers_admin_character_short_label')) {
+    function hg_spoilers_admin_character_short_label(array $character): string
     {
         $id = (int)($character['id'] ?? 0);
         $name = trim((string)($character['name'] ?? ''));
         $alias = trim((string)($character['alias'] ?? ''));
         $label = $name !== '' ? $name : ('#' . $id);
-        if ($alias !== '') $label .= ' (' . $alias . ')';
-        $label .= ' (#' . $id . ')';
+        $sameAlias = $alias !== '' && (
+            function_exists('mb_strtolower')
+                ? mb_strtolower($alias, 'UTF-8') === mb_strtolower($name, 'UTF-8')
+                : strcasecmp($alias, $name) === 0
+        );
+        if ($alias !== '' && !$sameAlias) $label .= ' (' . $alias . ')';
+        return $label . ' (#' . $id . ')';
+    }
+}
 
+if (!function_exists('hg_spoilers_admin_character_meta_label')) {
+    function hg_spoilers_admin_character_meta_label(array $character): string
+    {
+        $parts = [];
         $kind = strtolower(trim((string)($character['character_kind'] ?? '')));
-        if ($kind === 'pj') $label .= ' · PJ';
-        elseif ($kind === 'pnj') $label .= ' · PNJ';
-        elseif ($kind === 'mon' || $kind === 'monster') $label .= ' · Monstruo';
-
+        if ($kind === 'pj') $parts[] = 'PJ';
+        elseif ($kind === 'pnj') $parts[] = 'PNJ';
+        elseif ($kind === 'mon' || $kind === 'monster') $parts[] = 'Monstruo';
         $reality = trim((string)($character['reality_name'] ?? ''));
-        if ($reality !== '') $label .= ' · Realidad: ' . $reality;
+        if ($reality !== '') $parts[] = 'Realidad: ' . $reality;
         $chronicle = trim((string)($character['chronicle_name'] ?? ''));
-        if ($chronicle !== '') $label .= ' · Crónica: ' . $chronicle;
-        return $label;
+        if ($chronicle !== '') $parts[] = 'Crónica: ' . $chronicle;
+        return implode(' · ', $parts);
+    }
+}
+
+if (!function_exists('hg_spoilers_admin_character_label')) {
+    function hg_spoilers_admin_character_label(array $character): string
+    {
+        $label = hg_spoilers_admin_character_short_label($character);
+        $meta = hg_spoilers_admin_character_meta_label($character);
+        return $meta !== '' ? ($label . ' · ' . $meta) : $label;
     }
 }
 
