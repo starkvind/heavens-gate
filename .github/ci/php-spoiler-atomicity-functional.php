@@ -296,7 +296,7 @@ $assert(empty($result['ok']), 'hidden fields must not make a layer publishable')
 $result = hg_spoilers_admin_set_text_field_visibility($server, 1, $fieldIdOne, true);
 $assert(!empty($result['ok']), 'first field could not be published');
 $assert($scalar($server, "SELECT COUNT(*) FROM fact_content_updates WHERE entity_type = 'character' AND entity_id = 110") === '1', 'field publication did not invalidate its owner cache');
-$assert($scalar($server, "SELECT event FROM fact_spoiler_layer_publication_history ORDER BY id DESC LIMIT 1") === 'field_publish', 'missing field publish history');
+$assert($scalar($server, "SELECT event FROM fact_spoiler_layer_publication_history ORDER BY id DESC LIMIT 1") === 'publish', 'missing field publish history');
 $assert($scalar($server, "SELECT subject_type FROM fact_spoiler_layer_publication_history ORDER BY id DESC LIMIT 1") === 'field', 'field history missing subject type');
 $assert($scalar($server, "SELECT subject_id FROM fact_spoiler_layer_publication_history ORDER BY id DESC LIMIT 1") === (string)$fieldIdOne, 'field history missing subject id');
 $result = hg_spoilers_admin_set_text_field_visibility($server, 1, $fieldIdTwo, true);
@@ -347,7 +347,7 @@ $assert(!empty($result['ok']), 'relation could not be published');
 $assert($scalar($server, "SELECT COUNT(*) FROM fact_content_updates WHERE entity_type = 'character' AND entity_id IN (110, 434)") === '2', 'relation publication did not invalidate owner and target caches');
 $assert(count(hg_spoilers_public_character_relations($server, 110, '')) === 0, 'published relation leaked while its layer was hidden');
 $assert(count(hg_spoilers_public_graph_relations($server)) === 0, 'published relation leaked into the graph while its layer was hidden');
-$assert($scalar($server, "SELECT event FROM fact_spoiler_layer_publication_history ORDER BY id DESC LIMIT 1") === 'relation_publish', 'missing relation publish history');
+$assert($scalar($server, "SELECT event FROM fact_spoiler_layer_publication_history ORDER BY id DESC LIMIT 1") === 'publish', 'missing relation publish history');
 $assert($scalar($server, "SELECT subject_type FROM fact_spoiler_layer_publication_history ORDER BY id DESC LIMIT 1") === 'relation', 'relation history missing subject type');
 $assert($scalar($server, "SELECT subject_id FROM fact_spoiler_layer_publication_history ORDER BY id DESC LIMIT 1") === (string)$relationId, 'relation history missing subject id');
 

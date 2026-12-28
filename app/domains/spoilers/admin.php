@@ -27,27 +27,28 @@ if (!function_exists('hg_spoilers_admin_record_event')) {
         ?string $subjectType = null,
         ?int $subjectId = null
     ): bool {
-        $allowedEvents = [
-            'publish', 'unpublish', 'edit_unpublish',
-            'field_publish', 'field_unpublish',
-            'relation_publish', 'relation_unpublish', 'relation_delete',
-        ];
+        $allowedEvents = ['publish', 'unpublish', 'edit_unpublish'];
         if ($layerId <= 0 || !in_array($event, $allowedEvents, true)) return false;
         if (!in_array($subjectType, [null, 'layer', 'field', 'relation'], true)) return false;
         if ($subjectType !== null && ($subjectId === null || $subjectId <= 0)) return false;
         $subjectTypeValue = $subjectType ?? '';
         $subjectIdValue = $subjectId ?? 0;
-        $stmt = $link->prepare(
-            'INSERT INTO fact_spoiler_layer_publication_history
-                (layer_id, subject_type, subject_id, event, actor, created_at)
-             VALUES (?, NULLIF(?, \'\'), NULLIF(?, 0), ?, ?, CURRENT_TIMESTAMP)'
-        );
-        if (!$stmt) return false;
-        $actor = hg_spoilers_admin_actor();
-        $stmt->bind_param('isiss', $layerId, $subjectTypeValue, $subjectIdValue, $event, $actor);
-        $ok = $stmt->execute();
-        $stmt->close();
-        return (bool)$ok;
+        try {
+            $stmt = $link->prepare(
+                'INSERT INTO fact_spoiler_layer_publication_history
+                    (layer_id, subject_type, subject_id, event, actor, created_at)
+                 VALUES (?, NULLIF(?, \'\'), NULLIF(?, 0), ?, ?, CURRENT_TIMESTAMP)'
+            );
+            if (!$stmt) return false;
+            $actor = hg_spoilers_admin_actor();
+            $stmt->bind_param('isiss', $layerId, $subjectTypeValue, $subjectIdValue, $event, $actor);
+            $ok = $stmt->execute();
+            $stmt->close();
+            return (bool)$ok;
+        } catch (Throwable $error) {
+            error_log('hg_spoilers_admin_record_event: ' . get_class($error) . ': ' . $error->getMessage());
+            return false;
+        }
     }
 }
 
@@ -114,15 +115,17 @@ if (!function_exists('hg_spoilers_admin_transaction')) {
             try {
                 $committed = $link->commit();
             } catch (Throwable $error) {
+                error_log('hg_spoilers_admin_transaction commit: ' . get_class($error) . ': ' . $error->getMessage());
                 $committed = false;
             }
             if (!$committed) {
                 hg_spoilers_admin_rollback($link);
-                return ['ok' => false, 'message' => 'No se pudo confirmar la transacciÃ³n.'];
+                return ['ok' => false, 'message' => 'No se pudo confirmar la transacción.'];
             }
         } catch (Throwable $error) {
             hg_spoilers_admin_rollback($link);
-            return ['ok' => false, 'message' => 'No se pudo completar la operaciÃ³n.'];
+            error_log('hg_spoilers_admin_transaction: ' . get_class($error) . ': ' . $error->getMessage());
+            return ['ok' => false, 'message' => 'No se pudo completar la operación.'];
         }
 
         if (!empty($result['affected_character_ids']) && is_array($result['affected_character_ids'])) {
@@ -531,8 +534,8 @@ if (!function_exists('hg_spoilers_admin_delete_relation_atomic')) {
             $ok = $stmt->execute() && $stmt->affected_rows === 1;
             $stmt->close();
             if (!$ok) return ['ok' => false, 'message' => 'No se encontrÃ³ esa relaciÃ³n.'];
-            if (!hg_spoilers_admin_record_event($link, $layerId, 'relation_delete', 'relation', $relationId)) {
-                return ['ok' => false, 'message' => 'No se pudo registrar la retirada de la relaciÃ³n.'];
+            if (!hg_spoilers_admin_record_event($link, $layerId, 'unpublish', 'relation', $relationId)) {
+                return ['ok' => false, 'message' => 'No se pudo registrar la retirada de la relación.'];
             }
             return ['ok' => true, 'character_id' => (int)$layer['entity_id'],
                     'affected_character_ids' => !empty($layer['is_published'])
@@ -578,7 +581,7 @@ if (!function_exists('hg_spoilers_admin_set_text_field_visibility_atomic')) {
             $ok = $update->execute() && $update->affected_rows === 1;
             $update->close();
             if (!$ok) return ['ok' => false, 'message' => 'No se pudo cambiar la visibilidad del campo.'];
-            if (!hg_spoilers_admin_record_event($link, $layerId, $publish ? 'field_publish' : 'field_unpublish', 'field', $fieldId)) {
+            if (!hg_spoilers_admin_record_event($link, $layerId, $publish ? 'publish' : 'unpublish', 'field', $fieldId)) {
                 return ['ok' => false, 'message' => 'No se pudo registrar el cambio de visibilidad del campo.'];
             }
             return ['ok' => true, 'layer_id' => $layerId, 'character_id' => $ownerId,
@@ -631,7 +634,7 @@ if (!function_exists('hg_spoilers_admin_set_relation_visibility_atomic')) {
             $ok = $update->execute() && $update->affected_rows === 1;
             $update->close();
             if (!$ok) return ['ok' => false, 'message' => 'No se pudo cambiar la visibilidad de la relación.'];
-            if (!hg_spoilers_admin_record_event($link, $layerId, $publish ? 'relation_publish' : 'relation_unpublish', 'relation', $relationId)) {
+            if (!hg_spoilers_admin_record_event($link, $layerId, $publish ? 'publish' : 'unpublish', 'relation', $relationId)) {
                 return ['ok' => false, 'message' => 'No se pudo registrar el cambio de visibilidad de la relación.'];
             }
             return ['ok' => true, 'layer_id' => $layerId, 'character_id' => $ownerId,

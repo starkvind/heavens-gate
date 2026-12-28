@@ -208,10 +208,11 @@ por lo que cualquier estado por elemento se pierde y requiere backup.
 - Las nuevas acciones de Admin son `publish_field`, `unpublish_field`,
   `publish_relation` y `unpublish_relation`, siempre con sesión Admin
   comprobada en servidor y CSRF.
-- El historial registra `publish`, `unpublish`, `edit_unpublish`,
-  `field_publish`, `field_unpublish`, `relation_publish`, `relation_unpublish`
-  y `relation_delete`, con `subject_type`/`subject_id` para saber si el cambio
-  afecta a la capa, a un campo o a una relación.
+- El historial reutiliza los eventos compatibles con el esquema existente
+  (`publish`, `unpublish`, `edit_unpublish`) y registra el ámbito en
+  `subject_type`/`subject_id` (`layer`, `field` o `relation` con su
+  identificador), de modo que no depende de ampliar un `ENUM`/`CHECK` previo
+  de la columna `event`.
 - Publicar una capa exige al menos un contenido publicado (texto principal no
   vacío, un campo publicado con contenido o una relación publicada). Publicar la
   capa no publica automáticamente los elementos ocultos.

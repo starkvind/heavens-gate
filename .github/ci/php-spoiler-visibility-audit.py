@@ -71,8 +71,10 @@ if "hg_spoilers_admin_affected_character_ids" not in admin:
     errors.append("Publication changes must invalidate every affected character")
 if "hg_spoilers_admin_set_text_field_visibility" not in admin or "hg_spoilers_admin_set_relation_visibility" not in admin:
     errors.append("Admin spoiler service must expose per-element visibility mutations")
-if "field_publish" not in admin or "field_unpublish" not in admin or "relation_publish" not in admin or "relation_unpublish" not in admin:
-    errors.append("Per-element visibility changes must be registered in history")
+if "$allowedEvents = ['publish', 'unpublish', 'edit_unpublish']" not in admin:
+    errors.append("History events must stay compatible with the pre-existing event column")
+if "'field', $fieldId" not in admin or "'relation', $relationId" not in admin:
+    errors.append("Per-element visibility changes must be registered in history with subject scope")
 if "subject_type" not in admin or "subject_id" not in admin:
     errors.append("Admin history must identify the changed layer, field or relation")
 if "is_published, published_at" not in admin:

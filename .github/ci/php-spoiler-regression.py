@@ -27,7 +27,7 @@ checks = {
     "new relations default hidden": "VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, NULL)" in admin,
     "field visibility is transactional": "hg_spoilers_admin_set_text_field_visibility_atomic" in admin,
     "relation visibility is transactional": "hg_spoilers_admin_set_relation_visibility_atomic" in admin,
-    "visibility changes recorded": all(token in admin for token in ("field_publish", "field_unpublish", "relation_publish", "relation_unpublish", "relation_delete")),
+    "visibility changes recorded": all(token in admin for token in ("'field', $fieldId", "'relation', $relationId", "$allowedEvents = ['publish', 'unpublish', 'edit_unpublish']")),
     "visibility history scoped": "subject_type, subject_id" in admin,
     "public layers require publication": public.count("is_published = 1") >= 5 and "AND is_published = 1" in public,
     "public fields require publication": "t.is_published = 1" in public,
