@@ -44,7 +44,10 @@ function hg_player_access_fetch_characters(mysqli $link, int $playerId): array|f
 
 function hg_player_access_fetch_credentials(mysqli $link, ?int $playerId = null): array|false
 {
-    $sql = "SELECT c.id, c.player_id, c.name, c.token_prefix, c.status,
+    $sql = "SELECT c.id, c.player_id, c.name, c.token_prefix,
+                   CASE WHEN c.status = 'revoked' THEN 'revoked'
+                        WHEN c.expires_at IS NOT NULL AND c.expires_at <= UTC_TIMESTAMP() THEN 'expired'
+                        ELSE 'active' END AS status,
                    c.created_at, c.last_used_at, c.expires_at, c.revoked_at,
                    GROUP_CONCAT(s.scope ORDER BY s.scope SEPARATOR ',') AS scopes,
                    CONCAT(COALESCE(p.name, ''), ' ', COALESCE(p.surname, '')) AS player_name
