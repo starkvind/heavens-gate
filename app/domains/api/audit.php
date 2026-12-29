@@ -96,6 +96,14 @@ function hg_api_audit_mcp(object $state, array $message): void
     }
 }
 
+function hg_api_audit_payload_error(array $payload, int $status): bool
+{
+    $result = $payload['result'] ?? null;
+    $toolError = is_array($result) ? !empty($result['isError'])
+        : (is_object($result) && !empty($result->isError));
+    return $status >= 400 || isset($payload['error']) || $toolError;
+}
+
 function hg_api_audit_response(object $state, string $encoded, bool $error): void
 {
     $state->bytes += strlen($encoded);
