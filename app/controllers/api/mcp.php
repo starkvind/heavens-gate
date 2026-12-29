@@ -15,7 +15,7 @@ $send = static function(array $payload, int $status = 200) use ($apiAudit): void
     http_response_code($status);
     $encoded = json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
     hg_api_audit_response($apiAudit, (string)$encoded,
-        $status >= 400 || isset($payload['error']) || !empty($payload['result']['isError']));
+        hg_api_audit_payload_error($payload, $status));
     echo $encoded;
 };
 $method = strtoupper((string)($_SERVER['REQUEST_METHOD'] ?? ''));
