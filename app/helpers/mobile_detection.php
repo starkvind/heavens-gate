@@ -23,6 +23,7 @@ function hg_mobile_is_excluded_route(string $routeKey): bool
 
     $excludedRoutes = [
         'talim',
+        'player_api_me',
         'forum_message',
         'forum_diceroll',
         'forum_item',
