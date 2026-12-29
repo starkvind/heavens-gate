@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/../../helpers/admin_ajax.php';
+require_once __DIR__ . '/../../partials/admin/admin_styles.php';
 require_once __DIR__ . '/../../domains/player_access/admin.php';
 require_once __DIR__ . '/../../domains/players/queries.php';
 
