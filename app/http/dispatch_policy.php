@@ -11,6 +11,7 @@ function hg_dispatch_bare_routes(): array
         'mentions',
         'maps_api',
         'content_api_v1',
+        'player_api_me',
         'heavens_gate_mcp',
         'mcp_oauth_protected_metadata',
         'mcp_oauth_authorization_metadata',

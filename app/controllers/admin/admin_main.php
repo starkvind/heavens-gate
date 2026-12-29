@@ -124,6 +124,7 @@ if (!function_exists('hg_admin_render_menu_section')) {
 					'items' => [
 						['href' => '/talim?s=admin_characters', 'label' => 'Gestionar Personajes', 'keywords' => ['pj', 'bio']],
 						['href' => '/talim?s=admin_players', 'label' => 'Gestionar Jugadores', 'keywords' => ['usuarios', 'player']],
+						['href' => '/talim?s=admin_player_access', 'label' => 'Acceso de jugadores', 'hint' => 'Credenciales API individuales', 'keywords' => ['api', 'credenciales', 'tokens', 'player']],
 						['href' => '/talim?s=admin_avatar_mass', 'label' => 'Editar avatares de forma masiva', 'keywords' => ['imagenes', 'avatar']],
 						['href' => '/talim?s=admin_character_deaths', 'label' => 'Editar muertes de personajes', 'keywords' => ['estado', 'fallecidos']],
 						['href' => '/talim?s=admin_birthdays_quick', 'label' => 'Editar fechas de nacimiento', 'keywords' => ['fechas', 'birthday', 'birthdate']],

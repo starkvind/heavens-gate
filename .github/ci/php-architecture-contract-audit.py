@@ -39,8 +39,8 @@ EXPECTED_PUBLIC_ALIASES = {
 }
 EXPECTED_LEGACY_CASES = 36
 REQUEST_CEILINGS = {
-    'GET': 192,
-    'POST': 708,
+    'GET': 193,
+    'POST': 715,
 }
 EXPECTED_COOKIE_OWNERS = {
     'app/helpers/mobile_detection.php',

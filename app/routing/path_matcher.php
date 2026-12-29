@@ -86,6 +86,7 @@ function hg_request_path_matcher_match(string $path): array
         '/maps/api' => ['p' => 'maps_api'],
         '/api/dice' => ['p' => 'dice_api'],
         '/api/v1/content' => ['p' => 'content_api_v1'],
+        '/api/v1/player/me' => ['p' => 'player_api_me'],
         '/mcp' => ['p' => 'heavens_gate_mcp'],
         '/.well-known/oauth-protected-resource' => ['p' => 'mcp_oauth_protected_metadata'],
         '/.well-known/oauth-authorization-server' => ['p' => 'mcp_oauth_authorization_metadata'],

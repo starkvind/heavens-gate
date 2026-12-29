@@ -54,6 +54,12 @@ jobs:
           php .github/ci/php-mcp-oauth-regression.php
           python3 .github/ci/php-mcp-oauth-discovery-rewrite-regression.py
           php .github/ci/php-content-api-auth-regression.php
+          php -l app/helpers/player_api_auth.php
+          php -l app/domains/player_access/queries.php
+          php -l app/domains/player_access/admin.php
+          php -l app/controllers/api/player_me.php
+          php -l app/controllers/admin/admin_player_access.php
+          php .github/ci/php-player-api-regression.php
 
       - name: Characterize router contract
         run: php .github/ci/php-router-characterization.php

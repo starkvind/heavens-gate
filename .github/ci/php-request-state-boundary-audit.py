@@ -15,8 +15,8 @@ PATTERNS = {
 }
 
 ADMIN_RAW_CEILINGS = {
-    'GET': 189,
-    'POST': 706,
+    'GET': 190,
+    'POST': 713,
 }
 
 SPECIAL_OWNERS = {

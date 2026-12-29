@@ -18,6 +18,7 @@ if (!function_exists('hg_admin_section_registry')) {
             'admin_chapters' => ['target' => 'admin_chapters.php', 'normal' => true, 'ajax' => true],
             'admin_pois' => ['target' => 'admin_pois.php', 'normal' => true, 'ajax' => true],
             'admin_players' => ['target' => 'admin_players.php', 'normal' => true, 'ajax' => true],
+            'admin_player_access' => ['target' => 'admin_player_access.php', 'normal' => true, 'ajax' => true],
             'admin_chronicles' => ['target' => 'admin_chronicles.php', 'normal' => true, 'ajax' => true],
             'admin_realities' => ['target' => 'admin_realities.php', 'normal' => true, 'ajax' => true],
             'admin_bso' => ['target' => 'admin_bso.php', 'normal' => true, 'ajax' => true],
