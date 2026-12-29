@@ -147,7 +147,7 @@ if (!function_exists('hg_admin_login_return_path')) {
             'admin_characters', 'admin_avatar_mass', 'admin_characters_worlds',
             'admin_character_deaths', 'admin_characters_clone', 'admin_groups', 'admin_organizations',
             'admin_seasons', 'admin_season_order', 'admin_season_order_schema',
-            'admin_chapters', 'admin_pois', 'admin_players', 'admin_chronicles', 'admin_realities',
+            'admin_chapters', 'admin_pois', 'admin_players', 'admin_player_access', 'admin_chronicles', 'admin_realities',
             'admin_bso', 'admin_bso_link', 'admin_timelines', 'admin_birthdays_quick',
             'admin_gallery', 'admin_parties', 'admin_powers', 'admin_gift_image_mass',
 'admin_docs', 'admin_help', 'admin_external_links',
