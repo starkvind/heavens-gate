@@ -5,7 +5,16 @@ const HG_PLAYER_ACCESS_ALLOWED_SCOPES = ['player:me'];
 
 function hg_player_access_create(mysqli $link, int $playerId, string $name, ?string $expiresAt, array $scopes, string $actor): array
 {
-    if (!hg_player_access_schema_ready($link) || $playerId <= 0 || trim($name) === '') {
+    try {
+        return hg_player_access_create_stored($link, $playerId, $name, $expiresAt, $scopes, $actor);
+    } catch (Throwable $ignored) {
+        return ['ok' => false, 'error' => 'service_unavailable'];
+    }
+}
+
+function hg_player_access_create_stored(mysqli $link, int $playerId, string $name, ?string $expiresAt, array $scopes, string $actor): array
+{
+    if (!hg_player_access_schema_ready($link) || $playerId <= 0 || trim($name) === '' || mb_strlen($name, 'UTF-8') > 120) {
         return ['ok' => false, 'error' => 'invalid_request'];
     }
     $scopes = array_values(array_unique(array_filter(array_map('strval', $scopes))));
@@ -61,6 +70,15 @@ function hg_player_access_create(mysqli $link, int $playerId, string $name, ?str
 }
 
 function hg_player_access_revoke(mysqli $link, int $id, string $actor, string $reason = ''): bool
+{
+    try {
+        return hg_player_access_revoke_stored($link, $id, $actor, $reason);
+    } catch (Throwable $ignored) {
+        return false;
+    }
+}
+
+function hg_player_access_revoke_stored(mysqli $link, int $id, string $actor, string $reason): bool
 {
     if ($id <= 0 || !hg_player_access_schema_ready($link)) return false;
     $st = $link->prepare(
