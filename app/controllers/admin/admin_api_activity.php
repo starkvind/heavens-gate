@@ -9,7 +9,7 @@ require_once __DIR__ . '/../../domains/api/audit.php';
 require_once __DIR__ . '/../../partials/admin/admin_styles.php';
 
 $day = hg_api_audit_day(filter_input(INPUT_GET, 'day', FILTER_UNSAFE_RAW), time());
-$clientLabels = ['chatgpt-oauth' => 'ChatGPT · OAuth', 'rest-shared' => 'REST · credencial compartida',
+$clientLabels = ['player-credential' => 'Jugador · credencial individual', 'chatgpt-oauth' => 'ChatGPT · OAuth', 'rest-shared' => 'REST · credencial compartida',
     'unauthenticated' => 'Sin autenticar', 'unchecked' => 'Sin comprobar (método rechazado)'];
 $requestedClient = filter_input(INPUT_GET, 'client', FILTER_UNSAFE_RAW);
 $client = is_string($requestedClient) && isset($clientLabels[$requestedClient]) ? $requestedClient : '';
@@ -26,7 +26,7 @@ $timeLabel = static function(string $value): string {
 };
 admin_panel_open('Actividad de la API');
 ?>
-<p class="adm-note">Peticiones REST y MCP. Conservación: 30 días. Las horas se muestran en Madrid; el día del filtro corresponde a UTC.</p>
+<p class="adm-note">Peticiones REST, MCP y Player Access. Conservación: 30 días. Las horas se muestran en Madrid; el día del filtro corresponde a UTC.</p>
 <form class="adm-toolbar" method="get" action="/talim">
   <input type="hidden" name="s" value="admin_api_activity">
   <label>Día (UTC)
@@ -59,7 +59,7 @@ admin_panel_open('Actividad de la API');
       <?php foreach ($report['rows'] as $row): ?>
         <tr>
           <td><?= $h($timeLabel((string)($row['at'] ?? ''))) ?></td>
-          <td><?= $h($clientLabels[$row['client'] ?? ''] ?? 'Desconocido') ?></td>
+          <td><?= $h($clientLabels[$row['client'] ?? ''] ?? 'Desconocido') ?><?php if (isset($row['credential_id'], $row['player_id'])): ?><br>Credencial #<?= (int)$row['credential_id'] ?> · Jugador #<?= (int)$row['player_id'] ?><?php endif; ?></td>
           <td><code><?= $h($row['origin'] ?? '') ?></code><br><?= $h($row['agent'] ?? '') ?></td>
           <td><?= $h(($row['method'] ?? '') . ' ' . ($row['endpoint'] ?? '')) ?><br><?= $h($row['operation'] ?? '') ?></td>
           <td><?= $h($row['resource'] ?? '') ?><br><?= $h(implode(', ', is_array($row['filters'] ?? null) ? $row['filters'] : [])) ?></td>
