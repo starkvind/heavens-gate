@@ -273,6 +273,12 @@
 					case 'admin_avatar_mass':
 						echo " $pillSeparator Avatares masivos";
 						break;
+					case 'admin_player_access':
+						echo " $pillSeparator Accesos API de jugadores";
+						break;
+					case 'admin_spoilers':
+						echo " $pillSeparator Capas de spoilers";
+						break;
 					case 'admin_characters_worlds':
 						echo " $pillSeparator Asignación crónicas y realidades";
 						break;
