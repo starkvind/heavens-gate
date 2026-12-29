@@ -35,7 +35,11 @@ if (!$result['ok']) {
     return;
 }
 
-$characters = hg_player_access_fetch_characters($link, (int)$result['player_id']);
+try {
+    $characters = hg_player_access_fetch_characters($link, (int)$result['player_id']);
+} catch (Throwable $ignored) {
+    $characters = false;
+}
 if ($characters === false) {
     $send(['ok' => false, 'error' => 'service_unavailable'], 503);
     return;
