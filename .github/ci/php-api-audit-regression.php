@@ -37,6 +37,16 @@ file_put_contents($directory . '/origin.key', random_bytes(32));
 chmod($directory . '/origin.key', 0600);
 try {
     check(hg_api_audit_ready($directory), 'private storage ready');
+    require_once dirname(__DIR__, 2) . '/app/domains/api/mcp_protocol.php';
+    $ping = hg_mcp_dispatch(['jsonrpc' => '2.0', 'id' => 1, 'method' => 'ping'], static fn(array $q): array => []);
+    check(is_array($ping) && is_object($ping['result']), 'actual ping retains empty object result');
+    check(!hg_api_audit_payload_error($ping, 200), 'actual MCP ping audited without object array access');
+    check(json_encode($ping['result']) === '{}', 'ping JSON object contract unchanged');
+    check(!hg_api_audit_payload_error(['result' => []], 200), 'array success audited');
+    check(hg_api_audit_payload_error(['result' => ['isError' => true]], 200), 'array tool error audited');
+    check(hg_api_audit_payload_error(['result' => (object)['isError' => true]], 200), 'object tool error audited');
+    check(hg_api_audit_payload_error(['error' => ['code' => -32601]], 200), 'JSON RPC error audited');
+    check(hg_api_audit_payload_error(['result' => new stdClass()], 503), 'HTTP failure audited with object result');
     $safe = hg_api_audit_query(['resource' => "credential\n<script>", 'q' => 'private', 'id' => 123, 'token' => 'private']);
     check($safe === ['resource' => 'other', 'filters' => ['q', 'id']], 'strict query allowlist');
     $now = strtotime('2026-11-16T23:30:00Z');
