@@ -48,6 +48,15 @@ function hg_player_api_parse_token(string $token): ?array
 
 function hg_player_api_authenticate(mysqli $link, string $token, array $requiredScopes, int $now): array
 {
+    try {
+        return hg_player_api_authenticate_stored($link, $token, $requiredScopes, $now);
+    } catch (Throwable $ignored) {
+        return ['ok' => false, 'error' => 'service_unavailable'];
+    }
+}
+
+function hg_player_api_authenticate_stored(mysqli $link, string $token, array $requiredScopes, int $now): array
+{
     $empty = ['ok' => false, 'error' => 'unauthorized'];
     if (!hg_player_api_schema_ready($link)) {
         return ['ok' => false, 'error' => 'service_unavailable'];
