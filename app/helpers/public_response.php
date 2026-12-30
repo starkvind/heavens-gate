@@ -64,7 +64,7 @@ if (!function_exists('hg_public_render_error')) {
         int $status = 500,
         bool $includeNav = false
     ): void {
-        global $pageSect, $pageTitle2;
+        global $pageSect, $pageTitle2, $link;
 
         if (!headers_sent()) {
             http_response_code($status);

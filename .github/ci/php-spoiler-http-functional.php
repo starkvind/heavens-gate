@@ -78,6 +78,7 @@ function hg_spoiler_test_http(mysqli $link, array $markers, callable $assert, st
                          '/index.php?'.$legacy[$kind].'900002'.str_replace('?', '&', $view)] as $url) {
                     [$status,$headers,$body]=$public($url);
                     $assert($status===404,"$kind hidden HTTP 404 ($url; got $status)");
+                    if (in_array($kind,['group','organization'],true) && $view==='?view=desktop' && str_starts_with($url,'/index.php?')) $assert(str_contains($body,'hg-public-state'),"$kind legacy 404 completes its error body and navigation");
                     foreach($hiddenMarkers as $marker)$assert(!str_contains($body,$marker),"$kind HTML/metadata/JS marker excluded ($url; $marker)");
                 }
                 [$status,$headers,$body]=$public('/'.$path.'/900001'.$view);
