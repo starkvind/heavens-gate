@@ -8,7 +8,9 @@ function checkAtlas(bool $ok,string $label): void {
 }
 foreach (['maps','map_pois','map_areas','map_categories','soundtracks','soundtrack_links','timeline'] as $r) {
     [$sql,$types,$params]=hg_content_api_atlas_plan($r,0,"Arco de Corocotta' OR 1=1",2,4,[]);
-    checkAtlas(str_starts_with($sql,'SELECT ') && !str_contains($sql,"OR 1=1") && substr_count($sql,'?')===count($params) && strlen($types)===count($params) && array_slice($params,-2)===[3,4],$r.' safe search and paging');
+    checkAtlas(str_starts_with($sql,'SELECT ') && !str_contains($sql,"OR 1=1") && substr_count($sql,'?')===count($params) && strlen($types)===count($params) && !str_contains($sql,'LIMIT') && str_contains($sql,' AS _hg_search_0') && count(array_filter($params,static fn($value)=>$value!=="%Arco de Corocotta' OR 1=1%"))===0,$r.' safe search candidates before redacted paging');
+    [$sql,$types,$params]=hg_content_api_atlas_plan($r,0,'',2,4,[]);
+    checkAtlas(array_slice($params,-2)===[3,4] && str_contains($sql,'LIMIT ? OFFSET ?'),$r.' bounded unsearched paging');
     [$sql,$types,$params]=hg_content_api_atlas_plan($r,8,'',2,4,[]);
     checkAtlas($params===[8,1,0] && $types==='iii',$r.' bounded detail');
 }
