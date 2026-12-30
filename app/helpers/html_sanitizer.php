@@ -1,6 +1,6 @@
 <?php
-require_once __DIR__ . '/../domains/spoilers/queries.php';
 declare(strict_types=1);
+require_once __DIR__ . '/../domains/spoilers/queries.php';
 
 /**
  * Candidate policy v1. Integrated in administrative rich HTML; not for deployment
