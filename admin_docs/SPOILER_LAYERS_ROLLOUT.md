@@ -10,6 +10,13 @@ Los dominios de publicación integral son `map_poi`, `item`, `timeline_event`,
 habilita otro dominio sin adaptar y verificar todos sus consumidores públicos.
 Los estados e historiales se guardan en las dos tablas polimórficas existentes.
 
+El contrato de almacenamiento se verifica en MariaDB 11.8.6, InnoDB,
+`utf8mb4_unicode_ci`: las capas y sus claves usan `INT UNSIGNED`;
+`is_published` exige publicación explícita para capas, campos y relaciones.
+El historial de capas conserva `subject_type` y `subject_id`; el historial de
+entidades conserva acción, actor y fecha. No se convierte una decisión de
+publicación al editar otra unidad editorial.
+
 Las lecturas públicas usan vistas `public_*`, también para puentes y dependencias.
 No se admite recurrir a tablas originales si una vista o el esquema fallan.
 La publicación integral es condición superior a capas, campos y relaciones.
