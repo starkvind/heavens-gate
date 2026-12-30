@@ -72,9 +72,9 @@ function hg_spoiler_test_http(mysqli $link, array $markers, callable $assert): v
                     'season'=>'temporadas','document'=>'escritos','item'=>'objetos','map_poi'=>'map_pois','timeline_event'=>'timeline'];
         $hiddenMarkers=array_map(static fn($m)=>$m['hidden'],$markers);
         foreach($paths as $kind=>$path) {
-            foreach(['','?view=mobile'] as $view) {
+            foreach(['?view=desktop','?view=mobile'] as $view) {
                 foreach(['/'. $path.'/900002'.$view,'/'.$path.'/'.$markers[$kind]['hidden'].$view,
-                         '/index.php?'.$legacy[$kind].'900002'.($view!==''?'&view=mobile':'')] as $url) {
+                         '/index.php?'.$legacy[$kind].'900002'.str_replace('?', '&', $view)] as $url) {
                     [$status,$headers,$body]=$public($url);
                     $assert($status===404,"$kind hidden HTTP 404 ($url; got $status)");
                     foreach($hiddenMarkers as $marker)$assert(!str_contains($body,$marker),"$kind HTML/metadata/JS marker excluded ($url; $marker)");

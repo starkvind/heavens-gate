@@ -53,6 +53,10 @@ if (!isset($link) || !($link instanceof mysqli)) {
 $raw = hg_request_param($hgRequest, 'document');
 $docId = $raw !== '' ? hg_documents_resolve_id($link, $raw) : 0;
 
+if ($raw !== '' && $docId <= 0) {
+    hg_public_render_not_found('Documento no encontrado', 'El documento solicitado no esta disponible.');
+    return;
+}
 if ($docId <= 0) {
     $docs = hg_documents_fetch_mobile_catalog($link);
     if ($docs === null) {
