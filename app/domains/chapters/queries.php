@@ -7,7 +7,7 @@ if (!function_exists('hg_chapters_table_exists')) {
             'bridge_chapters_characters' => true,
             'bridge_season_order_nodes' => true,
             'bridge_timeline_events_chapters' => true,
-            'fact_timeline_events' => true,
+            'public_fact_timeline_events' => true,
         ];
         return isset($tables[$table]);
     }
@@ -21,7 +21,7 @@ if (!function_exists('hg_chapters_column_exists')) {
             'dim_chapters' => ['image_url', 'pretty_id', 'synopsis'],
             'dim_seasons' => ['chronicle_id', 'image_url', 'season_kind'],
             'fact_characters' => ['chronicle_id'],
-            'fact_timeline_events' => ['pretty_id'],
+            'public_fact_timeline_events' => ['pretty_id'],
         ];
         return isset($schema[$table]) && in_array($column, $schema[$table], true);
     }
@@ -753,13 +753,13 @@ if (!function_exists('hg_chapters_fetch_chapter_events')) {
     function hg_chapters_fetch_chapter_events(mysqli $link, int $chapterId, int $limit = 20): ?array
     {
         if ($chapterId <= 0) return [];
-        if (!hg_chapters_table_exists($link, 'bridge_timeline_events_chapters') || !hg_chapters_table_exists($link, 'fact_timeline_events')) return [];
+        if (!hg_chapters_table_exists($link, 'bridge_timeline_events_chapters') || !hg_chapters_table_exists($link, 'public_fact_timeline_events')) return [];
         $limit = max(1, min(100, $limit));
-        $prettyExpr = hg_chapters_column_exists($link, 'fact_timeline_events', 'pretty_id') ? 'e.pretty_id' : "''";
+        $prettyExpr = hg_chapters_column_exists($link, 'public_fact_timeline_events', 'pretty_id') ? 'e.pretty_id' : "''";
         $sql = "
             SELECT e.id, {$prettyExpr} AS pretty_id, e.title, e.event_date
             FROM bridge_timeline_events_chapters b
-            INNER JOIN fact_timeline_events e ON e.id = b.event_id
+            INNER JOIN public_fact_timeline_events e ON e.id = b.event_id
             WHERE b.chapter_id = ?
             ORDER BY e.event_date ASC, e.id ASC
             LIMIT {$limit}

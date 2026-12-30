@@ -290,4 +290,8 @@ if (!$ordenQueryResult) {
 </script>
 <?php
 }
+if ($ordenQueryResult) {
+    require_once __DIR__ . '/../../domains/spoilers/presentation.php';
+    echo hg_spoilers_public_html($link, 'system', $systemCategoryId);
+}
 ?>

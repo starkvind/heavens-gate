@@ -5,6 +5,7 @@ include_once(__DIR__ . '/../../helpers/pretty.php');
 include_once(__DIR__ . '/../../helpers/character_avatar.php');
 require_once(__DIR__ . '/../../domains/chronicles/scope.php');
 include_once(__DIR__ . '/../../domains/timeline/queries.php');
+require_once(__DIR__ . '/../../domains/spoilers/presentation.php');
 
 $metaTitle = "Evento | Heaven's Gate";
 $metaDescription = 'Ficha móvil de evento de línea temporal.';
@@ -62,12 +63,14 @@ $rawEvent = hg_request_param($hgRequest, 'event');
 $eventId = hg_timeline_resolve_event_id($link, $rawEvent);
 
 if ($eventId <= 0 || hg_timeline_event_is_excluded($link, $eventId, $excludedIds)) {
+    http_response_code(404);
     echo '<section class="hg-mobile-section"><h1>Evento no encontrado</h1><p>No se puede mostrar este evento.</p><p><a href="/timeline">Volver a línea temporal</a></p></section>';
     return;
 }
 
 $event = hg_timeline_fetch_event($link, $eventId);
 if (!$event) {
+    http_response_code(404);
     echo '<section class="hg-mobile-section"><h1>Evento no encontrado</h1><p>No se puede mostrar este evento.</p><p><a href="/timeline">Volver a línea temporal</a></p></section>';
     return;
 }
@@ -130,6 +133,7 @@ $nextEvent = hg_timeline_fetch_neighbor($link, $eventId, $anchorDate, 'next', $e
         <p class="hg-mobile-empty">Sin descripción registrada.</p>
     <?php endif; ?>
 </section>
+<?= hg_spoilers_public_html($link, 'timeline_event', $eventId) ?>
 
 <?php if (!empty($participants)): ?>
 <section class="hg-mobile-section">

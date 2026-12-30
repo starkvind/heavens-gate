@@ -173,3 +173,7 @@ if (function_exists('hg_page_register_stylesheet')) {
     }
   ?>
 </div>
+<?php
+require_once __DIR__ . '/../../domains/spoilers/presentation.php';
+echo hg_spoilers_public_html($link, 'form', $formId);
+?>

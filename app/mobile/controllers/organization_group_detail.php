@@ -193,6 +193,8 @@ if ($type === 2) {
     </article>
     
     <?php
+    require_once __DIR__ . '/../../domains/spoilers/presentation.php';
+    echo hg_spoilers_public_html($link, 'organization', $id);
     return;
 }
 
@@ -261,3 +263,7 @@ $oldMembers = hg_relationship_mobile_fetch_group_members($link, $id, true, $excl
         </section>
     <?php endif; ?>
 </article>
+<?php
+require_once __DIR__ . '/../../domains/spoilers/presentation.php';
+echo hg_spoilers_public_html($link, 'group', $id);
+?>

@@ -126,7 +126,7 @@ $isItem = $route === 'verobj' || $rawItem !== '';
 $isType = !$isItem && in_array($route, ['inv_type'], true) && $rawType !== '';
 
 if ($isItem) {
-    $itemId = hg_inventory_resolve_id($link, 'fact_items', $rawItem);
+    $itemId = hg_inventory_resolve_id($link, 'public_fact_items', $rawItem);
     if ($itemId <= 0) {
         hg_public_render_not_found('Objeto no encontrado', 'El objeto solicitado no esta disponible.');
         return;
@@ -144,6 +144,8 @@ if ($isItem) {
     $typePretty = trim((string)($item['type_pretty'] ?? ''));
     $typeHref = '/inventory/type/' . rawurlencode($typePretty !== '' ? $typePretty : (string)($item['item_type_id'] ?? ''));
     $description = hg_render_rich_html((string)($item['description'] ?? ''));
+    require_once __DIR__ . '/../../domains/spoilers/presentation.php';
+    $itemSpoilers = hg_spoilers_public_html($link, 'item', $itemId);
     $metaTitle = $name . " | Inventario | Heaven's Gate";
     $metaDescription = hg_mobile_inv_excerpt($description, 160);
     $pageTitle2 = $name;
@@ -184,10 +186,10 @@ if ($isItem) {
         </div>
     </section>
 
-    <?php if (trim(strip_tags($description)) !== ''): ?>
+    <?php if (trim(strip_tags($description)) !== '' || $itemSpoilers !== ''): ?>
         <section class="hg-mobile-section">
             <h2>Descripción</h2>
-            <div class="hg-mobile-rich-body"><?= $description ?></div>
+            <div class="hg-mobile-rich-body"><?= $description ?><?= $itemSpoilers ?></div>
         </section>
     <?php endif; ?>
 
@@ -224,8 +226,7 @@ if ($isItem) {
         <?php endif; ?>
     </section>
     
-    <?php
-    return;
+    <?php return;
 }
 
 if ($isType) {

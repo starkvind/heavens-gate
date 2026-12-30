@@ -144,4 +144,8 @@ if ($resultQueryRite) {
 } else {
     echo "<p>Error: Ritual no encontrado.</p>";
 }
+if ($resultQueryRite) {
+    require_once __DIR__ . '/../../domains/spoilers/presentation.php';
+    echo hg_spoilers_public_html($link, 'rite', $ritePageID);
+}
 ?>

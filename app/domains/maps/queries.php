@@ -102,7 +102,7 @@ function hg_maps_query_fetch_categories(mysqli $link, array $schema, array $filt
     if (!empty($schema['has_map_id']) && !empty($schema['has_cat_id'])) {
         $sql = "SELECT DISTINCT c.id, c.name, c.color_hex, c.sort_order
                 FROM dim_map_categories c
-                JOIN fact_map_pois p ON p.category_id = c.id
+                JOIN public_fact_map_pois p ON p.category_id = c.id
                 WHERE 1=1";
         $types = '';
         $params = [];
@@ -139,7 +139,7 @@ function hg_maps_query_fetch_categories(mysqli $link, array $schema, array $filt
             $stmt->close();
         }
     } else {
-        $sql = "SELECT DISTINCT category AS name FROM fact_map_pois WHERE 1=1";
+        $sql = "SELECT DISTINCT category AS name FROM public_fact_map_pois WHERE 1=1";
         $types = '';
         $params = [];
 
@@ -237,7 +237,7 @@ function hg_maps_query_fetch_pois(mysqli $link, array $schema, array $filters, a
             $sql .= ", 0 AS category_id, '' AS category_name, '#95a5a6' AS color_hex";
         }
 
-        $sql .= " FROM fact_map_pois p JOIN dim_maps m ON m.id = p.map_id";
+        $sql .= " FROM public_fact_map_pois p JOIN dim_maps m ON m.id = p.map_id";
         if (!empty($schema['has_cat_id'])) {
             $sql .= " LEFT JOIN dim_map_categories c ON c.id = p.category_id";
         }
@@ -307,7 +307,7 @@ function hg_maps_query_fetch_pois(mysqli $link, array $schema, array $filters, a
     $sql .= ", p.name, p.description, p.thumbnail, p.latitude, p.longitude,
                    0 AS map_id, p.map AS map_name, '' AS map_slug,
                    0 AS category_id, p.category AS category_name, '#95a5a6' AS color_hex
-            FROM fact_map_pois p WHERE 1=1";
+            FROM public_fact_map_pois p WHERE 1=1";
     $types = '';
     $params = [];
 
@@ -411,7 +411,7 @@ function hg_maps_query_resolve_poi_id(mysqli $link, string $raw, ?array $schema 
         return 0;
     }
 
-    $stmt = $link->prepare('SELECT id FROM fact_map_pois WHERE pretty_id = ? LIMIT 1');
+    $stmt = $link->prepare('SELECT id FROM public_fact_map_pois WHERE pretty_id = ? LIMIT 1');
     if (!($stmt instanceof mysqli_stmt)) {
         return 0;
     }
@@ -444,7 +444,7 @@ function hg_maps_query_fetch_poi_detail(mysqli $link, array $schema, int $id): ?
         } else {
             $sql .= ", 0 AS category_id, '' AS category_name, '#95a5a6' AS color_hex";
         }
-        $sql .= " FROM fact_map_pois p JOIN dim_maps m ON m.id = p.map_id";
+        $sql .= " FROM public_fact_map_pois p JOIN dim_maps m ON m.id = p.map_id";
         if (!empty($schema['has_cat_id'])) {
             $sql .= " LEFT JOIN dim_map_categories c ON c.id = p.category_id";
         }
@@ -478,7 +478,7 @@ function hg_maps_query_fetch_poi_detail(mysqli $link, array $schema, int $id): ?
     }
     $sql .= ", name, description, thumbnail, latitude, longitude,
                    map AS map_name, category AS category_name
-            FROM fact_map_pois WHERE id = ? LIMIT 1";
+            FROM public_fact_map_pois WHERE id = ? LIMIT 1";
 
     $stmt = $link->prepare($sql);
     if ($stmt instanceof mysqli_stmt) {
@@ -517,7 +517,7 @@ function hg_maps_query_fetch_related_pois(mysqli $link, array $schema, array $po
         if (!empty($schema['has_pretty_id'])) {
             $sql .= ", pretty_id";
         }
-        $sql .= ", name FROM fact_map_pois WHERE map_id = ? AND id <> ? ORDER BY name LIMIT ?";
+        $sql .= ", name FROM public_fact_map_pois WHERE map_id = ? AND id <> ? ORDER BY name LIMIT ?";
         $stmt = $link->prepare($sql);
         if ($stmt instanceof mysqli_stmt) {
             $mapId = (int)$poi['map_id'];
@@ -542,7 +542,7 @@ function hg_maps_query_fetch_related_pois(mysqli $link, array $schema, array $po
     if (!empty($schema['has_pretty_id'])) {
         $sql .= ", pretty_id";
     }
-    $sql .= ", name FROM fact_map_pois WHERE map = ? AND id <> ? ORDER BY name LIMIT ?";
+    $sql .= ", name FROM public_fact_map_pois WHERE map = ? AND id <> ? ORDER BY name LIMIT ?";
     $stmt = $link->prepare($sql);
     if ($stmt instanceof mysqli_stmt) {
         $mapName = (string)($poi['map_name'] ?? '');

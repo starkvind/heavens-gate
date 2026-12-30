@@ -165,7 +165,7 @@ if (!$isSensitiveRequest && isset($link) && $link instanceof mysqli) {
         }
     }
 
-    $totalItems = hg_error404_count_rows($link, 'fact_items');
+    $totalItems = hg_error404_count_rows($link, 'public_fact_items');
     if ($totalItems > 0) {
         $offset = hg404_pick_offset($totalItems, $limit, $requestPath . ':items');
         foreach (hg_error404_fetch_items($link, $limit, $offset) as $row) {

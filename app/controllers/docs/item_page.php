@@ -6,6 +6,11 @@ require_once(__DIR__ . '/../../helpers/html_sanitizer.php');
 $itemPageID = hg_request_param($hgRequest, 'item');
 $itemId = (int)$itemPageID;
 $resultQueryItem = hg_inventory_fetch_item($link, $itemId);
+if (!$resultQueryItem) {
+    http_response_code(404);
+    echo '<p>Objeto no encontrado.</p>';
+    return;
+}
 
 // ================================================================== //
 if ($resultQueryItem) { // Si encontramos el Objeto en la BDD...
@@ -158,10 +163,14 @@ if ($resultQueryItem) { // Si encontramos el Objeto en la BDD...
     echo "    </div>";
     echo "  </div>";
 
-    if (!empty($itemInfo)) {
+    require_once __DIR__ . '/../../domains/spoilers/presentation.php';
+    $itemSpoilers = hg_spoilers_public_html($link, 'item', $itemId);
+    if (!empty($itemInfo) || $itemSpoilers !== '') {
         echo "  <div class='power-card__desc'>";
         echo "    <div class='power-card__desc-title'>Descripci&oacute;n</div>";
-        echo "    <div class='power-card__desc-body'>$itemInfo</div>";
+        echo "    <div class='power-card__desc-body'>$itemInfo";
+        echo $itemSpoilers;
+        echo "</div>";
             $embedCodeRaw = "[hg_item]" . (int)$itemPageID . "[/hg_item]";
             $embedCodeEsc = htmlspecialchars($embedCodeRaw, ENT_QUOTES, 'UTF-8');
             echo "<div class='hg-inventory-embed'>";
@@ -249,3 +258,5 @@ document.addEventListener('click', async (event) => {
     setTimeout(() => { btn.innerHTML = old; }, 1400);
 });
 </script>
+<?php
+?>

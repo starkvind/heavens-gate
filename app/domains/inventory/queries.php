@@ -35,7 +35,7 @@ if (!function_exists('hg_inventory_fetch_catalog')) {
                     t.pretty_id AS item_type_pretty,
                     t.id AS item_type_id,
                     COALESCE(b.name, '') AS item_origin
-             FROM fact_items i
+             FROM public_fact_items i
              LEFT JOIN dim_item_types t ON i.item_type_id = t.id
              LEFT JOIN dim_bibliographies b ON i.bibliography_id = b.id
              ORDER BY t.name ASC, i.name ASC"
@@ -75,7 +75,7 @@ if (!function_exists('hg_inventory_fetch_items_by_type')) {
                     i.name AS item_name,
                     i.image_url AS item_img,
                     COALESCE(b.name, '') AS item_origin
-             FROM fact_items i
+             FROM public_fact_items i
              LEFT JOIN dim_bibliographies b ON i.bibliography_id = b.id
              WHERE i.item_type_id = ?
              ORDER BY b.name ASC, i.name ASC"
@@ -103,7 +103,7 @@ if (!function_exists('hg_inventory_fetch_item')) {
             "SELECT i.*,
                     COALESCE(b.name, '') AS bibliography_name,
                     COALESCE(t.name, '') AS item_type_name
-             FROM fact_items i
+             FROM public_fact_items i
              LEFT JOIN dim_bibliographies b ON b.id = i.bibliography_id
              LEFT JOIN dim_item_types t ON t.id = i.item_type_id
              WHERE i.id = ? LIMIT 1"
@@ -167,7 +167,7 @@ if (!function_exists('hg_inventory_fetch_owners')) {
 if (!function_exists('hg_inventory_resolve_id')) {
     function hg_inventory_resolve_id(mysqli $link, string $table, string $raw): int
     {
-        if (!in_array($table, ['fact_items', 'dim_item_types'], true)) return 0;
+        if (!in_array($table, ['public_fact_items', 'dim_item_types'], true)) return 0;
         $raw = trim(rawurldecode($raw));
         if ($raw === '') return 0;
         if (preg_match('/^\d+$/', $raw)) return (int)$raw;
@@ -186,7 +186,7 @@ if (!function_exists('hg_inventory_fetch_mobile_item')) {
         $stmt = mysqli_prepare(
             $link,
             "SELECT i.*, t.name AS type_name, t.pretty_id AS type_pretty, COALESCE(b.name, '') AS origin
-             FROM fact_items i
+             FROM public_fact_items i
              LEFT JOIN dim_item_types t ON t.id = i.item_type_id
              LEFT JOIN dim_bibliographies b ON b.id = i.bibliography_id
              WHERE i.id = ? LIMIT 1"
@@ -257,7 +257,7 @@ if (!function_exists('hg_inventory_fetch_mobile_items_by_type')) {
                     i.image_url AS item_img, i.description, i.item_type_id,
                     t.name AS item_category, t.pretty_id AS item_type_pretty,
                     COALESCE(b.name, '') AS item_origin
-             FROM fact_items i
+             FROM public_fact_items i
              LEFT JOIN dim_item_types t ON t.id = i.item_type_id
              LEFT JOIN dim_bibliographies b ON b.id = i.bibliography_id
              WHERE i.item_type_id = ?
@@ -285,7 +285,7 @@ if (!function_exists('hg_inventory_fetch_mobile_types')) {
             "SELECT t.id, t.name, t.pretty_id, COUNT(i.id) AS item_count,
                     MIN(NULLIF(i.image_url, '')) AS cover_image
              FROM dim_item_types t
-             LEFT JOIN fact_items i ON i.item_type_id = t.id
+             LEFT JOIN public_fact_items i ON i.item_type_id = t.id
              GROUP BY t.id, t.name, t.pretty_id
              ORDER BY t.name ASC, t.id ASC"
         );
@@ -306,7 +306,7 @@ if (!function_exists('hg_inventory_fetch_mobile_catalog')) {
                     i.image_url AS item_img, i.description, i.item_type_id,
                     t.name AS item_category, t.pretty_id AS item_type_pretty,
                     COALESCE(b.name, '') AS item_origin
-             FROM fact_items i
+             FROM public_fact_items i
              LEFT JOIN dim_item_types t ON t.id = i.item_type_id
              LEFT JOIN dim_bibliographies b ON b.id = i.bibliography_id
              ORDER BY t.name ASC, i.name ASC, i.id ASC"

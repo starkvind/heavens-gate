@@ -19,7 +19,7 @@ if (empty($docsRows) && empty($externalRows)) {
           $docTitle = trim((string)($row['title'] ?? ''));
           $docSection = trim((string)($row['section_name'] ?? ''));
           $docRel = trim((string)($row['relation_label'] ?? ''));
-          $docHref = $docId > 0 ? pretty_url($link, 'fact_docs', '/documents', $docId) : '#';
+          $docHref = $docId > 0 ? pretty_url($link, 'public_fact_docs', '/documents', $docId) : '#';
           $meta = $docSection !== '' ? $docSection : 'Documento';
           if ($docRel !== '') {
             $meta .= ' | ' . $docRel;

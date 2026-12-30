@@ -21,7 +21,7 @@ if (!function_exists('hg_documents_has_column')) {
             'bridge_characters_docs' => ['sort_order'],
             'dim_doc_categories' => ['sort_order'],
             'fact_characters' => ['alias', 'character_kind', 'gender', 'image_url', 'status_id'],
-            'fact_docs' => ['bibliography_id', 'pretty_id', 'section_id', 'source'],
+            'public_fact_docs' => ['bibliography_id', 'pretty_id', 'section_id', 'source'],
         ];
         return isset($schema[$table]) && in_array($column, $schema[$table], true);
     }
@@ -37,7 +37,7 @@ if (!function_exists('hg_documents_fetch_catalog')) {
                     d2.title AS document_name,
                     d.kind AS document_category,
                     COALESCE(nb.name, '') AS document_origin
-             FROM fact_docs d2
+             FROM public_fact_docs d2
              LEFT JOIN dim_doc_categories d ON d2.section_id = d.id
              LEFT JOIN dim_bibliographies nb ON d2.bibliography_id = nb.id
              ORDER BY d.sort_order"
@@ -61,7 +61,7 @@ if (!function_exists('hg_documents_fetch_detail')) {
         $stmt = mysqli_prepare(
             $link,
             "SELECT dz.title, d.kind AS section_id, dz.content, dz.source
-             FROM fact_docs dz
+             FROM public_fact_docs dz
              LEFT JOIN dim_doc_categories d ON d.id = dz.section_id
              WHERE dz.id = ? LIMIT 1"
         );
@@ -139,15 +139,15 @@ if (!function_exists('hg_documents_resolve_id')) {
         if ($raw === '') return 0;
         if (preg_match('/^\d+$/', $raw)) return (int)$raw;
         if (function_exists('resolve_pretty_id')) {
-            $resolved = resolve_pretty_id($link, 'fact_docs', $raw);
+            $resolved = resolve_pretty_id($link, 'public_fact_docs', $raw);
             if ((int)$resolved > 0) return (int)$resolved;
         }
         if (!function_exists('slugify_pretty_id')) return 0;
 
-        $prettyExpr = hg_documents_has_column($link, 'fact_docs', 'pretty_id')
+        $prettyExpr = hg_documents_has_column($link, 'public_fact_docs', 'pretty_id')
             ? "COALESCE(pretty_id, '')"
             : "''";
-        $result = mysqli_query($link, "SELECT id, title, {$prettyExpr} AS pretty_id FROM fact_docs");
+        $result = mysqli_query($link, "SELECT id, title, {$prettyExpr} AS pretty_id FROM public_fact_docs");
         if (!$result) return 0;
 
         $resolvedId = 0;
@@ -167,11 +167,11 @@ if (!function_exists('hg_documents_resolve_id')) {
 if (!function_exists('hg_documents_fetch_mobile_catalog')) {
     function hg_documents_fetch_mobile_catalog(mysqli $link): ?array
     {
-        $hasPretty = hg_documents_has_column($link, 'fact_docs', 'pretty_id');
-        $hasBibliography = hg_documents_has_column($link, 'fact_docs', 'bibliography_id')
+        $hasPretty = hg_documents_has_column($link, 'public_fact_docs', 'pretty_id');
+        $hasBibliography = hg_documents_has_column($link, 'public_fact_docs', 'bibliography_id')
             && hg_documents_has_table($link, 'dim_bibliographies');
         $hasCategories = hg_documents_has_table($link, 'dim_doc_categories')
-            && hg_documents_has_column($link, 'fact_docs', 'section_id');
+            && hg_documents_has_column($link, 'public_fact_docs', 'section_id');
         $prettyExpr = $hasPretty ? "COALESCE(d.pretty_id, '')" : "''";
         $categoryJoin = $hasCategories ? 'LEFT JOIN dim_doc_categories cat ON cat.id = d.section_id' : '';
         $categoryExpr = $hasCategories ? "COALESCE(cat.kind, '')" : "''";
@@ -185,7 +185,7 @@ if (!function_exists('hg_documents_fetch_mobile_catalog')) {
             $link,
             "SELECT d.id, {$prettyExpr} AS pretty_id, d.title, {$categoryExpr} AS category,
                     {$biblioExpr} AS origin, d.content
-             FROM fact_docs d
+             FROM public_fact_docs d
              {$categoryJoin}
              {$biblioJoin}
              ORDER BY {$categoryOrder} d.title ASC, d.id ASC"
@@ -202,12 +202,12 @@ if (!function_exists('hg_documents_fetch_mobile_detail')) {
     function hg_documents_fetch_mobile_detail(mysqli $link, int $documentId): ?array
     {
         if ($documentId <= 0) return null;
-        $hasPretty = hg_documents_has_column($link, 'fact_docs', 'pretty_id');
-        $hasSource = hg_documents_has_column($link, 'fact_docs', 'source');
-        $hasBibliography = hg_documents_has_column($link, 'fact_docs', 'bibliography_id')
+        $hasPretty = hg_documents_has_column($link, 'public_fact_docs', 'pretty_id');
+        $hasSource = hg_documents_has_column($link, 'public_fact_docs', 'source');
+        $hasBibliography = hg_documents_has_column($link, 'public_fact_docs', 'bibliography_id')
             && hg_documents_has_table($link, 'dim_bibliographies');
         $hasCategories = hg_documents_has_table($link, 'dim_doc_categories')
-            && hg_documents_has_column($link, 'fact_docs', 'section_id');
+            && hg_documents_has_column($link, 'public_fact_docs', 'section_id');
         $prettyExpr = $hasPretty ? "COALESCE(d.pretty_id, '')" : "''";
         $sourceExpr = $hasSource ? "COALESCE(d.source, '')" : "''";
         $categoryJoin = $hasCategories ? 'LEFT JOIN dim_doc_categories cat ON cat.id = d.section_id' : '';
@@ -219,7 +219,7 @@ if (!function_exists('hg_documents_fetch_mobile_detail')) {
             $link,
             "SELECT d.id, {$prettyExpr} AS pretty_id, d.title, d.content, {$sourceExpr} AS source,
                     {$categoryExpr} AS category, {$biblioExpr} AS origin
-             FROM fact_docs d
+             FROM public_fact_docs d
              {$categoryJoin}
              {$biblioJoin}
              WHERE d.id = ? LIMIT 1"

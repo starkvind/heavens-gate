@@ -2,6 +2,7 @@
 
 include_once(__DIR__ . '/../../helpers/maps.php');
 require_once(__DIR__ . '/../../domains/maps/queries.php');
+require_once(__DIR__ . '/../../domains/spoilers/presentation.php');
 
 hg_maps_require_connection($link);
 
@@ -50,6 +51,10 @@ $defaultFilters = [
 $categories = hg_maps_query_fetch_categories($link, $schema, $defaultFilters, $mapNamesById);
 $initialPois = hg_maps_query_fetch_pois($link, $schema, $defaultFilters, $mapNamesById);
 $initialAreas = hg_maps_query_fetch_areas($link, (int)$selectedMap['id'], 0);
+foreach ($initialAreas as &$area) {
+    $area['revelations'] = hg_spoilers_public_layers($link, 'map_area', (int)$area['id']);
+}
+unset($area);
 $tile = hg_maps_tile_for_map($selectedMap);
 $bounds = hg_maps_map_bounds($selectedMap);
 
@@ -151,6 +156,7 @@ $mainConfig = [
       <div id="hg-map"></div>
     </div>
   </section>
+  <?= hg_spoilers_public_html($link, 'map', (int)$selectedMap['id']) ?>
 
   <details class="chapter-block map-collapse"<?= $allowGlobalPoiScope ? ' open' : '' ?>>
     <summary class="map-collapse-summary">Explorar</summary>

@@ -253,4 +253,6 @@ echo "<script>
 </script>";
 
 echo "</div>";
+require_once __DIR__ . '/../../domains/spoilers/presentation.php';
+echo hg_spoilers_public_html($link, 'chapter', $chapter_numberId);
 ?>

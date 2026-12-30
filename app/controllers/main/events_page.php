@@ -3,6 +3,7 @@ include_once(__DIR__ . '/../../helpers/public_response.php');
 include_once(__DIR__ . '/../../helpers/pretty.php');
 include_once(__DIR__ . '/../../helpers/character_avatar.php');
 include_once(__DIR__ . '/../../domains/timeline/queries.php');
+require_once(__DIR__ . '/../../domains/spoilers/presentation.php');
 
 if (!$link) {
     hg_public_log_error('events_page', 'missing DB connection');
@@ -40,17 +41,18 @@ if (!function_exists('hg_ev_event_url')) {
     }
 }
 
-if (!hg_timeline_table_exists($link, 'fact_timeline_events')) {
+if (!hg_timeline_table_exists($link, 'public_fact_timeline_events')) {
     if (!defined('HG_MOBILE_TIMELINE_EMBED') || !HG_MOBILE_TIMELINE_EMBED) { include('app/partials/main_nav_bar.php'); }
     if (function_exists('hg_page_register_stylesheet')) hg_page_register_stylesheet('/assets/css/hg-events.css');
     else echo '<link rel="stylesheet" href="/assets/css/hg-events.css">';
-    echo "<div class='event-page'><div class='events-empty'>No existe la tabla fact_timeline_events en esta base de datos.</div></div>";
+    echo "<div class='event-page'><div class='events-empty'>No existe la tabla public_fact_timeline_events en esta base de datos.</div></div>";
     return;
 }
 
 $rawEvent = hg_request_param($hgRequest, 'event');
 $eventId = hg_timeline_resolve_event_id($link, $rawEvent);
 if ($eventId <= 0) {
+    http_response_code(404);
     if (!defined('HG_MOBILE_TIMELINE_EMBED') || !HG_MOBILE_TIMELINE_EMBED) { include('app/partials/main_nav_bar.php'); }
     if (function_exists('hg_page_register_stylesheet')) hg_page_register_stylesheet('/assets/css/hg-events.css');
     else echo '<link rel="stylesheet" href="/assets/css/hg-events.css">';
@@ -60,6 +62,7 @@ if ($eventId <= 0) {
 
 $event = hg_timeline_fetch_event($link, $eventId);
 if (!$event) {
+    http_response_code(404);
     if (!defined('HG_MOBILE_TIMELINE_EMBED') || !HG_MOBILE_TIMELINE_EMBED) { include('app/partials/main_nav_bar.php'); }
     if (function_exists('hg_page_register_stylesheet')) hg_page_register_stylesheet('/assets/css/hg-events.css');
     else echo '<link rel="stylesheet" href="/assets/css/hg-events.css">';
@@ -190,6 +193,7 @@ $nextHrefKey = $nextEvent ? hg_ev_event_url($nextEvent) : '';
                 <?php else: ?>
                 Sin descripcion registrada.
                 <?php endif; ?>
+                <?= hg_spoilers_public_html($link, 'timeline_event', $eventId) ?>
             </div>
         </div>
 

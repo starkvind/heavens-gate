@@ -293,7 +293,7 @@
                 <?php foreach ($items as $item): ?>
                     <?php
                         $itemType = (string)($item['type_pretty'] ?? $item['item_type_id'] ?? '');
-                        $itemSlug = function_exists('get_pretty_id') ? (get_pretty_id($link, 'fact_items', (int)($item['id'] ?? 0)) ?: (int)($item['id'] ?? 0)) : (int)($item['id'] ?? 0);
+                        $itemSlug = function_exists('get_pretty_id') ? (get_pretty_id($link, 'public_fact_items', (int)($item['id'] ?? 0)) ?: (int)($item['id'] ?? 0)) : (int)($item['id'] ?? 0);
                         $itemHref = '/inventory/' . rawurlencode($itemType) . '/' . rawurlencode((string)$itemSlug);
                     ?>
                     <div>
@@ -364,7 +364,7 @@
                         <?php foreach ($characterDocs as $doc): ?>
                             <?php
                                 $docId = (int)($doc['doc_id'] ?? 0);
-                                $docHref = hg_mobile_bio_pretty_href($link, 'fact_docs', '/documents', $docId);
+                                $docHref = hg_mobile_bio_pretty_href($link, 'public_fact_docs', '/documents', $docId);
                                 $docSection = trim((string)($doc['section_name'] ?? 'Documento'));
                                 $docRel = trim((string)($doc['relation_label'] ?? ''));
                             ?>

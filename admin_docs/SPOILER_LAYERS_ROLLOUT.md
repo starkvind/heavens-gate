@@ -280,3 +280,41 @@ por lo que cualquier estado por elemento se pierde y requiere backup.
    nada queda parcialmente visible.
 6. Revisar el historial con los eventos y ámbitos registrados; comprobar que la
    invalidación de caché ocurre tras la operación correcta.
+
+## Adaptadores por dominio (2026-12-29)
+
+`app/domains/spoilers/registry.php` es el catálogo cerrado de 32 tipos. Reutiliza
+`fact_spoiler_layers`, `fact_spoiler_layer_texts`, historial, transacciones y
+lectura pública existentes: no hay una tabla de secretos por dominio. El editor
+de personajes sigue en `/talim?s=admin_spoilers`; el editor común se abre con
+`&kind=map_poi` y permite cambiar entre mapas, localizaciones, áreas, categorías,
+eventos, documentos, capítulos, temporadas, crónicas, objetos, organizaciones,
+grupos, canciones, sistemas, recursos de sistema, razas, auspicios, tribus, dones, rituales, tótems,
+disciplinas, rasgos, méritos/defectos, acciones, maniobras, condiciones,
+arquetipos, formas, detalles de sistema y realidades.
+
+El detalle de la API de contenido entrega `revelations` solo para capas
+publicadas y campos publicados. La web pinta capas en las fichas de mapas,
+localizaciones, eventos, documentos, capítulos, objetos, poderes y reglas que
+tienen detalle propio; el popup de áreas también las pinta. Los tipos que solo
+se muestran en catálogos o listados se consultan por el detalle de la API.
+No se introducen secretos en los campos públicos legacy.
+
+La migración versionada es
+`admin_docs/migrations/20261229_spoiler_domain_adapters.sql`. Elimina la FK
+`entity_id -> fact_characters.id`, incompatible con propietarios polimórficos,
+y sustituye el CHECK de `character` por la lista cerrada de tipos. La escritura
+valida la existencia del destino en la tabla de su dominio; los borrados
+posteriores de entidades deben coordinarse con el borrado de sus capas, pues
+MariaDB ya no puede imponer una FK única sobre múltiples tablas. No cambiar
+el CHECK ni la FK a mano sin actualizar el registro y las pruebas.
+
+Orden de despliegue: respaldo de las tablas de spoilers, migración de la base
+del entorno, código del mismo entorno, auditorías y prueba funcional. Staging
+usa exclusivamente `hg_staging` y el host LAN en puerto 8443. Antes de pasar a
+producción, revisar manualmente con contenido editorial real: borrador
+invisible, campo publicado con capa oculta, publicación de capa, retirada por
+edición, HTML escapado y acceso anónimo/CSRF. La prueba reproducible es
+`.github/ci/php-spoiler-domain-functional.php`; se niega a operar fuera de
+`hg_staging`, crea fixtures mínimos y los retira al terminar. El paso a
+producción requiere validación explícita de staging.

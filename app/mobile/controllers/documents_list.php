@@ -18,7 +18,7 @@ if (!function_exists('hg_mobile_docs_list_url')) {
     function hg_mobile_docs_list_url(mysqli $link, int $id): string
     {
         return $id > 0 && function_exists('pretty_url')
-            ? pretty_url($link, 'fact_docs', '/documents', $id)
+            ? pretty_url($link, 'public_fact_docs', '/documents', $id)
             : '/documents/' . $id;
     }
 }

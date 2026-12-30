@@ -477,3 +477,6 @@ if (in_array($kind, ['gifts', 'totems'], true)) {
 }
 $metaTitle = (string)($data['name'] ?? $cfg['singular']) . ' | ' . $cfg['title'] . " | Heaven's Gate";
 hg_mpw_render_detail($link, $kind, $data);
+require_once __DIR__ . '/../../domains/spoilers/presentation.php';
+$spoilerKind = hg_spoilers_kind_for_table($cfg['table']);
+if ($spoilerKind !== null) echo hg_spoilers_public_html($link, $spoilerKind, $id);

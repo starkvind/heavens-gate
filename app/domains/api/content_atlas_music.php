@@ -20,7 +20,7 @@ function hg_content_api_atlas_config(string $resource): ?array {
             'from'=>'dim_maps m', 'id'=>'m.id', 'fields'=>['m.name','m.slug'], 'order'=>'m.name,m.id'],
         'map_pois'=>[
             'select'=>'p.id, p.pretty_id, p.name, p.description, p.thumbnail, p.latitude, p.longitude, p.map_id, m.name AS map_name, m.slug AS map_slug, p.category_id, c.name AS category_name, c.color_hex',
-            'from'=>'fact_map_pois p JOIN dim_maps m ON m.id=p.map_id LEFT JOIN dim_map_categories c ON c.id=p.category_id',
+            'from'=>'public_fact_map_pois p JOIN dim_maps m ON m.id=p.map_id LEFT JOIN dim_map_categories c ON c.id=p.category_id',
             'id'=>'p.id','fields'=>['p.name','p.pretty_id','p.description','m.name','m.slug','c.name'],'order'=>'p.name,p.id',
             'filters'=>['map_id'=>'p.map_id','category_id'=>'p.category_id']],
         'map_areas'=>[
@@ -32,7 +32,7 @@ function hg_content_api_atlas_config(string $resource): ?array {
         'map_categories'=>[
             'select'=>'c.id,c.name,c.color_hex,c.sort_order','from'=>'dim_map_categories c',
             'id'=>'c.id','fields'=>['c.name'],'order'=>'c.sort_order,c.name,c.id',
-            'where'=>['(EXISTS (SELECT 1 FROM fact_map_pois p JOIN dim_maps m ON m.id=p.map_id WHERE p.category_id=c.id) OR EXISTS (SELECT 1 FROM fact_map_areas a JOIN dim_maps m ON m.id=a.map_id WHERE a.category_id=c.id))']],
+            'where'=>['(EXISTS (SELECT 1 FROM public_fact_map_pois p JOIN dim_maps m ON m.id=p.map_id WHERE p.category_id=c.id) OR EXISTS (SELECT 1 FROM fact_map_areas a JOIN dim_maps m ON m.id=a.map_id WHERE a.category_id=c.id))']],
         'soundtracks'=>[
             'select'=>$songFields,'from'=>'dim_soundtracks s','id'=>'s.id','fields'=>['s.context_title','s.title','s.artist'],'order'=>'s.context_title,s.title,s.id'],
         'soundtrack_links'=>[
@@ -41,7 +41,7 @@ function hg_content_api_atlas_config(string $resource): ?array {
             'where'=>[$validLink],'filters'=>['soundtrack_id'=>'b.soundtrack_id','object_id'=>'b.object_id','object_type'=>'b.object_type']],
         'timeline'=>[
             'select'=>'e.id,e.pretty_id,e.title,e.description,e.event_date,e.sort_date,e.date_precision,e.date_note,e.location,t.name AS type_name',
-            'from'=>'fact_timeline_events e LEFT JOIN dim_timeline_events_types t ON t.id=e.event_type_id',
+            'from'=>'public_fact_timeline_events e LEFT JOIN dim_timeline_events_types t ON t.id=e.event_type_id',
             'id'=>'e.id','fields'=>['e.title','e.description','e.location','t.name'],'order'=>'COALESCE(e.sort_date,e.event_date),e.id',
             'where'=>['e.is_active=1']],
     ];
@@ -88,7 +88,7 @@ function hg_content_api_atlas_plan(string $resource,int $id,string $q,int $limit
         $where[]=$column.' = ?'; $types.=($key==='object_type'?'s':'i'); $params[]=$filters[$key];
     }
     if ($resource==='map_categories' && isset($filters['map_id'])) {
-        $where[]='(EXISTS (SELECT 1 FROM fact_map_pois p WHERE p.category_id=c.id AND p.map_id=?) OR EXISTS (SELECT 1 FROM fact_map_areas a WHERE a.category_id=c.id AND a.map_id=?))';
+        $where[]='(EXISTS (SELECT 1 FROM public_fact_map_pois p WHERE p.category_id=c.id AND p.map_id=?) OR EXISTS (SELECT 1 FROM fact_map_areas a WHERE a.category_id=c.id AND a.map_id=?))';
         $types.='ii'; $params[]=$filters['map_id']; $params[]=$filters['map_id'];
     }
     if ($resource==='soundtracks' && isset($filters['object_type'])) {
@@ -166,6 +166,9 @@ function hg_content_api_atlas_handle(mysqli $link,string $resource,int $id,strin
                     if (count($related)>100) $item[$key.'_has_more']=true;
                 }
             }
+            require_once __DIR__.'/../spoilers/queries.php';
+            $spoilerKind=hg_spoilers_api_kind($resource);
+            if ($spoilerKind !== null) $item['revelations']=hg_spoilers_public_layers($link,$spoilerKind,$id);
             $send(['ok'=>true,'resource'=>$resource,'item'=>$item]); return;
         }
         $send(['ok'=>true,'resource'=>$resource,'items'=>$items,'page'=>$page,'limit'=>$limit,'has_more'=>$more]);

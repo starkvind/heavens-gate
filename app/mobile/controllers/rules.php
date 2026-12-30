@@ -239,3 +239,8 @@ $pageTitle2 = $name;
     <?php foreach ($sections as [$label,$html]): if (trim(strip_tags((string)$html))==='') continue; ?><section class="hg-mobile-section hg-mobile-prose hg-mobile-rich-body"><h2><?= hg_mobile_rules_h($label) ?></h2><?= hg_render_rich_html((string)$html) ?></section><?php endforeach; ?>
     <?php if ($owners): ?><section class="hg-mobile-section"><h2>Personajes relacionados</h2><div class="hg-mobile-character-list" data-mobile-paginated data-mobile-search="1" data-page-size="20" data-search-placeholder="Buscar personajes"><?php foreach ($owners as $owner) hg_mobile_rules_character_card($link, $owner); ?></div></section><?php endif; ?>
 </article>
+<?php
+require_once __DIR__ . '/../../domains/spoilers/presentation.php';
+$spoilerKind = hg_spoilers_kind_for_table($cfg['table']);
+if ($spoilerKind !== null) echo hg_spoilers_public_html($link, $spoilerKind, $id);
+?>

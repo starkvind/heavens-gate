@@ -48,6 +48,8 @@ function hg_content_api_structure_handle(
                 $data['members'] = array_slice($members, 0, 100);
                 $data['members_truncated'] = count($members) > 100;
             }
+            require_once __DIR__ . '/../spoilers/queries.php';
+            $data['revelations'] = hg_spoilers_public_layers($link, $resource === 'organizations' ? 'organization' : 'group', $id);
             $send(['ok'=>true,'resource'=>$resource,'item'=>$data]);
             return;
         }

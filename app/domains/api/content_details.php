@@ -115,12 +115,12 @@ function hg_content_api_detail(mysqli $link,string $resource,int $id): ?array {
 function hg_content_api_basic_detail(mysqli $link,string $resource,int $id): ?array {
     // Explicit public-content columns only; never expose arbitrary row fields.
     $queries=[
-        'objetos'=>'SELECT id,pretty_id,name,description FROM fact_items WHERE id = ?',
+        'objetos'=>'SELECT id,pretty_id,name,description FROM public_fact_items WHERE id = ?',
         'razas'=>'SELECT id,pretty_id,name,description,system_id FROM dim_breeds WHERE id = ?',
         'auspicios'=>'SELECT id,pretty_id,name,description,system_id FROM dim_auspices WHERE id = ?',
         'tribus'=>'SELECT id,pretty_id,name,description,system_id FROM dim_tribes WHERE id = ?',
         'misc_sistemas'=>'SELECT id,pretty_id,name,description,kind,system_name FROM fact_misc_systems WHERE id = ?',
-        'escritos'=>'SELECT id,pretty_id,title,content FROM fact_docs WHERE id = ?',
+        'escritos'=>'SELECT id,pretty_id,title,content FROM public_fact_docs WHERE id = ?',
         'cronicas'=>'SELECT id,pretty_id,name,description FROM dim_chronicles WHERE id = ?'
     ];
     if (!isset($queries[$resource])) return null;

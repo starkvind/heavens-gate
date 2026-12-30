@@ -131,7 +131,7 @@ if (!function_exists('hg_search_catalog')) {
             'escritos' => [
                 'label_html' => 'Documentos',
                 'label_text' => 'Documentos',
-                'from_sql' => 'fact_docs src',
+                'from_sql' => 'public_fact_docs src',
                 'id_expr' => 'src.id',
                 'title_expr' => 'src.title',
                 'excerpt_expr' => 'src.content',
@@ -145,7 +145,7 @@ if (!function_exists('hg_search_catalog')) {
             'objetos' => [
                 'label_html' => 'Inventario',
                 'label_text' => 'Inventario',
-                'from_sql' => 'fact_items src LEFT JOIN dim_item_types it ON it.id = src.item_type_id',
+                'from_sql' => 'public_fact_items src LEFT JOIN dim_item_types it ON it.id = src.item_type_id',
                 'id_expr' => 'src.id',
                 'title_expr' => 'src.name',
                 'excerpt_expr' => 'src.description',

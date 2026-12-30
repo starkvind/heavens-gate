@@ -76,4 +76,6 @@ if ($conditionOwners) {
     }
     echo '</div></div></section>';
 } else echo $infoHtml;
+require_once __DIR__ . '/../../domains/spoilers/presentation.php';
+echo hg_spoilers_public_html($link, 'condition', $conditionId);
 ?>

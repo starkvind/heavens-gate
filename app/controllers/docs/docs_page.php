@@ -2,6 +2,7 @@
 include_once(__DIR__ . '/../../helpers/character_avatar.php');
 include_once(__DIR__ . '/../../helpers/public_response.php');
 require_once(__DIR__ . '/../../domains/documents/queries.php');
+require_once(__DIR__ . '/../../domains/spoilers/presentation.php');
 require_once(__DIR__ . '/../../helpers/html_sanitizer.php');
 
 if (!function_exists('h')) {
@@ -17,7 +18,7 @@ if (!$link) {
 
 // Obtener id o pretty-id
 $docRaw = hg_request_param($hgRequest, 'document');
-$docId = resolve_pretty_id($link, 'fact_docs', (string)$docRaw) ?? 0;
+$docId = resolve_pretty_id($link, 'public_fact_docs', (string)$docRaw) ?? 0;
 if ($docId <= 0) {
   hg_public_render_not_found('Documento no encontrado', 'El documento solicitado no esta disponible.', true);
   return;
@@ -78,6 +79,7 @@ if (function_exists('hg_page_register_stylesheet')) {
 
       <div class="doc-body">
         <?= $texto /* HTML guardado */ ?>
+        <?= hg_spoilers_public_html($link, 'document', $docId) ?>
       </div>
 
       <?php if (trim(strip_tags($source)) !== ''): ?>

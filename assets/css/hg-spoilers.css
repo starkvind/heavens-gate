@@ -1,0 +1,9 @@
+.hg-revelations {
+  display: contents;
+}
+
+.hg-revelation {
+  display: contents;
+}
+
+.hg-revelation p { color: inherit; font: inherit; line-height: inherit; overflow-wrap: anywhere; }

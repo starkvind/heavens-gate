@@ -12,15 +12,15 @@ if (!function_exists('hg_public_status_count')) {
             'fact_characters' => true,
             'dim_organizations' => true,
             'dim_groups' => true,
-            'fact_timeline_events' => true,
-            'fact_docs' => true,
-            'fact_items' => true,
+            'public_fact_timeline_events' => true,
+            'public_fact_docs' => true,
+            'public_fact_items' => true,
             'fact_gifts' => true,
             'fact_rites' => true,
             'fact_discipline_powers' => true,
             'dim_systems' => true,
             'dim_maps' => true,
-            'fact_map_pois' => true,
+            'public_fact_map_pois' => true,
         ];
         if (!isset($allowed[$table])) {
             return null;
@@ -55,13 +55,13 @@ if (!function_exists('hg_public_status_metrics')) {
             'Personajes' => hg_public_status_count($link, 'fact_characters'),
             'Organizaciones' => hg_public_status_count($link, 'dim_organizations'),
             'Grupos y manadas' => hg_public_status_count($link, 'dim_groups'),
-            'Eventos' => hg_public_status_count($link, 'fact_timeline_events', 'is_active = 1'),
-            'Documentos' => hg_public_status_count($link, 'fact_docs'),
-            'Objetos' => hg_public_status_count($link, 'fact_items'),
+            'Eventos' => hg_public_status_count($link, 'public_fact_timeline_events', 'is_active = 1'),
+            'Documentos' => hg_public_status_count($link, 'public_fact_docs'),
+            'Objetos' => hg_public_status_count($link, 'public_fact_items'),
             'Poderes' => $powers,
             'Sistemas de juego' => hg_public_status_count($link, 'dim_systems'),
             'Mapas' => hg_public_status_count($link, 'dim_maps'),
-            'Puntos de interés' => hg_public_status_count($link, 'fact_map_pois'),
+            'Puntos de interés' => hg_public_status_count($link, 'public_fact_map_pois'),
         ];
     }
 }

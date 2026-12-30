@@ -184,3 +184,7 @@ $members = $hasCharacterChronicle ? hg_chronicles_fetch_mobile_members($link, $c
         </div>
     </section>
 </article>
+<?php
+require_once __DIR__ . '/../../domains/spoilers/presentation.php';
+echo hg_spoilers_public_html($link, 'chronicle', $chronicleId);
+?>

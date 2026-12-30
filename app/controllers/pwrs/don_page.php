@@ -213,4 +213,8 @@ if ($resultQueryDon) {
 } else {
     echo "<p>Error: Don no encontrado.</p>";
 }
+if ($resultQueryDon) {
+    require_once __DIR__ . '/../../domains/spoilers/presentation.php';
+    echo hg_spoilers_public_html($link, 'gift', $donPageID);
+}
 ?>

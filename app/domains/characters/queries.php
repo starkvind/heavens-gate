@@ -31,7 +31,7 @@ if (!function_exists('hg_characters_has_column')) {
             'dim_seasons' => ['season_kind'],
             'dim_groups' => [],
             'fact_characters' => [],
-            'fact_timeline_events' => ['date_note', 'date_precision', 'event_type_id', 'is_active', 'pretty_id', 'sort_date'],
+            'public_fact_timeline_events' => ['date_note', 'date_precision', 'event_type_id', 'is_active', 'pretty_id', 'sort_date'],
         ];
         return isset($schema[$table]) && in_array($column, $schema[$table], true);
     }
@@ -543,7 +543,7 @@ if (!function_exists('hg_characters_table_exists')) {
             'dim_systems_resources' => true,
             'dim_timeline_events_types' => true,
             'fact_misc_systems' => true,
-            'fact_timeline_events' => true,
+            'public_fact_timeline_events' => true,
         ];
         return isset($tables[$table]);
     }
@@ -824,7 +824,7 @@ if (!function_exists('hg_characters_fetch_items')) {
             "SELECT o.id, o.pretty_id AS item_pretty, o.name, o.item_type_id,
                     t.pretty_id AS type_pretty, COALESCE(t.name, '') AS item_type_name
              FROM bridge_characters_items b
-             JOIN fact_items o ON o.id = b.item_id
+             JOIN public_fact_items o ON o.id = b.item_id
              LEFT JOIN dim_item_types t ON t.id = o.item_type_id
              WHERE b.character_id = ?
              ORDER BY o.item_type_id, o.name"
@@ -1138,19 +1138,19 @@ if (!function_exists('hg_characters_fetch_birth_event')) {
             'date_note' => '',
         ];
         if ($characterId <= 0
-            || !hg_characters_table_exists($link, 'fact_timeline_events')
+            || !hg_characters_table_exists($link, 'public_fact_timeline_events')
             || !hg_characters_table_exists($link, 'bridge_timeline_events_characters')) {
             return $fallback;
         }
 
         $hasTypeTable = hg_characters_table_exists($link, 'dim_timeline_events_types');
-        $hasEventTypeId = hg_characters_has_column($link, 'fact_timeline_events', 'event_type_id');
-        $hasKind = hg_characters_has_column($link, 'fact_timeline_events', 'kind');
-        $hasPretty = hg_characters_has_column($link, 'fact_timeline_events', 'pretty_id');
-        $hasPrecision = hg_characters_has_column($link, 'fact_timeline_events', 'date_precision');
-        $hasNote = hg_characters_has_column($link, 'fact_timeline_events', 'date_note');
-        $hasSortDate = hg_characters_has_column($link, 'fact_timeline_events', 'sort_date');
-        $hasActive = hg_characters_has_column($link, 'fact_timeline_events', 'is_active');
+        $hasEventTypeId = hg_characters_has_column($link, 'public_fact_timeline_events', 'event_type_id');
+        $hasKind = hg_characters_has_column($link, 'public_fact_timeline_events', 'kind');
+        $hasPretty = hg_characters_has_column($link, 'public_fact_timeline_events', 'pretty_id');
+        $hasPrecision = hg_characters_has_column($link, 'public_fact_timeline_events', 'date_precision');
+        $hasNote = hg_characters_has_column($link, 'public_fact_timeline_events', 'date_note');
+        $hasSortDate = hg_characters_has_column($link, 'public_fact_timeline_events', 'sort_date');
+        $hasActive = hg_characters_has_column($link, 'public_fact_timeline_events', 'is_active');
 
         $precisionExpr = $hasPrecision ? 'e.date_precision' : "'day'";
         $noteExpr = $hasNote ? 'e.date_note' : 'NULL';
@@ -1194,7 +1194,7 @@ if (!function_exists('hg_characters_fetch_birth_event')) {
 
         $sql = "
             SELECT e.event_date, {$precisionExpr} AS date_precision, {$noteExpr} AS date_note
-            FROM fact_timeline_events e
+            FROM public_fact_timeline_events e
             LEFT JOIN bridge_timeline_events_characters bec ON bec.event_id = e.id
             {$joinTypes}
             WHERE (bec.character_id = ?" . ($hasPretty ? ' OR e.pretty_id = ' . $prettyIdSql : '') . ")

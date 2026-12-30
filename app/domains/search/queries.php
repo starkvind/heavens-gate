@@ -7,7 +7,7 @@ if (!function_exists('hg_search_query_item_slug_row')) {
         $stmt = mysqli_prepare(
             $link,
             "SELECT i.pretty_id AS item_pretty, t.pretty_id AS type_pretty, t.id AS type_id
-             FROM fact_items i
+             FROM public_fact_items i
              LEFT JOIN dim_item_types t ON t.id = i.item_type_id
              WHERE i.id = ? LIMIT 1"
         );

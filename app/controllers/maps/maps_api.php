@@ -2,6 +2,7 @@
 
 include_once(__DIR__ . '/../../helpers/maps.php');
 require_once(__DIR__ . '/../../domains/maps/queries.php');
+require_once(__DIR__ . '/../../domains/spoilers/queries.php');
 
 // Separate write-only operational action; public map queries remain unchanged.
 if (hg_request_query_param($hgRequest, 'ajax') === 'tile_telemetry') {
@@ -113,6 +114,10 @@ switch ($action) {
     case 'areas':
         $categoryId = (int)hg_request_query_param($hgRequest, 'category_id');
         $items = hg_maps_query_fetch_areas($link, (int)$selectedMap['id'], $categoryId);
+        foreach ($items as &$area) {
+            $area['revelations'] = hg_spoilers_public_layers($link, 'map_area', (int)$area['id']);
+        }
+        unset($area);
         $jsonResponse([
             'ok' => true,
             'count' => count($items),

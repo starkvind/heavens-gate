@@ -140,3 +140,5 @@ if ($typePack === 1) {
 
 include __DIR__ . '/../../partials/main_nav_bar.php';
 include __DIR__ . '/../../views/organizations/detail.php';
+require_once __DIR__ . '/../../domains/spoilers/presentation.php';
+echo hg_spoilers_public_html($link, $typePack === 2 ? 'organization' : 'group', $packId);

@@ -194,4 +194,8 @@ if ($resultQueryTotem) {
 } else {
     echo "<p>Error: Tótem no encontrado.</p>";
 }
+if ($resultQueryTotem) {
+    require_once __DIR__ . '/../../domains/spoilers/presentation.php';
+    echo hg_spoilers_public_html($link, 'totem', $totemPageID);
+}
 ?>

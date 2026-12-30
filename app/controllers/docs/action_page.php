@@ -52,3 +52,7 @@ elseif (!str_contains($image, '/')) $image = 'img/actions/' . $image;
     </div>
     <?php if (trim((string)$action['text']) !== ''): ?><div class="power-card__desc"><div class="power-card__desc-title">Descripción</div><div class="power-card__desc-body"><?= $action['text'] ?></div></div><?php endif; ?>
 </div>
+<?php
+require_once __DIR__ . '/../../domains/spoilers/presentation.php';
+echo hg_spoilers_public_html($link, 'action', $actionId);
+?>

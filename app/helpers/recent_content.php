@@ -1,4 +1,4 @@
-﻿<?php
+<?php
 // Shared, route-aware feed for the public home pages.
 
 if (!function_exists('hg_recent_content_feed')) {
@@ -55,9 +55,9 @@ if (!function_exists('hg_recent_content_feed')) {
                 ON u.entity_type = 'chronicle' AND chr.id = u.entity_id
             LEFT JOIN dim_organizations org
                 ON u.entity_type = 'organization' AND org.id = u.entity_id
-            LEFT JOIN fact_docs doc
+            LEFT JOIN public_fact_docs doc
                 ON u.entity_type = 'document' AND doc.id = u.entity_id
-            LEFT JOIN fact_items i
+            LEFT JOIN public_fact_items i
                 ON u.entity_type = 'item' AND i.id = u.entity_id
             LEFT JOIN fact_gifts g
                 ON u.entity_type = 'gift' AND g.id = u.entity_id
@@ -65,7 +65,7 @@ if (!function_exists('hg_recent_content_feed')) {
                 ON u.entity_type = 'rite' AND r.id = u.entity_id
             LEFT JOIN dim_systems s
                 ON u.entity_type = 'system' AND s.id = u.entity_id
-            LEFT JOIN fact_timeline_events te
+            LEFT JOIN public_fact_timeline_events te
                 ON u.entity_type = 'timeline_event' AND te.id = u.entity_id
             WHERE
                 (u.entity_type = 'chapter' AND ch.id IS NOT NULL)

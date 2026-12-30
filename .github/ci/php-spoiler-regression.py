@@ -13,6 +13,8 @@ def read(path: str) -> str:
 
 admin = read("app/domains/spoilers/admin.php")
 controller = read("app/controllers/admin/admin_spoilers.php")
+entity_controller = read("app/controllers/admin/admin_spoiler_entities.php")
+entity_admin = read("app/domains/spoilers/entity_admin.php")
 public = read("app/domains/spoilers/queries.php")
 rollout = read("admin_docs/SPOILER_LAYERS_ROLLOUT.md")
 registry = read("app/helpers/admin_sections.php")
@@ -44,6 +46,9 @@ checks = {
         token in rollout for token in ("INT UNSIGNED", "utf8mb4_unicode_ci", "is_published", "subject_type")
     ),
     "ajax route enabled": "'admin_spoilers' => ['target' => 'admin_spoilers.php', 'normal' => true, 'ajax' => true]" in registry,
+    "domain editor authenticated through parent": "hg_admin_require_session(false)" in controller and "require __DIR__ . '/admin_spoiler_entities.php'" in controller,
+    "domain editor csrf": "hg_admin_csrf_valid(" in entity_controller,
+    "domain editor uses atomic writes": "hg_spoilers_admin_transaction(" in entity_admin,
     "ajax JSON contract": all(token in controller for token in ("hg_admin_is_ajax_request", "hg_admin_json_success", "hg_admin_json_error")),
     "in-page confirm modal": "spoilerConfirmModal" in controller and "spoilerConfirmModal" in spoiler_js,
     "no native confirm": re.search(r"\b(?:window\.)?confirm\s*\(", controller) is None and re.search(r"\b(?:window\.)?confirm\s*\(", spoiler_js) is None,
@@ -56,7 +61,7 @@ for name, ok in checks.items():
         errors.append(name)
 
 for path in (ROOT / "app/controllers").rglob("*.php"):
-    if path.relative_to(ROOT).as_posix() == "app/controllers/admin/admin_spoilers.php":
+    if path.relative_to(ROOT).as_posix() in {"app/controllers/admin/admin_spoilers.php", "app/controllers/admin/admin_spoiler_entities.php"}:
         continue
     source = path.read_text(encoding="utf-8", errors="replace")
     if re.search(r"\b(?:fact_spoiler_layers|bridge_spoiler_character_relations|fact_spoiler_layer_texts)\b", source):
@@ -64,7 +69,7 @@ for path in (ROOT / "app/controllers").rglob("*.php"):
 
 for path in (ROOT / "app").rglob("*.php"):
     relative = path.relative_to(ROOT).as_posix()
-    if relative in {"app/domains/spoilers/admin.php", "app/controllers/admin/admin_spoilers.php"}:
+    if relative in {"app/domains/spoilers/admin.php", "app/domains/spoilers/entity_admin.php", "app/controllers/admin/admin_spoilers.php", "app/controllers/admin/admin_spoiler_entities.php"}:
         continue
     source = path.read_text(encoding="utf-8", errors="replace")
     if re.search(r"\bhg_spoilers_admin_", source) or re.search(r"spoilers/admin\.php", source):

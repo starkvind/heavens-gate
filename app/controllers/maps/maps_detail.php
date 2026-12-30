@@ -2,12 +2,14 @@
 
 include_once(__DIR__ . '/../../helpers/maps.php');
 require_once(__DIR__ . '/../../domains/maps/queries.php');
+require_once(__DIR__ . '/../../domains/spoilers/presentation.php');
 
 hg_maps_require_connection($link);
 
 $schema = hg_maps_query_schema_info($link);
 $poiId = hg_maps_query_resolve_poi_id($link, hg_request_param($hgRequest, 'poi'), $schema);
 if ($poiId <= 0) {
+    http_response_code(404);
     echo "<div class='bioTextData'><fieldset class='bioSeccion'><legend>POI</legend>Id invalido.</fieldset></div>";
     return;
 }
@@ -15,6 +17,7 @@ if ($poiId <= 0) {
 $poi = hg_maps_query_fetch_poi_detail($link, $schema, $poiId);
 
 if (!$poi) {
+    http_response_code(404);
     echo "<div class='bioTextData'><fieldset class='bioSeccion'><legend>POI</legend>No existe el punto solicitado.</fieldset></div>";
     return;
 }
@@ -74,9 +77,13 @@ if (function_exists('setMetaFromPage')) {
         <?php if (!empty($poi['description'])): ?>
           <div class="map-detail-description">
             <?= nl2br(htmlspecialchars((string)$poi['description'], ENT_QUOTES, 'UTF-8')) ?>
+            <?= hg_spoilers_public_html($link, 'map_poi', $poiId) ?>
           </div>
         <?php else: ?>
-          <p class="map-help-text">Este punto no tiene descripcion todavia.</p>
+          <div class="map-detail-description">
+            <p class="map-help-text">Este punto no tiene descripcion todavia.</p>
+            <?= hg_spoilers_public_html($link, 'map_poi', $poiId) ?>
+          </div>
         <?php endif; ?>
 
         <?php if (!empty($poi['map_name']) || !empty($poi['category_name'])): ?>

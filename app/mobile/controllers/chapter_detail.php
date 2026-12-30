@@ -256,3 +256,7 @@ if ($events === null) {
         </nav>
     <?php endif; ?>
 </article>
+<?php
+require_once __DIR__ . '/../../domains/spoilers/presentation.php';
+echo hg_spoilers_public_html($link, 'chapter', $chapterId);
+?>

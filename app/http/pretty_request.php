@@ -17,10 +17,10 @@ function hg_pretty_request_normalize(mysqli $link, string $route, array $query, 
         'bio_worlds' => ['t', 'dim_realities', '/characters/worlds'],
         'seegroup' => ['b', null, null],
         'seeplayer' => ['b', 'dim_players', '/players'],
-        'verdoc' => ['b', 'fact_docs', '/documents'],
-        'verobj' => ['b', 'fact_items', '/inventory/items'],
+        'verdoc' => ['b', 'public_fact_docs', '/documents'],
+        'verobj' => ['b', 'public_fact_items', '/inventory/items'],
         'inv_type' => ['t', 'dim_item_types', '/inventory/type'],
-        'seeitem' => ['b', 'fact_items', '/inventory/items'],
+        'seeitem' => ['b', 'public_fact_items', '/inventory/items'],
         'muestradon' => ['b', 'fact_gifts', '/powers/gift'],
         'tipodon' => ['b', 'dim_gift_types', '/powers/gift/type'],
         'seerite' => ['b', 'fact_rites', '/powers/rite'],
@@ -40,8 +40,8 @@ function hg_pretty_request_normalize(mysqli $link, string $route, array $query, 
         'versistdetalle' => ['b', 'dim_breeds', '/systems/detail'],
         'seechapter' => ['t', 'dim_chapters', '/chapters'],
         'temp' => ['t', 'dim_seasons', '/seasons'],
-        'timeline_event' => ['t', 'fact_timeline_events', '/timeline/event'],
-        'maps_detail' => ['id', 'fact_map_pois', '/maps/poi'],
+        'timeline_event' => ['t', 'public_fact_timeline_events', '/timeline/event'],
+        'maps_detail' => ['id', 'public_fact_map_pois', '/maps/poi'],
     ];
 
     if (!isset($paramMap[$route])) {
@@ -111,7 +111,7 @@ function hg_pretty_request_normalize(mysqli $link, string $route, array $query, 
             $typeSlug = '';
             if ($stmtItem = $link->prepare("
                 SELECT i.id, i.pretty_id AS item_pretty, t.id AS type_id, t.pretty_id AS type_pretty
-                FROM fact_items i
+                FROM public_fact_items i
                 LEFT JOIN dim_item_types t ON t.id = i.item_type_id
                 WHERE i.id = ?
                 LIMIT 1

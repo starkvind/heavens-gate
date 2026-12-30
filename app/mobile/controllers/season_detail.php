@@ -226,3 +226,7 @@ if ($kind === 'temporada' && $number > 0) {
         </nav>
     <?php endif; ?>
 </article>
+<?php
+require_once __DIR__ . '/../../domains/spoilers/presentation.php';
+echo hg_spoilers_public_html($link, 'season', $seasonId);
+?>

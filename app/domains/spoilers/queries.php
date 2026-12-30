@@ -1,4 +1,6 @@
 <?php
+require_once __DIR__ . '/registry.php';
+require_once __DIR__ . '/publication.php';
 /**
  * Public read model for editorial revelation layers.
  *
@@ -14,7 +16,7 @@
 if (!function_exists('hg_spoilers_public_layers')) {
     function hg_spoilers_public_layers(mysqli $link, string $entityKind, int $entityId): array
     {
-        if ($entityId <= 0 || $entityKind !== 'character') return [];
+        if ($entityId <= 0 || !hg_spoilers_entity_is_public($link, $entityKind, $entityId)) return [];
         try {
             $stmt = $link->prepare(
                 "SELECT id, title, content_text

@@ -9,6 +9,12 @@ if (!hg_admin_require_session(false)) {
 if (!hg_admin_require_db($link)) return;
 include_once __DIR__ . '/../../partials/admin/admin_styles.php';
 
+$spoilerEntityKind = hg_request_query_param($hgRequest, 'kind');
+if ($spoilerEntityKind !== '' && $spoilerEntityKind !== 'character') {
+    require __DIR__ . '/admin_spoiler_entities.php';
+    return;
+}
+
 if (!function_exists('hg_admin_spoiler_h')) {
     function hg_admin_spoiler_h($text): string
     {
@@ -575,6 +581,7 @@ $characterLayoutCss = '/assets/css/pages/admin-characters-layout.css';
 $characterLayoutVersion = @filemtime($_SERVER['DOCUMENT_ROOT'] . $characterLayoutCss) ?: '1';
 admin_panel_open('Revelaciones / Spoilers', '<a class="btn" data-spoiler-reset="1" href="/talim?s=admin_spoilers">Todas las capas</a>');
 ?>
+<p><a class="btn" href="/talim?s=admin_spoilers&amp;kind=map_poi">Capas de otros dominios</a></p>
 <link rel="stylesheet" href="/assets/vendor/select2/select2.min.4.1.0.css">
 <link rel="stylesheet" href="<?= hg_admin_spoiler_h($characterLayoutCss) ?>?v=<?= hg_admin_spoiler_h((string)$characterLayoutVersion) ?>">
 <p class="adm-color-muted">Estas capas son independientes de la biografía pública. La capa actúa como contenedor editorial: el lector solo recibe un campo de texto o una relación cuando <strong>la capa está publicada</strong> y <strong>ese elemento está publicado</strong>. Las capas, campos y relaciones nuevas nacen <strong>ocultos</strong>. Este editor es la única superficie que muestra también el contenido oculto.</p>

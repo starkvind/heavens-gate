@@ -164,7 +164,7 @@ function hg_request_router_inventory_item_path(mysqli $link, string $itemValue):
         return '/inventory';
     }
 
-    $resolved = resolve_pretty_id($link, 'fact_items', $itemValue);
+    $resolved = resolve_pretty_id($link, 'public_fact_items', $itemValue);
     if ($resolved === null) {
         return '/inventory/items/' . rawurlencode($itemValue);
     }
@@ -174,12 +174,12 @@ function hg_request_router_inventory_item_path(mysqli $link, string $itemValue):
         return '/inventory/items/' . rawurlencode($itemValue);
     }
 
-    $itemSlug = get_pretty_id($link, 'fact_items', $itemId) ?: (string)$itemId;
+    $itemSlug = get_pretty_id($link, 'public_fact_items', $itemId) ?: (string)$itemId;
     $typeSlug = '';
 
     if ($stmt = $link->prepare("
         SELECT t.id, t.pretty_id
-        FROM fact_items i
+        FROM public_fact_items i
         LEFT JOIN dim_item_types t ON t.id = i.item_type_id
         WHERE i.id = ?
         LIMIT 1
@@ -312,7 +312,7 @@ function hg_request_router_path_from_query(mysqli $link, array $query): ?string
             return '/players/' . rawurlencode(hg_request_router_current_pretty_or_raw($link, 'dim_players', (string)$query['b']));
         case 'verdoc':
             if (!isset($query['b'])) return '/documents';
-            return '/documents/' . rawurlencode(hg_request_router_current_pretty_or_raw($link, 'fact_docs', (string)$query['b']));
+            return '/documents/' . rawurlencode(hg_request_router_current_pretty_or_raw($link, 'public_fact_docs', (string)$query['b']));
         case 'verobj':
             if (!isset($query['b'])) return '/inventory';
             return hg_request_router_inventory_item_path($link, (string)$query['b']);
@@ -372,10 +372,10 @@ function hg_request_router_path_from_query(mysqli $link, array $query): ?string
             return '/powers/discipline/' . rawurlencode(hg_request_router_current_pretty_or_raw($link, 'fact_discipline_powers', (string)$query['b']));
         case 'timeline_event':
             if (!isset($query['t'])) return '/timeline';
-            return '/timeline/event/' . rawurlencode(hg_request_router_current_pretty_or_raw($link, 'fact_timeline_events', (string)$query['t']));
+            return '/timeline/event/' . rawurlencode(hg_request_router_current_pretty_or_raw($link, 'public_fact_timeline_events', (string)$query['t']));
         case 'maps_detail':
             if (!isset($query['id'])) return '/maps';
-            return '/maps/poi/' . rawurlencode(hg_request_router_current_pretty_or_raw($link, 'fact_map_pois', (string)$query['id']));
+            return '/maps/poi/' . rawurlencode(hg_request_router_current_pretty_or_raw($link, 'public_fact_map_pois', (string)$query['id']));
         case 'mentions':
             return trim((string)($query['type'] ?? '')) === 'episode' ? '/ajax/epis' : '/ajax/mentions';
         case 'seegroup':

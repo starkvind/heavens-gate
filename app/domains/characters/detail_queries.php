@@ -379,14 +379,14 @@ if (!function_exists('hg_characters_fetch_participation_events')) {
     {
         if ($characterId <= 0
             || !hg_characters_table_exists($link, 'bridge_timeline_events_characters')
-            || !hg_characters_table_exists($link, 'fact_timeline_events')) {
+            || !hg_characters_table_exists($link, 'public_fact_timeline_events')) {
             return [];
         }
 
         $limit = max(1, min(100, $limit));
-        $hasPretty = hg_characters_has_column($link, 'fact_timeline_events', 'pretty_id');
-        $hasTypeId = hg_characters_has_column($link, 'fact_timeline_events', 'event_type_id');
-        $hasKind = hg_characters_has_column($link, 'fact_timeline_events', 'kind');
+        $hasPretty = hg_characters_has_column($link, 'public_fact_timeline_events', 'pretty_id');
+        $hasTypeId = hg_characters_has_column($link, 'public_fact_timeline_events', 'event_type_id');
+        $hasKind = hg_characters_has_column($link, 'public_fact_timeline_events', 'kind');
         $hasTypes = $hasTypeId && hg_characters_table_exists($link, 'dim_timeline_events_types');
         $prettyExpr = $hasPretty ? 'e.pretty_id' : "''";
         $typeJoin = $hasTypes ? 'LEFT JOIN dim_timeline_events_types t ON t.id = e.event_type_id' : '';
@@ -398,7 +398,7 @@ if (!function_exists('hg_characters_fetch_participation_events')) {
             $link,
             "SELECT e.id, {$prettyExpr} AS pretty_id, e.title, e.event_date, {$typeExpr} AS type_name
              FROM bridge_timeline_events_characters bec
-             INNER JOIN fact_timeline_events e ON e.id = bec.event_id
+             INNER JOIN public_fact_timeline_events e ON e.id = bec.event_id
              {$typeJoin}
              WHERE bec.character_id = ?
              ORDER BY
@@ -514,7 +514,7 @@ if (!function_exists('hg_characters_fetch_kills')) {
                  e.event_date AS event_date
              FROM `{$deathTable}` fd
              INNER JOIN fact_characters v ON v.id = fd.character_id
-             LEFT JOIN fact_timeline_events e ON e.id = fd.death_timeline_event_id
+             LEFT JOIN public_fact_timeline_events e ON e.id = fd.death_timeline_event_id
              WHERE fd.killer_character_id = ?
                AND fd.character_id <> ?
              ORDER BY COALESCE(fd.death_date, e.event_date) DESC, fd.id DESC"
@@ -640,7 +640,7 @@ if (!function_exists('hg_characters_fetch_docs')) {
     {
         if ($characterId <= 0
             || !hg_characters_table_exists($link, 'bridge_characters_docs')
-            || !hg_characters_table_exists($link, 'fact_docs')) {
+            || !hg_characters_table_exists($link, 'public_fact_docs')) {
             return [];
         }
 
@@ -663,7 +663,7 @@ if (!function_exists('hg_characters_fetch_docs')) {
                     d.pretty_id,
                     {$categoryExpr} AS section_name
              FROM bridge_characters_docs b
-             INNER JOIN fact_docs d ON d.id = b.doc_id
+             INNER JOIN public_fact_docs d ON d.id = b.doc_id
              {$categoryJoin}
              WHERE b.character_id = ?
              ORDER BY {$order}"

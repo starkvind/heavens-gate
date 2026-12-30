@@ -19,7 +19,7 @@ if (!function_exists('hg_timeline_table_exists')) {
             'dim_seasons' => true,
             'dim_timeline_events_types' => true,
             'fact_characters' => true,
-            'fact_timeline_events' => true,
+            'public_fact_timeline_events' => true,
         ];
         return isset($tables[$table]);
     }
@@ -37,7 +37,7 @@ if (!function_exists('hg_timeline_column_exists')) {
             'dim_realities' => [],
             'dim_seasons' => ['chronicle_id'],
             'dim_timeline_events_types' => ['color_hex'],
-            'fact_timeline_events' => [
+            'public_fact_timeline_events' => [
                 'date_note', 'date_precision', 'event_type_id', 'is_active',
                 'location', 'pretty_id', 'sort_date', 'source', 'timeline',
             ],
@@ -90,17 +90,17 @@ if (!function_exists('hg_timeline_fetch_all')) {
 if (!function_exists('hg_timeline_fetch_index_rows')) {
     function hg_timeline_fetch_index_rows(mysqli $link): ?array
     {
-        if (!hg_timeline_table_exists($link, 'fact_timeline_events')) return null;
+        if (!hg_timeline_table_exists($link, 'public_fact_timeline_events')) return null;
 
-        $hasPretty = hg_timeline_column_exists($link, 'fact_timeline_events', 'pretty_id');
-        $hasSortDate = hg_timeline_column_exists($link, 'fact_timeline_events', 'sort_date');
-        $hasDatePrecision = hg_timeline_column_exists($link, 'fact_timeline_events', 'date_precision');
-        $hasDateNote = hg_timeline_column_exists($link, 'fact_timeline_events', 'date_note');
-        $hasLocation = hg_timeline_column_exists($link, 'fact_timeline_events', 'location');
-        $hasSource = hg_timeline_column_exists($link, 'fact_timeline_events', 'source');
-        $hasTimeline = hg_timeline_column_exists($link, 'fact_timeline_events', 'timeline');
-        $hasActive = hg_timeline_column_exists($link, 'fact_timeline_events', 'is_active');
-        $hasTypeId = hg_timeline_column_exists($link, 'fact_timeline_events', 'event_type_id');
+        $hasPretty = hg_timeline_column_exists($link, 'public_fact_timeline_events', 'pretty_id');
+        $hasSortDate = hg_timeline_column_exists($link, 'public_fact_timeline_events', 'sort_date');
+        $hasDatePrecision = hg_timeline_column_exists($link, 'public_fact_timeline_events', 'date_precision');
+        $hasDateNote = hg_timeline_column_exists($link, 'public_fact_timeline_events', 'date_note');
+        $hasLocation = hg_timeline_column_exists($link, 'public_fact_timeline_events', 'location');
+        $hasSource = hg_timeline_column_exists($link, 'public_fact_timeline_events', 'source');
+        $hasTimeline = hg_timeline_column_exists($link, 'public_fact_timeline_events', 'timeline');
+        $hasActive = hg_timeline_column_exists($link, 'public_fact_timeline_events', 'is_active');
+        $hasTypeId = hg_timeline_column_exists($link, 'public_fact_timeline_events', 'event_type_id');
 
         $hasTypes = hg_timeline_table_exists($link, 'dim_timeline_events_types');
         $hasTypeColor = $hasTypes && hg_timeline_column_exists($link, 'dim_timeline_events_types', 'color_hex');
@@ -181,7 +181,7 @@ if (!function_exists('hg_timeline_fetch_index_rows')) {
                        e.title, e.description, {$selectLocation}, {$selectSource}, {$selectTimeline},
                        {$typeSlugExpr} AS type_slug, {$typeNameExpr} AS type_name, {$typeColorExpr} AS type_color,
                        {$chronicleRefsExpr}, {$chronicleLineExpr}, {$realityRefsExpr}, {$realityLineExpr}
-                FROM fact_timeline_events e
+                FROM public_fact_timeline_events e
                 {$typeJoin}
                 {$chronicleJoin}
                 {$realityJoin}
@@ -201,23 +201,23 @@ if (!function_exists('hg_timeline_resolve_event_id')) {
         $raw = trim($raw);
         if ($raw === '') return 0;
         if (preg_match('/^\d+$/', $raw)) return (int)$raw;
-        return function_exists('resolve_pretty_id') ? (int)(resolve_pretty_id($link, 'fact_timeline_events', $raw) ?? 0) : 0;
+        return function_exists('resolve_pretty_id') ? (int)(resolve_pretty_id($link, 'public_fact_timeline_events', $raw) ?? 0) : 0;
     }
 }
 
 if (!function_exists('hg_timeline_fetch_event')) {
     function hg_timeline_fetch_event(mysqli $link, int $eventId): ?array
     {
-        if ($eventId <= 0 || !hg_timeline_table_exists($link, 'fact_timeline_events')) return null;
-        $hasPretty = hg_timeline_column_exists($link, 'fact_timeline_events', 'pretty_id');
-        $hasSortDate = hg_timeline_column_exists($link, 'fact_timeline_events', 'sort_date');
-        $hasDatePrecision = hg_timeline_column_exists($link, 'fact_timeline_events', 'date_precision');
-        $hasDateNote = hg_timeline_column_exists($link, 'fact_timeline_events', 'date_note');
-        $hasLocation = hg_timeline_column_exists($link, 'fact_timeline_events', 'location');
-        $hasSource = hg_timeline_column_exists($link, 'fact_timeline_events', 'source');
-        $hasTimeline = hg_timeline_column_exists($link, 'fact_timeline_events', 'timeline');
-        $hasActive = hg_timeline_column_exists($link, 'fact_timeline_events', 'is_active');
-        $hasTypeId = hg_timeline_column_exists($link, 'fact_timeline_events', 'event_type_id');
+        if ($eventId <= 0 || !hg_timeline_table_exists($link, 'public_fact_timeline_events')) return null;
+        $hasPretty = hg_timeline_column_exists($link, 'public_fact_timeline_events', 'pretty_id');
+        $hasSortDate = hg_timeline_column_exists($link, 'public_fact_timeline_events', 'sort_date');
+        $hasDatePrecision = hg_timeline_column_exists($link, 'public_fact_timeline_events', 'date_precision');
+        $hasDateNote = hg_timeline_column_exists($link, 'public_fact_timeline_events', 'date_note');
+        $hasLocation = hg_timeline_column_exists($link, 'public_fact_timeline_events', 'location');
+        $hasSource = hg_timeline_column_exists($link, 'public_fact_timeline_events', 'source');
+        $hasTimeline = hg_timeline_column_exists($link, 'public_fact_timeline_events', 'timeline');
+        $hasActive = hg_timeline_column_exists($link, 'public_fact_timeline_events', 'is_active');
+        $hasTypeId = hg_timeline_column_exists($link, 'public_fact_timeline_events', 'event_type_id');
         $hasTypes = hg_timeline_table_exists($link, 'dim_timeline_events_types');
 
         $selectPretty = $hasPretty ? 'e.pretty_id AS pretty_id' : 'CAST(e.id AS CHAR) AS pretty_id';
@@ -241,7 +241,7 @@ if (!function_exists('hg_timeline_fetch_event')) {
         $sql = "SELECT e.id, {$selectPretty}, e.title, e.description, e.event_date, {$selectSortDate},
                        {$selectDatePrecision}, {$selectDateNote}, {$selectLocation}, {$selectSource}, {$selectTimeline},
                        {$selectActive}, {$typeName} AS type_name, {$typeSlug} AS type_slug
-                FROM fact_timeline_events e {$typeJoin}
+                FROM public_fact_timeline_events e {$typeJoin}
                 WHERE e.id = ? LIMIT 1";
         $stmt = $link->prepare($sql);
         if (!$stmt) return null;
@@ -361,14 +361,14 @@ if (!function_exists('hg_timeline_fetch_event_realities')) {
 if (!function_exists('hg_timeline_fetch_neighbor')) {
     function hg_timeline_fetch_neighbor(mysqli $link, int $eventId, string $anchorDate, string $direction, array $excludedChronicleIds = []): ?array
     {
-        $hasPretty = hg_timeline_column_exists($link, 'fact_timeline_events', 'pretty_id');
-        $hasSortDate = hg_timeline_column_exists($link, 'fact_timeline_events', 'sort_date');
-        $hasActive = hg_timeline_column_exists($link, 'fact_timeline_events', 'is_active');
+        $hasPretty = hg_timeline_column_exists($link, 'public_fact_timeline_events', 'pretty_id');
+        $hasSortDate = hg_timeline_column_exists($link, 'public_fact_timeline_events', 'sort_date');
+        $hasActive = hg_timeline_column_exists($link, 'public_fact_timeline_events', 'is_active');
         $sortExpr = $hasSortDate ? 'COALESCE(e.sort_date, e.event_date)' : 'e.event_date';
         $prettyExpr = $hasPretty ? 'e.pretty_id' : 'CAST(e.id AS CHAR)';
         $op = $direction === 'prev' ? '<' : '>';
         $order = $direction === 'prev' ? 'DESC' : 'ASC';
-        $sql = "SELECT e.id, {$prettyExpr} AS pretty_id, e.title FROM fact_timeline_events e WHERE ";
+        $sql = "SELECT e.id, {$prettyExpr} AS pretty_id, e.title FROM public_fact_timeline_events e WHERE ";
         if ($hasActive) $sql .= 'e.is_active = 1 AND ';
         $sql .= "({$sortExpr} {$op} ? OR ({$sortExpr} = ? AND e.id {$op} ?))";
         $types = 'ssi';

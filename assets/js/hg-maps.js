@@ -152,6 +152,13 @@
     if (area.description) {
       parts.push('<div class="map-popup-desc">' + escapeHtml(area.description) + '</div>');
     }
+    (area.revelations || []).forEach(function (layer) {
+      parts.push('<div class="map-popup-desc"><strong>' + escapeHtml(layer.title || '') + '</strong></div>');
+      if (layer.content_text) parts.push('<div class="map-popup-desc">' + escapeHtml(layer.content_text).replace(/\n/g, '<br>') + '</div>');
+      (layer.text_fields || []).forEach(function (field) {
+        parts.push('<div class="map-popup-desc"><strong>' + escapeHtml(field.field_label || '') + '</strong><br>' + escapeHtml(field.content_text || '').replace(/\n/g, '<br>') + '</div>');
+      });
+    });
     parts.push('</div>');
     return parts.join('');
   }
@@ -480,6 +487,7 @@
           id: area.id,
           name: area.name || 'Area',
           description: area.description || '',
+          revelations: area.revelations || [],
           category_name: area.category_name || '',
           color_hex: normalizeColor(area.color_hex, DEFAULT_AREA_COLOR)
         },

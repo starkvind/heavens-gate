@@ -300,3 +300,7 @@ $characterLabel = hg_ch_count_label($characterCount, 'personaje', 'personajes');
 })();
 </script>
 <?php endif; ?>
+<?php
+require_once __DIR__ . '/../../domains/spoilers/presentation.php';
+echo hg_spoilers_public_html($link, 'chronicle', $chronicleId);
+?>

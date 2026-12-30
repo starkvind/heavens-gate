@@ -102,6 +102,9 @@ if ($id && $resource !== 'forum') {
        if ($requestedResource==='backgrounds' && $kind!=='Trasfondos') $detail=null;
     }
     if (!$detail) { $send(['ok'=>false,'error'=>'not_found'],404); return; }
+    require_once __DIR__.'/../spoilers/queries.php';
+    $spoilerKind=hg_spoilers_api_kind($resource);
+    if ($spoilerKind !== null) $detail['revelations']=hg_spoilers_public_layers($link,$spoilerKind,$id);
     $send(['ok'=>true,'resource'=>$resource,'item'=>$detail]); return;
 }
 if ($resource==='forum') {

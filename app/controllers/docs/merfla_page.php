@@ -83,4 +83,6 @@ if ($mafOwners) {
     }
     echo '</div></div><p align="right">Personajes: ' . count($mafOwners) . '</p></section>';
 } else echo $infoHtml;
+require_once __DIR__ . '/../../domains/spoilers/presentation.php';
+echo hg_spoilers_public_html($link, 'merit_flaw', (int)$merit['id']);
 ?>

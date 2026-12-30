@@ -61,7 +61,7 @@ function hg_mentions_config(): array {
             'url' => '/powers/discipline',
         ],
         'item' => [
-            'table' => 'fact_items',
+            'table' => 'public_fact_items',
             'label' => 'name',
             'pretty' => 'pretty_id',
             'url' => '/inventory',
@@ -70,7 +70,7 @@ function hg_mentions_config(): array {
         ],
         // Backward-compatible aliases for item mentions.
         'items' => [
-            'table' => 'fact_items',
+            'table' => 'public_fact_items',
             'label' => 'name',
             'pretty' => 'pretty_id',
             'url' => '/inventory',
@@ -78,7 +78,7 @@ function hg_mentions_config(): array {
             'type' => 'item',
         ],
         'fact_items' => [
-            'table' => 'fact_items',
+            'table' => 'public_fact_items',
             'label' => 'name',
             'pretty' => 'pretty_id',
             'url' => '/inventory',
@@ -119,7 +119,7 @@ function hg_mentions_config(): array {
             'url' => '/rules/merits-flaws',
         ],
         'doc' => [
-            'table' => 'fact_docs',
+            'table' => 'public_fact_docs',
             'label' => 'title',
             'pretty' => 'pretty_id',
             'url' => '/documents',
@@ -152,11 +152,11 @@ function hg_mentions_config(): array {
 }
 
 function hg_mentions_item_url(mysqli $link, int $id, ?string $pretty = null): string {
-    $itemPretty = $pretty ?: get_pretty_id($link, 'fact_items', $id);
+    $itemPretty = $pretty ?: get_pretty_id($link, 'public_fact_items', $id);
     if (!$itemPretty) $itemPretty = (string)$id;
 
     $typePretty = '';
-    if ($st = $link->prepare("SELECT t.pretty_id, t.id AS type_id FROM fact_items i LEFT JOIN dim_item_types t ON t.id = i.item_type_id WHERE i.id = ? LIMIT 1")) {
+    if ($st = $link->prepare("SELECT t.pretty_id, t.id AS type_id FROM public_fact_items i LEFT JOIN dim_item_types t ON t.id = i.item_type_id WHERE i.id = ? LIMIT 1")) {
         $st->bind_param('i', $id);
         $st->execute();
         $rs = $st->get_result();

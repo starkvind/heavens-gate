@@ -4,6 +4,7 @@ include_once(__DIR__ . '/../../helpers/public_response.php');
 include_once(__DIR__ . '/../../helpers/character_avatar.php');
 require_once(__DIR__ . '/../../domains/chronicles/scope.php');
 require_once(__DIR__ . '/../../domains/documents/queries.php');
+require_once(__DIR__ . '/../../domains/spoilers/presentation.php');
 require_once(__DIR__ . '/../../helpers/html_sanitizer.php');
 
 $metaTitle = "Documentos | Heaven's Gate";
@@ -69,7 +70,7 @@ if ($docId <= 0) {
             <?php foreach ($docs as $doc): ?>
                 <?php
                     $id = (int)($doc['id'] ?? 0);
-                    $href = hg_mobile_doc_url($link, 'fact_docs', '/documents', $id);
+                    $href = hg_mobile_doc_url($link, 'public_fact_docs', '/documents', $id);
                     $category = trim((string)($doc['category'] ?? '')) ?: 'Documento';
                     $origin = trim((string)($doc['origin'] ?? ''));
                     $excerpt = hg_mobile_doc_excerpt((string)($doc['content'] ?? ''), 120);
@@ -121,6 +122,7 @@ $characters = hg_documents_fetch_mobile_characters(
     <section class="hg-mobile-section hg-mobile-prose hg-mobile-doc-body">
         <?= $content !== '' ? $content : '<p>Sin contenido.</p>' ?>
     </section>
+    <?= hg_spoilers_public_html($link, 'document', $docId) ?>
 
     <?php if (trim(strip_tags($source)) !== ''): ?>
         <section class="hg-mobile-section hg-mobile-prose hg-mobile-doc-source">

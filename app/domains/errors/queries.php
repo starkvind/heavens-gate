@@ -7,7 +7,7 @@ if (!function_exists('hg_error404_count_rows')) {
             'fact_characters' => "COALESCE(pretty_id, '') <> '' AND COALESCE(name, '') <> ''",
             'dim_chapters' => "COALESCE(pretty_id, '') <> '' AND COALESCE(name, '') <> ''",
             'fact_gifts' => "COALESCE(pretty_id, '') <> '' AND COALESCE(name, '') <> ''",
-            'fact_items' => "COALESCE(pretty_id, '') <> '' AND COALESCE(name, '') <> ''",
+            'public_fact_items' => "COALESCE(pretty_id, '') <> '' AND COALESCE(name, '') <> ''",
         ];
         if (!isset($allowed[$table])) {
             return 0;
@@ -120,7 +120,7 @@ if (!function_exists('hg_error404_fetch_items')) {
                 i.pretty_id,
                 COALESCE(t.name, '') AS type_name,
                 COALESCE(t.pretty_id, t.id) AS type_slug
-            FROM fact_items i
+            FROM public_fact_items i
             LEFT JOIN dim_item_types t ON t.id = i.item_type_id
             WHERE COALESCE(i.pretty_id, '') <> ''
               AND COALESCE(i.name, '') <> ''

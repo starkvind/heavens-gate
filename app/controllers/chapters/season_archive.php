@@ -216,4 +216,6 @@ if ($prevSeasonLink !== '' || $nextSeasonLink !== '') {
 
 echo "</div>";
 echo "</div>";
+require_once __DIR__ . '/../../domains/spoilers/presentation.php';
+echo hg_spoilers_public_html($link, 'season', (int)$temporadaId);
 ?>

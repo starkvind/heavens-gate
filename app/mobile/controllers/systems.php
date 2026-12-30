@@ -230,6 +230,8 @@ if ($route === 'sistemas') {
         ];
     }
     if ($maneuverItems) hg_mobile_sys_section('Maniobras de combate', $maneuverItems);
+    require_once __DIR__ . '/../../domains/spoilers/presentation.php';
+    echo hg_spoilers_public_html($link, 'system', $systemId);
     return;
 }
 
@@ -364,6 +366,9 @@ if ($route === 'versistdetalle') {
         <?php endif; ?>
     </section>
     <?php
+    require_once __DIR__ . '/../../domains/spoilers/presentation.php';
+    $spoilerKind = hg_spoilers_kind_for_table($table);
+    if ($spoilerKind !== null) echo hg_spoilers_public_html($link, $spoilerKind, $detailId);
     return;
 }
 
@@ -446,6 +451,8 @@ if ($route === 'verforma') {
         </section>
     <?php endif; ?>
     <?php
+    require_once __DIR__ . '/../../domains/spoilers/presentation.php';
+    echo hg_spoilers_public_html($link, 'form', $formId);
     return;
 }
 

@@ -282,4 +282,9 @@ if ($table !== '') {
 </div>
 <?php
 }
+if (!empty($ResultQuery) && $resolvedId > 0) {
+    require_once __DIR__ . '/../../domains/spoilers/presentation.php';
+    $spoilerKind = hg_spoilers_kind_for_table($table);
+    if ($spoilerKind !== null) echo hg_spoilers_public_html($link, $spoilerKind, $resolvedId);
+}
 ?>
