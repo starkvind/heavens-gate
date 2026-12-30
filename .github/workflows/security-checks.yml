@@ -190,11 +190,9 @@ jobs:
           if "?: time()" in head:
               raise SystemExit("Do not use time() as the global asset-version fallback; it defeats browser caching.")
 
-          cache_header = "Cache-Control: no-cache, max-age=0, must-revalidate"
+          cache_header = "Cache-Control: private, no-store, no-cache, max-age=0, must-revalidate"
           if cache_header not in output:
-              raise SystemExit("Dynamic HTML must remain cacheable only with mandatory revalidation.")
-          if "Cache-Control: no-store" in output:
-              raise SystemExit("Do not disable dynamic HTML storage globally; revalidate it instead.")
+              raise SystemExit("Editorial visibility requires private, non-stored dynamic HTML responses.")
           PY
 
       - name: Guard tool API auth and legacy deserialization

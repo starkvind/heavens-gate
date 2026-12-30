@@ -707,10 +707,10 @@ if (!function_exists('hg_chapters_fetch_neighbor_chapters')) {
         $next = $chapterNumber + 1;
         $stmt = mysqli_prepare(
             $link,
-            'SELECT id, name, chapter_number FROM public_dim_chapters WHERE season_id = ? AND chapter_number IN (?, ?) ORDER BY chapter_number ASC'
+            '(SELECT id,name,chapter_number FROM public_dim_chapters WHERE season_id=? AND chapter_number<? ORDER BY chapter_number DESC,id DESC LIMIT 1) UNION ALL (SELECT id,name,chapter_number FROM public_dim_chapters WHERE season_id=? AND chapter_number>? ORDER BY chapter_number ASC,id ASC LIMIT 1)'
         );
         if (!$stmt) return null;
-        mysqli_stmt_bind_param($stmt, 'iii', $seasonId, $prev, $next);
+        mysqli_stmt_bind_param($stmt, 'iiii', $seasonId, $chapterNumber, $seasonId, $chapterNumber);
         if (!mysqli_stmt_execute($stmt)) {
             mysqli_stmt_close($stmt);
             return null;

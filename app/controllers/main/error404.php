@@ -222,7 +222,7 @@ foreach ($suggestions as $groupName => $rows) {
                 </div>
                 <div class="power-stat">
                     <div class="power-stat__label">Petición</div>
-                    <div class="power-stat__value"><?= hg404_h($requestPath) ?></div>
+                    <div class="power-stat__value">Ruta no disponible</div>
                 </div>
                 <div class="power-stat">
                     <div class="power-stat__label">Tipo</div>

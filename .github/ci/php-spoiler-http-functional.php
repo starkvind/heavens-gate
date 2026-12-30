@@ -1,0 +1,135 @@
+<?php
+/** Real HTTP acceptance, reusing only the disposable integration fixture. */
+function hg_spoiler_test_http(mysqli $link, array $markers, callable $assert): void
+{
+    $root=dirname(__DIR__,2);
+    $temporary=sys_get_temp_dir().'/hg-spoiler-http-'.bin2hex(random_bytes(6));
+    if (!mkdir($temporary,0700)) throw new RuntimeException('HTTP fixture directory');
+    foreach (['sessions','tmp','audit'] as $directory) mkdir($temporary.'/'.$directory,0700);
+    $socket=stream_socket_server('tcp://127.0.0.1:0',$error,$message);
+    if (!$socket) throw new RuntimeException('HTTP fixture port');
+    $port=(int)substr(strrchr(stream_socket_get_name($socket,false),':'),1);fclose($socket);
+    $apiToken=bin2hex(random_bytes(24)); $adminPassword=bin2hex(random_bytes(20));
+    $hash=password_hash($adminPassword,PASSWORD_DEFAULT);
+    $stmt=$link->prepare("INSERT INTO dim_web_configuration (config_name,config_value) VALUES ('rel_pwd',?)");
+    $stmt->bind_param('s',$hash);$stmt->execute();$stmt->close();
+    require_once $root.'/app/domains/player_access/admin.php';
+    $credential=hg_player_access_create($link,900000,'Synthetic HTTP',null,['player:me'],'synthetic-test');
+    $assert(!empty($credential['ok']),'HTTP fixture player credential');
+    $playerToken=$credential['token'];
+    $environment=getenv();
+    $environment['HG_CONTENT_API_TOKEN']=$apiToken;
+    $environment['HG_API_AUDIT_DIR']=$temporary.'/audit';
+    $environment['TMPDIR']=$temporary.'/tmp';
+    $router=__DIR__.'/fixtures/spoiler-http-router.php';
+    $command=[PHP_BINARY,'-d','display_errors=0','-d','log_errors=1','-d','error_log='.$temporary.'/php-errors.log',
+              '-d','session.save_path='.$temporary.'/sessions','-d','sys_temp_dir='.$temporary.'/tmp',
+              '-d','open_basedir='.$root.PATH_SEPARATOR.$temporary,
+              '-S','127.0.0.1:'.$port,'-t',$root,$router];
+    $process=proc_open($command,[0=>['pipe','r'],1=>['file',$temporary.'/server.log','a'],2=>['file',$temporary.'/server.log','a']],$pipes,$root,$environment);
+    if (!is_resource($process)) throw new RuntimeException('HTTP fixture process');
+    fclose($pipes[0]);
+    $makeClient=static function () use ($port): Closure {
+        $cookies=[];
+        return static function (string $path, string $method='GET', string $body='', array $headers=[]) use ($port,&$cookies): array {
+            for ($redirect=0;$redirect<6;$redirect++) {
+                $requestHeaders=$headers;
+                if ($cookies) $requestHeaders[]='Cookie: '.implode('; ',array_map(static fn($k,$v)=>$k.'='.$v,array_keys($cookies),array_values($cookies)));
+                $context=stream_context_create(['http'=>['method'=>$method,'content'=>$body,'header'=>implode("\r\n",$requestHeaders),
+                    'ignore_errors'=>true,'follow_location'=>0,'timeout'=>10]]);
+                $response=@file_get_contents('http://127.0.0.1:'.$port.$path,false,$context);
+                $responseHeaders=$http_response_header ?? [];
+                $status=0;if(isset($responseHeaders[0]) && preg_match('~HTTP/\S+ (\d+)~',$responseHeaders[0],$match))$status=(int)$match[1];
+                $location='';
+                foreach($responseHeaders as $header) {
+                    if(preg_match('/^Set-Cookie: ([^=]+)=([^;]*)/i',$header,$match))$cookies[$match[1]]=$match[2];
+                    if(preg_match('/^Location: (.+)/i',$header,$match))$location=trim($match[1]);
+                }
+                if(in_array($status,[301,302,303],true) && $location!=='') {
+                    if(str_starts_with($location,'http'))$location=(string)parse_url($location,PHP_URL_PATH).(($q=parse_url($location,PHP_URL_QUERY))?'?'.$q:'');
+                    if(!str_starts_with($location,'/'))throw new RuntimeException('Unexpected fixture redirect');
+                    $path=$location;$method='GET';$body='';continue;
+                }
+                return [$status,$responseHeaders,$response===false?'':$response];
+            }
+            throw new RuntimeException('Fixture redirect loop: '.$path);
+        };
+    };
+    $public=$makeClient();$admin=$makeClient();
+    try {
+        $ready=false;
+        for($attempt=0;$attempt<50;$attempt++) {
+            $probe=@stream_socket_client('tcp://127.0.0.1:'.$port,$error,$message,0.1);
+            if($probe){fclose($probe);$ready=true;break;}usleep(100000);
+        }
+        $assert($ready,'HTTP fixture starts on loopback');
+        $paths=['character'=>'characters','group'=>'groups','organization'=>'organizations','chapter'=>'chapters','season'=>'seasons',
+                'document'=>'documents','item'=>'inventory/items','map_poi'=>'maps/poi','timeline_event'=>'timeline/event'];
+        $legacy=['character'=>'p=muestrabio&b=','group'=>'p=seegroup&t=1&b=','organization'=>'p=seegroup&t=2&b=',
+                 'chapter'=>'p=seechapter&t=','season'=>'p=temp&t=','document'=>'p=verdoc&b=','item'=>'p=verobj&b=',
+                 'map_poi'=>'p=maps_detail&id=','timeline_event'=>'p=timeline_event&t='];
+        $resources=['character'=>'biografias','group'=>'groups','organization'=>'organizations','chapter'=>'episodios',
+                    'season'=>'temporadas','document'=>'escritos','item'=>'objetos','map_poi'=>'map_pois','timeline_event'=>'timeline'];
+        $hiddenMarkers=array_map(static fn($m)=>$m['hidden'],$markers);
+        foreach($paths as $kind=>$path) {
+            foreach(['','?view=mobile'] as $view) {
+                foreach(['/'. $path.'/900002'.$view,'/'.$path.'/'.$markers[$kind]['hidden'].$view,
+                         '/index.php?'.$legacy[$kind].'900002'.($view!==''?'&view=mobile':'')] as $url) {
+                    [$status,$headers,$body]=$public($url);
+                    $assert($status===404,"$kind hidden HTTP 404 ($url; got $status)");
+                    foreach($hiddenMarkers as $marker)$assert(!str_contains($body,$marker),"$kind HTML/metadata/JS marker excluded ($url; $marker)");
+                }
+                [$status,$headers,$body]=$public('/'.$path.'/900001'.$view);
+                $assert($status===200 && str_contains($body,$markers[$kind]['visible']),"$kind visible HTTP detail ($view; got $status)");
+                $assert(str_contains(strtolower(implode(' ',$headers)),'no-store'),"$kind HTML response cannot be cached");
+            }
+            [$status,$headers,$body]=$public('/api/v1/content?resource='.$resources[$kind].'&id=900002','GET','',['Authorization: Bearer '.$apiToken]);
+            $assert($status===404 && (json_decode($body,true)['error']??'')==='not_found',"$kind real REST not_found");
+            $rpc=json_encode(['jsonrpc'=>'2.0','id'=>1,'method'=>'tools/call','params'=>['name'=>'heavens_gate_content','arguments'=>['resource'=>$resources[$kind],'id'=>900002]]]);
+            [$status,$headers,$body]=$public('/mcp','POST',$rpc,['Authorization: Bearer '.$apiToken,'Content-Type: application/json']);
+            $data=json_decode($body,true);
+            $assert($status===200 && ($data['result']['isError']??false)===true,"$kind MCP hides global entity");
+            foreach($hiddenMarkers as $marker)$assert(!str_contains($body,$marker),"$kind MCP marker excluded");
+        }
+        [$status,$headers,$body]=$public('/api/v1/player/me','GET','',['Authorization: Bearer '.$playerToken]);
+        $assert($status===200 && !str_contains($body,$markers['character']['hidden']) && str_contains($body,$markers['character']['visible']),'real player identity obeys publication');
+        [$status]=$public('/api/v1/content?resource=biografias&id=900002','GET','',['Authorization: Bearer '.$playerToken]);
+        $assert($status===401,'player credentials gain no Content API permission');
+        [$status]=$public('/mcp','POST','{}',['Authorization: Bearer '.$playerToken,'Content-Type: application/json']);
+        $assert($status===401,'player credentials gain no MCP permission');
+        [$status,$headers,$body]=$public('/talim?s=admin_spoilers');
+        $assert(!str_contains($body,$markers['character']['hidden']),'anonymous Admin request cannot disclose hidden content');
+        [$status,$headers,$body]=$admin('/talim?s=admin_spoilers','POST',http_build_query(['admin_pass'=>$adminPassword,'return_to'=>'/talim?s=admin_spoilers']),['Content-Type: application/x-www-form-urlencoded']);
+        $assert($status===200 && str_contains($body,$markers['character']['hidden']),'real administrative login retains hidden character access');
+        if(!preg_match('/name="csrf" value="([^"]+)"/',$body,$match))throw new RuntimeException('Admin CSRF missing');
+        $csrf=$match[1];
+        [$status,$headers,$body]=$admin('/talim?s=admin_spoilers','POST',http_build_query(['action'=>'hide_entity','entity_id'=>900001,'csrf'=>'invalid']),['Content-Type: application/x-www-form-urlencoded']);
+        $assert(hg_spoilers_entity_is_public($link,'character',900001),'invalid CSRF cannot withdraw a character');
+        [$status,$headers,$body]=$admin('/talim?s=admin_spoilers','POST',http_build_query(['action'=>'hide_entity','entity_id'=>900001,'csrf'=>$csrf]),['Content-Type: application/x-www-form-urlencoded']);
+        $assert(!hg_spoilers_entity_is_public($link,'character',900001),'character spoiler editor hides whole character');
+        [$status,$headers,$body]=$public('/characters/900001');
+        $assert($status===404 && !str_contains($body,$markers['character']['visible']),'newly withdrawn character cannot survive a previous HTTP read');
+        [$status,$headers,$body]=$admin('/talim?s=admin_spoilers','POST',http_build_query(['action'=>'publish_entity','entity_id'=>900001,'csrf'=>$csrf]),['Content-Type: application/x-www-form-urlencoded']);
+        $assert(hg_spoilers_entity_is_public($link,'character',900001),'character editor can republish without changing layers');
+        [$status,$headers,$body]=$admin('/talim?s=admin_spoilers&kind=season','POST',http_build_query(['entity_action'=>'hide_entity','entity_id'=>900001,'csrf'=>$csrf]),['Content-Type: application/x-www-form-urlencoded']);
+        $assert(!hg_spoilers_entity_is_public($link,'chapter',900001),'common editor applies inherited season visibility');
+        [$status,$headers,$body]=$admin('/talim?s=admin_spoilers&kind=chapter');
+        $assert($status===200 && str_contains($body,'Oculta por temporada'),'Admin identifies inherited episode concealment');
+        [$status]=$public('/chapters/900001');$assert($status===404,'season inheritance enforced on direct HTTP chapter');
+        [$status]=$admin('/talim?s=admin_spoilers&kind=season','POST',http_build_query(['entity_action'=>'publish_entity','entity_id'=>900001,'csrf'=>$csrf]),['Content-Type: application/x-www-form-urlencoded']);
+        $assert(hg_spoilers_entity_is_public($link,'chapter',900001) && !hg_spoilers_entity_is_public($link,'chapter',900002),'HTTP season republish respects individual editorial decisions');
+        foreach(glob($temporary.'/audit/*.jsonl')?:[] as $log) {
+            $logged=file_get_contents($log);
+            $assert(!str_contains($logged,$apiToken) && !str_contains($logged,$playerToken),'HTTP audit never records bearer credentials');
+        }
+    } finally {
+        proc_terminate($process);proc_close($process);
+        $link->query('DELETE FROM fact_player_api_credentials WHERE id='.(int)$credential['id']);
+        $link->query("DELETE FROM dim_web_configuration WHERE config_name='rel_pwd'");
+        // Every path is inside the freshly created private fixture directory.
+        foreach(new RecursiveIteratorIterator(new RecursiveDirectoryIterator($temporary,FilesystemIterator::SKIP_DOTS),RecursiveIteratorIterator::CHILD_FIRST) as $file) {
+            $file->isDir()?rmdir($file->getPathname()):unlink($file->getPathname());
+        }
+        rmdir($temporary);
+    }
+}

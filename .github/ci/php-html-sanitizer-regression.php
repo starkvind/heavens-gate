@@ -41,7 +41,13 @@ try {
 } catch (LengthException $expected) {
     // Intentional fail-closed size guard.
 }
-check_rich_html(hg_render_rich_html($rich) === $clean, 'Public render diverged');
+// Sanitization preserves editor markup; public rendering also gates entity references.
+$public = hg_render_rich_html($rich);
+check_rich_html(!str_contains($public, 'Ejemplo') && !str_contains($public, 'data-id="123"'), 'Unavailable reference did not close safely');
+foreach (['<strong>Texto</strong>', '<table', 'https://example.org/'] as $marker) {
+    check_rich_html(str_contains($public, $marker), 'Public render lost unrelated markup: ' . $marker);
+}
+check_rich_html(hg_render_rich_html('<p><strong>Texto</strong></p>') === hg_sanitize_rich_html('<p><strong>Texto</strong></p>'), 'Public render diverged for ordinary markup');
 check_rich_html(hg_render_rich_html(str_repeat('x', 2 * 1024 * 1024 + 1)) ===
     '<p>Contenido temporalmente no disponible.</p>', 'Render failure did not close safely');
 $root = dirname(__DIR__, 2);

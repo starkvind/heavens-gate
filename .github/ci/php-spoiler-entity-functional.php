@@ -178,6 +178,8 @@ try {
     $link->query("INSERT INTO fact_pretty_id_aliases (table_name,entity_id,old_pretty_id,new_pretty_id,source) VALUES ('fact_characters',900001,'legacy-visible','new-visible','test'),('fact_characters',900002,'legacy-hidden','new-hidden','test')");
     $assert(resolve_pretty_id($link,'fact_characters','legacy-visible')===900001, 'visible legacy alias preserved');
     $assert(resolve_pretty_id($link,'fact_characters','legacy-hidden')===null, 'hidden legacy alias denied');
+    require_once __DIR__ . '/php-spoiler-http-functional.php';
+    hg_spoiler_test_http($link,$markers,$assert);
     // Inheritance is computed, never materialized into the child's editorial row.
     $link->query("INSERT INTO fact_spoiler_entity_publication (entity_kind,entity_id,is_published) VALUES ('season',900001,0)");
     $assert($scalar('SELECT COUNT(*) FROM public_dim_chapters')==='0', 'hidden season gates all episodes');

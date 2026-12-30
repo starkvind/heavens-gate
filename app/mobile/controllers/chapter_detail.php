@@ -118,6 +118,10 @@ if ($chapterSeasonId > 0 && $chapterNumber > 0) {
     $neighbors = hg_chapters_fetch_neighbor_chapters($link, $chapterSeasonId, $chapterNumber) ?? [];
     $prevNumber = $chapterNumber - 1;
     $nextNumber = $chapterNumber + 1;
+    foreach (array_keys($neighbors) as $visibleNumber) {
+        if ($visibleNumber < $chapterNumber) $prevNumber = $visibleNumber;
+        if ($visibleNumber > $chapterNumber) $nextNumber = $visibleNumber;
+    }
 
     if (isset($neighbors[$prevNumber])) {
         $row = $neighbors[$prevNumber];

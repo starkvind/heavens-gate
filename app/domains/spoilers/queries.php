@@ -138,12 +138,13 @@ if (!function_exists('hg_spoilers_public_graph_relations')) {
 }
 
 /** Resolve structured references without revealing whether a hidden owner exists. */
-function hg_spoilers_reference_is_public(mysqli $link, string $kind, string $reference): bool
+function hg_spoilers_reference_is_public(?mysqli $link, string $kind, string $reference): bool
 {
     $aliases = ['episode'=>'chapter','doc'=>'document','items'=>'item','fact_items'=>'item','poi'=>'map_poi','event'=>'timeline_event'];
     $kind = $aliases[$kind] ?? $kind;
     $spec = hg_spoilers_entity_spec($kind);
     if (!$spec) return true;
+    if (!$link) return false;
     if (ctype_digit($reference)) return hg_spoilers_entity_is_public($link, $kind, (int)$reference);
     $table = hg_spoilers_public_table($spec[0]);
     try {
@@ -156,11 +157,39 @@ function hg_spoilers_reference_is_public(mysqli $link, string $kind, string $ref
     } catch (Throwable $error) { return false; }
 }
 
+/** Both declared mention identity and its destination must remain visible. */
+function hg_spoilers_href_references(string $href): array
+{
+            $url = parse_url(html_entity_decode($href, ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+            if ($url === false) return [];
+            $host = strtolower((string)($url['host'] ?? ''));
+            if ($host !== '' && !in_array($host, ['naufragio-heavensgate.duckdns.org', 'heavensgate.duckdns.org'], true)) return [];
+            $path = (string)($url['path'] ?? '');
+            $paths = ['characters'=>'character','groups'=>'group','organizations'=>'organization','chapters'=>'chapter','seasons'=>'season','documents'=>'document'];
+            if (preg_match('~^/(characters|groups|organizations|chapters|seasons|documents)/([^/?#]+)(?:/([^/?#]+))?/?$~', $path, $match)) {
+                $kind = $paths[$match[1]];
+                if ($match[1] === 'groups' && isset($match[3])) return [['organization',rawurldecode($match[2])],['group',rawurldecode($match[3])]];
+                $reference = rawurldecode($match[3] ?? $match[2]);
+            } elseif (preg_match('~^/(maps/poi|timeline/event)/([^/?#]+)/?$~', $path, $match)) {
+                $kind = $match[1] === 'maps/poi' ? 'map_poi' : 'timeline_event';
+                $reference = rawurldecode($match[2]);
+            } elseif (preg_match('~^/inventory/(?:items/|[^/]+/)([^/?#]+)/?$~', $path, $match)) {
+                $kind = 'item'; $reference = rawurldecode($match[1]);
+            } else {
+                $query = []; parse_str((string)($url['query'] ?? ''), $query);
+                $legacy = ['muestrabio'=>['character','b'],'seechapter'=>['chapter','t'],'temp'=>['season','t'],'verdoc'=>['document','b'],'verobj'=>['item','b']];
+                $target = $legacy[(string)($query['p'] ?? '')] ?? null;
+                if (!$target) return [];
+                [$kind,$param] = $target; $reference = is_scalar($query[$param] ?? null) ? (string)$query[$param] : '';
+            }
+    return [[$kind, $reference]];
+}
+
 /** Server-side removal of identified entity references; never edits stored text.
  * Unstructured prose, static media and the external SMF site require editorial
  * review. This function deliberately does not guess identities from names.
  */
-function hg_spoilers_public_markup(mysqli $link, string $text): string
+function hg_spoilers_public_markup(?mysqli $link, string $text): string
 {
     $text = preg_replace_callback('/\[@([a-z_]+):([^\]\s]+)\]/i',
         static fn($m): string => hg_spoilers_reference_is_public($link, strtolower($m[1]), $m[2]) ? $m[0] : '', $text) ?? '';
@@ -182,32 +211,16 @@ function hg_spoilers_public_markup(mysqli $link, string $text): string
     $nodes = $xpath->query('.//*[@data-type and @data-id] | .//a[@href]', $body);
     if ($nodes === false) return '';
     foreach (iterator_to_array($nodes) as $node) {
+        $references = hg_spoilers_href_references($node->getAttribute('href'));
         $kind = strtolower($node->getAttribute('data-type'));
         $reference = $node->getAttribute('data-id');
-        if ($kind === '' || $reference === '') {
-            $url = parse_url(html_entity_decode($node->getAttribute('href'), ENT_QUOTES | ENT_HTML5, 'UTF-8'));
-            if ($url === false) { $node->parentNode?->removeChild($node); continue; }
-            $host = strtolower((string)($url['host'] ?? ''));
-            if ($host !== '' && !in_array($host, ['naufragio-heavensgate.duckdns.org', 'heavensgate.duckdns.org'], true)) continue;
-            $path = (string)($url['path'] ?? '');
-            $paths = ['characters'=>'character','groups'=>'group','organizations'=>'organization','chapters'=>'chapter','seasons'=>'season','documents'=>'document'];
-            if (preg_match('~^/(characters|groups|organizations|chapters|seasons|documents)/([^/?#]+)(?:/([^/?#]+))?/?$~', $path, $match)) {
-                $kind = $paths[$match[1]];
-                $reference = rawurldecode($match[3] ?? $match[2]);
-            } elseif (preg_match('~^/(maps/poi|timeline/event)/([^/?#]+)/?$~', $path, $match)) {
-                $kind = $match[1] === 'maps/poi' ? 'map_poi' : 'timeline_event';
-                $reference = rawurldecode($match[2]);
-            } elseif (preg_match('~^/inventory/(?:items/|[^/]+/)([^/?#]+)/?$~', $path, $match)) {
-                $kind = 'item'; $reference = rawurldecode($match[1]);
-            } else {
-                $query = []; parse_str((string)($url['query'] ?? ''), $query);
-                $legacy = ['muestrabio'=>['character','b'],'seechapter'=>['chapter','t'],'temp'=>['season','t'],'verdoc'=>['document','b'],'verobj'=>['item','b']];
-                $target = $legacy[(string)($query['p'] ?? '')] ?? null;
-                if (!$target) continue;
-                [$kind,$param] = $target; $reference = is_scalar($query[$param] ?? null) ? (string)$query[$param] : '';
+        if ($kind !== '' && $reference !== '') $references[] = [$kind,$reference];
+        foreach ($references as [$kind,$reference]) {
+            if (!hg_spoilers_reference_is_public($link, $kind, $reference)) {
+                $node->parentNode?->removeChild($node);
+                break;
             }
         }
-        if (!hg_spoilers_reference_is_public($link, $kind, $reference)) $node->parentNode?->removeChild($node);
     }
     $result = '';
     foreach ($body->childNodes as $child) $result .= $dom->saveHTML($child);
@@ -231,5 +244,5 @@ function hg_spoilers_public_text(string $text): string
 {
     if (!str_contains($text, '<') && !str_contains($text, '[@') && !str_contains($text, '[hg_')) return $text;
     global $link;
-    return isset($link) && $link instanceof mysqli ? hg_spoilers_public_markup($link, $text) : '';
+    return hg_spoilers_public_markup(isset($link) && $link instanceof mysqli ? $link : null, $text);
 }

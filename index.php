@@ -57,6 +57,9 @@ $bodyThemeClass = hg_desktop_theme_class($hgRequest);
 if (hg_request_route($hgRequest) === 'talim') {
     $bodyThemeClass .= ' route-admin';
 }
-$desktopMobileViewUrl = hg_view_switch_url((string)($_SERVER['REQUEST_URI'] ?? '/'), 'mobile');
+// Unavailable routes must not echo entity slugs in metadata or navigation.
+$publicRequestUri = http_response_code() === 404 ? '/404' : (string)($_SERVER['REQUEST_URI'] ?? '/');
+if (http_response_code() === 404) $pageURL = $scheme . '://' . $host . '/404';
+$desktopMobileViewUrl = hg_view_switch_url($publicRequestUri, 'mobile');
 
 include __DIR__ . '/app/views/layout/desktop.php';

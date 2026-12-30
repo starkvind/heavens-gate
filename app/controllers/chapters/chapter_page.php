@@ -184,6 +184,10 @@ $nextHrefKey = '';
 $prevCap = $numeCapi - 1;
 $nextCap = $numeCapi + 1;
 $chapterNumbersNavegacion = hg_chapters_fetch_neighbor_chapters($link, $tempSeasonId, $numeCapi) ?? [];
+foreach (array_keys($chapterNumbersNavegacion) as $visibleNumber) {
+    if ($visibleNumber < $numeCapi) $prevCap = $visibleNumber;
+    if ($visibleNumber > $numeCapi) $nextCap = $visibleNumber;
+}
 
 if (isset($chapterNumbersNavegacion[$prevCap])) {
     $prevId = (int)$chapterNumbersNavegacion[$prevCap]['id'];

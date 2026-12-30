@@ -10,7 +10,6 @@ require_once __DIR__ . '/../spoilers/queries.php';
 if (!function_exists('hg_forum_recent_excerpt')) {
     function hg_forum_recent_excerpt(string $body, int $length = 190): string
     {
-        $body = hg_spoilers_public_text($body);
         $body = str_replace(["\r\n", "\r"], "\n", $body);
 
         // Quotes repeat earlier posts; spoilers must not appear on the public home.
@@ -103,7 +102,7 @@ if (!function_exists('hg_forum_recent_activity')) {
                         'author' => trim((string)($row['poster_name'] ?? '')) ?: 'Desconocido',
                         'topic_title' => (string)($row['topic_title'] ?? 'Partida por foro'),
                         'poster_time' => (int)($row['poster_time'] ?? 0),
-                        'excerpt' => hg_forum_recent_excerpt((string)($row['body'] ?? '')),
+                        'excerpt' => hg_forum_recent_excerpt(hg_spoilers_public_markup($link, (string)($row['body'] ?? ''))),
                         'href' => '/tools/forum-topic-viewer?id_topic=' . $topicId . '#msg-' . $messageId,
                     ];
                 }
