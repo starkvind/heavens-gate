@@ -11,7 +11,7 @@ include_once __DIR__ . '/../../partials/admin/admin_styles.php';
 
 $spoilerEntityKind = hg_request_query_param($hgRequest, 'kind');
 if ($spoilerEntityKind !== '' && $spoilerEntityKind !== 'character') {
-    require __DIR__ . '/admin_spoiler_entities.php';
+    require __DIR__ . '/../../partials/admin/spoiler_entities.php';
     return;
 }
 
