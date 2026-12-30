@@ -676,6 +676,9 @@
     scheduleRailRefresh();
   }
 
+  // Tab owners call this after revealing a table measured while hidden.
+  window.HGAdminDenseTables = { refresh: refreshAllFreeze };
+
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', init, { once: true });
   } else {

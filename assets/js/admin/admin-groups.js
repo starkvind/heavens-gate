@@ -104,6 +104,7 @@
     var groups = $('#tab-groups');
     if (clans) clans.style.display = activeTab === 'clans' ? '' : 'none';
     if (groups) groups.style.display = activeTab === 'groups' ? '' : 'none';
+    if (window.HGAdminDenseTables) window.HGAdminDenseTables.refresh();
   }
 
   function openModal(html){
