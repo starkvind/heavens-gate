@@ -832,6 +832,7 @@ $AJAX_BASE = "/talim?s=admin_characters&ajax=1";
           <td><?= h($r['cronica_'] ?? $r['chronicle_id']) ?></td>
           <td><?= h($r['sistema_n'] ?? '') ?></td>
           <td>
+                <?= hg_admin_entity_visibility_switch('character',(int)$r['id']) ?>
             <button class="btn btn-small" data-edit='1'
               data-id="<?= (int)$r['id'] ?>"
               data-nombre="<?= h($r['name']) ?>"

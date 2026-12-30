@@ -903,12 +903,13 @@ function syncEditorsToTextarea(){
         html += '<td>' + escapeHtml(shortText(val, 140)) + '</td>';
       });
       var rid = (parseInt(r.id || 0, 10) || 0);
-      html += '<td><button class="btn adm-icon-btn" type="button" data-edit="' + rid + '" aria-label="Editar" title="Editar">✏</button> ';
+      html += '<td>' + (window.HGEntityVisibility?.markup('document',rid) || '') + '<button class="btn adm-icon-btn" type="button" data-edit="' + rid + '" aria-label="Editar" title="Editar">✏</button> ';
       html += '<button class="btn btn-red adm-icon-btn" type="button" data-del="' + rid + '" aria-label="Borrar" title="Borrar">🗑</button></td>';
       html += '</tr>';
     });
 
     tbody.innerHTML = html;
+    window.HGEntityVisibility?.refresh(tbody);
     bindRowButtons(tbody);
     applyLocalQuickFilter();
     if (pagerCur) pagerCur.textContent = 'Total ' + rows.length + ' (vista AJAX)';

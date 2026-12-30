@@ -72,6 +72,7 @@ function render_clans_table($link){
             <td><strong>".e($r['name'])."</strong></td>
             <td>".e((int)$r['groups_active'])."</td>
             <td>
+              ".hg_admin_entity_visibility_switch('organization',(int)$r['id'])."
               <button class='btn btn-edit-clan' data-id='".e($r['id'])."'>Gestionar</button>
             </td>
           </tr>";
@@ -96,6 +97,7 @@ function render_groups_table($link){
             <td>".ag_status_badge($isActive ? 'Activa' : 'Inactiva', $isActive)."</td>
             <td>".($organizationName !== '' ? e($organizationName) : "<span class='small'>Sin organización activa</span>")."</td>
             <td>
+              ".hg_admin_entity_visibility_switch('group',(int)$r['id'])."
               <button class='btn btn-edit-group' data-id='".e($r['id'])."'>Gestionar</button>
             </td>
           </tr>";

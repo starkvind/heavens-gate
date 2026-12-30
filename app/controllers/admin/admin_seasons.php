@@ -381,6 +381,7 @@ unset($row);
             <?php if ($hasImageUrl): ?><td><?= h(short_text((string)($r['image_url'] ?? ''), 70)) ?></td><?php endif; ?>
             <td><?= h(short_text(strip_tags((string)($r['description'] ?? '')), 20)) ?></td>
             <td>
+                <?= hg_admin_entity_visibility_switch('season',(int)$r['id']) ?>
                 <button class="btn" type="button" onclick="openSeasonModal(<?= (int)$r['id'] ?>)">Editar</button>
                 <button class="btn btn-red" type="button" onclick="openSeasonDeleteModal(<?= (int)$r['id'] ?>)">Borrar</button>
             </td>

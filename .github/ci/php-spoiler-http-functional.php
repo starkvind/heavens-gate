@@ -139,6 +139,31 @@ function hg_spoiler_test_http(mysqli $link, array $markers, callable $assert, st
         [$status]=$public('/chapters/900001');$assert($status===404,'season inheritance enforced on direct HTTP chapter');
         [$status]=$admin('/talim?s=admin_spoilers&kind=season','POST',http_build_query(['entity_action'=>'publish_entity','entity_id'=>900001,'csrf'=>$csrf]),['Content-Type: application/x-www-form-urlencoded']);
         $assert(hg_spoilers_entity_is_public($link,'chapter',900001) && !hg_spoilers_entity_is_public($link,'chapter',900002),'HTTP season republish respects individual editorial decisions');
+        $native=['character'=>'admin_characters','group'=>'admin_groups','organization'=>'admin_organizations','chapter'=>'admin_chapters',
+                 'season'=>'admin_seasons','item'=>'admin_items','document'=>'admin_docs','map_poi'=>'admin_pois','timeline_event'=>'admin_timelines'];
+        foreach($native as $kind=>$section) {
+            $url='/talim?s='.$section;
+            [$status,$headers,$body]=$admin($url);
+            $assert($status===200 && str_contains($body,'hgEntityVisibilityConfig'),"$kind native editor contains shared switch setup ($status)");
+            if(!preg_match('~id="hgEntityVisibilityConfig">(.*?)</script>~s',$body,$match))throw new RuntimeException('Native switch setup missing');
+            $setup=json_decode($match[1],true);$nativeCsrf=$setup['csrf'];
+            $values=['entity_visibility_action'=>'read','entity_kind'=>$kind,'entity_ids'=>'900001,900002','csrf'=>$nativeCsrf];
+            [$status,$headers,$body]=$admin($setup['endpoint'],'POST',http_build_query($values),['Content-Type: application/x-www-form-urlencoded']);
+            $data=json_decode($body,true);$states=$data['data']??[];
+            $assert($status===200 && count($states)===2,"$kind native state read is authenticated and scoped");
+            $assert(count(array_filter($states,static fn($r)=>$r['id']===900002 && !$r['editorial_public']))===1,"$kind native editor identifies hidden entities");
+            $values=['entity_visibility_action'=>'set','entity_kind'=>$kind,'entity_id'=>'900001','is_published'=>'0','csrf'=>'invalid'];
+            [$status]=$admin($setup['endpoint'],'POST',http_build_query($values),['Content-Type: application/x-www-form-urlencoded']);
+            $assert($status===403 && hg_spoilers_entity_is_public($link,$kind,900001),"$kind native switch rejects invalid CSRF");
+            $values['csrf']=$nativeCsrf;
+            [$status]=$admin($setup['endpoint'],'POST',http_build_query($values),['Content-Type: application/x-www-form-urlencoded']);
+            $assert($status===200 && !hg_spoilers_entity_is_public($link,$kind,900001),"$kind native switch hides through existing publication transaction");
+            $values['is_published']='1';
+            [$status]=$admin($setup['endpoint'],'POST',http_build_query($values),['Content-Type: application/x-www-form-urlencoded']);
+            $assert($status===200 && hg_spoilers_entity_is_public($link,$kind,900001),"$kind native switch republishes");
+        }
+        [$status]=$public('/talim?s=admin_characters&ajax=1','POST',http_build_query(['entity_visibility_action'=>'read','entity_kind'=>'character','entity_ids'=>'900002']),['Content-Type: application/x-www-form-urlencoded']);
+        $assert($status===403,'anonymous native switch endpoint cannot disclose states');
         foreach(glob($temporary.'/audit/*.jsonl')?:[] as $log) {
             $logged=file_get_contents($log);
             $assert(!str_contains($logged,$apiToken) && !str_contains($logged,$playerToken),'HTTP audit never records bearer credentials');

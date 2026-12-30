@@ -162,12 +162,15 @@ function hg_spoilers_entity_admin_layers(mysqli $link, string $kind): array
 }
 
 /** Own editorial state and effective visibility are deliberately separate. */
-function hg_spoilers_entity_admin_states(mysqli $link, string $kind, int $offset = 0): ?array
+function hg_spoilers_entity_admin_states(mysqli $link, string $kind, int $offset = 0, array $entityIds = []): ?array
 {
     $spec = hg_spoilers_entity_spec($kind);
     if (!$spec) return null;
     $view = hg_spoilers_public_table($spec[0]);
     if ($view === $spec[0]) return null;
+    $entityIds=array_values(array_unique(array_filter(array_map('intval',$entityIds),static fn($id)=>$id>0)));
+    if (count($entityIds)>200) return null;
+    $selection=$entityIds ? ' WHERE t.id IN ('.implode(',',array_fill(0,count($entityIds),'?')).')' : '';
     $inherited = $kind === 'chapter'
         ? "(t.season_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM public_dim_seasons s WHERE s.id=t.season_id))"
         : '0';
@@ -178,10 +181,11 @@ function hg_spoilers_entity_admin_states(mysqli $link, string $kind, int $offset
             FROM `{$spec[0]}` t
             LEFT JOIN fact_spoiler_entity_publication p ON p.entity_kind=? AND p.entity_id=t.id
             LEFT JOIN `$view` v ON v.id=t.id
-            ORDER BY editorial_public, inherited_hidden DESC, label, t.id LIMIT 201 OFFSET ?");
+            $selection ORDER BY editorial_public, inherited_hidden DESC, label, t.id LIMIT 201 OFFSET ?");
         if (!$stmt) return null;
         $offset = max(0, $offset);
-        $stmt->bind_param('si', $kind, $offset);
+        $params=[$kind,...$entityIds,$offset];
+        $stmt->bind_param('s'.str_repeat('i',count($entityIds)+1), ...$params);
         $rows = $stmt->execute() ? $stmt->get_result()?->fetch_all(MYSQLI_ASSOC) : null;
         $stmt->close();
         return $rows;
@@ -253,4 +257,10 @@ function hg_spoilers_entity_touch_dependencies(mysqli $link, string $kind, int $
         $stmt->close();
         if (!$ok) throw new RuntimeException('Dependent projection update failed');
     }
+}
+
+/** The native editors share exactly the spoiler editor's mutation and actor. */
+function hg_spoilers_entity_admin_visibility_update(mysqli $link,string $kind,int $id,bool $public): bool
+{
+    return hg_spoilers_entity_set_public($link,$kind,$id,$public,hg_spoilers_admin_actor());
 }

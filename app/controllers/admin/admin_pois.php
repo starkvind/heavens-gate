@@ -727,11 +727,13 @@ function renderPois(){
         <td>${esc(p.created_at||'')}</td>
         <td>${esc(p.updated_at||'')}</td>
         <td>
+                ${window.HGEntityVisibility?.markup('map_poi',p.id) || ''}
           <button class="boton2" onclick="openPoi(${p.id})">✏️</button>
           <button class="boton2 adm-btn-danger" onclick="delPoi(${p.id})">🗑️</button>
         </td>`;
       tbody.appendChild(tr);
    });
+  window.HGEntityVisibility?.refresh(tbody);
   applySwatchBackgrounds(tbody);
 }
 renderPois();

@@ -503,12 +503,14 @@ function renderTable(){
             <td>${esc(c.played_date || '')}</td>
             ${hasChapterImageUrl ? `<td>${esc(shortText(c.image_url || '', 70))}</td>` : ''}
             <td>
+                ${window.HGEntityVisibility?.markup('chapter',c.id) || ''}
                 <button class="btn" type="button" onclick="openChapterModal(${Number(c.id)})">Editar</button>
                 <button class="btn btn-red" type="button" onclick="deleteChapter(${Number(c.id)})">Borrar</button>
             </td>`;
         tbody.appendChild(tr);
     }
 
+    window.HGEntityVisibility?.refresh(tbody);
     const pager = document.getElementById('chaptersPager');
     pager.innerHTML = '';
     if (totalPages <= 1) return;

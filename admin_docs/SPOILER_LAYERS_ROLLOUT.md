@@ -26,7 +26,12 @@ Las entidades nuevas siguen ese mismo valor predeterminado; capas, campos y
 relaciones de revelación nacen ocultos. Crear contenido secreto requiere ocultar
 primero la entidad desde Admin antes de introducirlo.
 
-Personajes: `/talim?s=admin_spoilers`. Otros tipos: mismo editor con `&kind=...`.
+Los menús propios de los nueve dominios incluyen un interruptor de publicación
+por entidad: guarda al pulsarlo, confirma el estado en servidor y conserva el
+historial del sistema compartido. Los episodios muestran también «Oculta por
+temporada». No hace falta abrir Spoilers para retirar una entidad.
+
+Editor de capas de personajes: `/talim?s=admin_spoilers`. Otros tipos: mismo editor con `&kind=...`.
 La sección de visibilidad distingue estado propio, efectivo y ocultación por
 temporada, y muestra historial atribuido al administrador. Editar capas o datos
 base no publica entidades ocultas. Los editores autorizados consultan las tablas

@@ -66,6 +66,8 @@ if (!function_exists('hg_admin_render_menu_section')) {
 		}
 		include("admin_login.php");
 	} else {
+        require_once __DIR__.'/../../helpers/admin_entity_visibility.php';
+        hg_admin_entity_visibility_dispatch($link,$hgRequest,hg_request_query_value($hgRequest,'s',''));
         // Telemetria minima: solo cargas completas GET. Nunca AJAX/POST ni datos personales.
         if (!$isAjaxAdminRequest && strtoupper((string)($_SERVER['REQUEST_METHOD'] ?? 'GET')) === 'GET') {
             $usageSection = null;
@@ -112,6 +114,7 @@ if (!function_exists('hg_admin_render_menu_section')) {
 			if ($adminSection === null) {
 				echo "<p class='adm-admin-error'>Sección no reconocida.</p>";
 			} else {
+                hg_admin_entity_visibility_assets((string)$adminSection['section']);
 				include(__DIR__ . '/' . $adminSection['target']);
 			}
 		} else {
