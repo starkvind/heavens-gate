@@ -180,8 +180,37 @@ try {
     $link->query("INSERT INTO fact_pretty_id_aliases (table_name,entity_id,old_pretty_id,new_pretty_id,source) VALUES ('fact_characters',900001,'legacy-visible','new-visible','test'),('fact_characters',900002,'legacy-hidden','new-hidden','test')");
     $assert(resolve_pretty_id($link,'fact_characters','legacy-visible')===900001, 'visible legacy alias preserved');
     $assert(resolve_pretty_id($link,'fact_characters','legacy-hidden')===null, 'hidden legacy alias denied');
+    foreach (['character'=>'info_text','group'=>'description','organization'=>'description','season'=>'description','chapter'=>'synopsis','map_poi'=>'description','item'=>'description','document'=>'content','timeline_event'=>'description'] as $kind=>$column) {
+        $table=$defs[$kind][0];
+        $stmt=$link->prepare("UPDATE `$table` SET `$column`=? WHERE id=900001");
+        $stmt->bind_param('s',$markup);$stmt->execute();$stmt->close();
+        [$status,$data]=$api(['resource'=>$apiResources[$kind],'id'=>'900001']);
+        $assert($status===200 && !str_contains(json_encode($data),$secretMarker), "$kind public data excludes hidden structured reference");
+        [$status,$data]=$api(['resource'=>$apiResources[$kind],'q'=>$secretMarker,'limit'=>'1']);
+        $assert($status===200 && ($data['items']??null)===[] && empty($data['has_more']), "$kind hidden reference cannot influence search/pagination");
+
+    }
+    // A redacted candidate must not consume the first result or a page slot.
+    $stmt=$link->prepare("INSERT INTO fact_docs (id,title,section_id,content,source) VALUES (900003,'Synthetic searchable document',1,?,'')");
+    $stmt->bind_param('s',$secretMarker);$stmt->execute();$stmt->close();
+    [$status,$data]=$api(['resource'=>'escritos','q'=>$secretMarker,'limit'=>'1']);
+    $assert($status===200 && (int)($data['items'][0]['id']??0)===900003 && !$data['has_more'], 'search redaction precedes API pagination and has_more');
+    [$status,$data]=$api(['resource'=>'escritos','q'=>$secretMarker,'limit'=>'1','page'=>'2']);
+    $assert($status===200 && $data['items']===[] && !$data['has_more'], 'redacted candidates do not create a second page');
+    $catalog=hg_search_catalog($link);
+    $search=hg_search_query_fetch_section($link,$catalog['escritos'],[$secretMarker],1);
+    $assert(count($search)===1 && (int)$search[0]['result_id']===900003, 'desktop/mobile search limit follows redaction');
+    $link->query('DELETE FROM fact_docs WHERE id=900003');
+    require_once __DIR__.'/../../app/domains/api/content_forum.php';
+    $link->query('CREATE TABLE smf_messages (id_msg INT PRIMARY KEY,id_topic INT,subject TEXT,poster_name TEXT,poster_time INT,body TEXT,id_member INT,approved INT) ENGINE=InnoDB');
+    $stmt=$link->prepare("INSERT INTO smf_messages VALUES (900001,900001,'Synthetic subject','Synthetic author',1,?,1,1),(900002,900001,'Synthetic subject','Synthetic author',2,?,1,1)");
+    $hiddenDialogue='[hg_avatar=900002]'.$secretMarker.'[/hg_avatar]';
+    $stmt->bind_param('ss',$hiddenDialogue,$secretMarker);$stmt->execute();$stmt->close();
+    $messages=hg_content_api_forum_fetch($link,900001,1,0,$secretMarker);
+    $assert(count($messages)===1 && (int)$messages[0]['id']===900002, 'forum structured redaction precedes search pagination');
+    $link->query('DELETE FROM smf_messages');
     require_once __DIR__ . '/php-spoiler-http-functional.php';
-    hg_spoiler_test_http($link,$markers,$assert);
+    hg_spoiler_test_http($link,$markers,$assert,$secretMarker);
     // Inheritance is computed, never materialized into the child's editorial row.
     $link->query("INSERT INTO fact_spoiler_entity_publication (entity_kind,entity_id,is_published) VALUES ('season',900001,0) ON DUPLICATE KEY UPDATE is_published=0");
     $assert($scalar('SELECT COUNT(*) FROM public_dim_chapters')==='0', 'hidden season gates all episodes');

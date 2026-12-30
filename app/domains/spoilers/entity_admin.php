@@ -254,4 +254,3 @@ function hg_spoilers_entity_touch_dependencies(mysqli $link, string $kind, int $
         if (!$ok) throw new RuntimeException('Dependent projection update failed');
     }
 }
-

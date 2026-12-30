@@ -1,6 +1,6 @@
 <?php
 /** Real HTTP acceptance, reusing only the disposable integration fixture. */
-function hg_spoiler_test_http(mysqli $link, array $markers, callable $assert): void
+function hg_spoiler_test_http(mysqli $link, array $markers, callable $assert, string $referenceMarker): void
 {
     $root=dirname(__DIR__,2);
     $temporary=sys_get_temp_dir().'/hg-spoiler-http-'.bin2hex(random_bytes(6));
@@ -71,6 +71,7 @@ function hg_spoiler_test_http(mysqli $link, array $markers, callable $assert): v
         $resources=['character'=>'biografias','group'=>'groups','organization'=>'organizations','chapter'=>'episodios',
                     'season'=>'temporadas','document'=>'escritos','item'=>'objetos','map_poi'=>'map_pois','timeline_event'=>'timeline'];
         $hiddenMarkers=array_map(static fn($m)=>$m['hidden'],$markers);
+        $hiddenMarkers[]=$referenceMarker;
         foreach($paths as $kind=>$path) {
             foreach(['?view=desktop','?view=mobile'] as $view) {
                 foreach(['/'. $path.'/900002'.$view,'/'.$path.'/'.$markers[$kind]['hidden'].$view,
@@ -81,6 +82,7 @@ function hg_spoiler_test_http(mysqli $link, array $markers, callable $assert): v
                 }
                 [$status,$headers,$body]=$public('/'.$path.'/900001'.$view);
                 $assert($status===200 && str_contains($body,$markers[$kind]['visible']),"$kind visible HTTP detail ($view; got $status)");
+                foreach($hiddenMarkers as $marker)$assert(!str_contains($body,$marker),"$kind visible HTML excludes hidden structured reference ($view; $marker)");
                 $assert(str_contains(strtolower(implode(' ',$headers)),'no-store'),"$kind HTML response cannot be cached");
             }
             [$status,$headers,$body]=$public('/api/v1/content?resource='.$resources[$kind].'&id=900002','GET','',['Authorization: Bearer '.$apiToken]);

@@ -29,7 +29,7 @@ if (!function_exists('hg_organizations_fetch_one')) {
         $result = $stmt->get_result();
         $row = $result ? $result->fetch_assoc() : null;
         $stmt->close();
-        return is_array($row) ? $row : null;
+        return hg_spoilers_public_projection($link, is_array($row) ? $row : null);
     }
 }
 
@@ -176,7 +176,7 @@ if (!function_exists('hg_organizations_fetch_entity')) {
         $row = $result ? $result->fetch_assoc() : null;
         if ($result) $result->free();
         $stmt->close();
-        return is_array($row) ? $row : null;
+        return hg_spoilers_public_projection($link, is_array($row) ? $row : null);
     }
 }
 

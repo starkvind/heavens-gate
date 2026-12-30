@@ -20,6 +20,7 @@ if (!function_exists('hg_bio_pack_page_h')) {
 if (!function_exists('hg_bio_pack_page_group_url')) {
     function hg_bio_pack_page_group_url(mysqli $link, int $organizationId, int $groupId): string
     {
+        if ($organizationId <= 0) return pretty_url($link, 'public_dim_groups', '/groups', $groupId);
         $orgPath = (string)parse_url(pretty_url($link, 'public_dim_organizations', '/organizations', $organizationId), PHP_URL_PATH);
         $groupPath = (string)parse_url(pretty_url($link, 'public_dim_groups', '/groups', $groupId), PHP_URL_PATH);
         return '/groups/' . basename($orgPath) . '/' . basename($groupPath);

@@ -139,7 +139,8 @@ if ($resource==='forum') {
  }
  if (!mysqli_stmt_execute($stmt)) { mysqli_stmt_close($stmt);$send(['ok'=>false,'error'=>'query_unavailable'],503);return; }
  $res=mysqli_stmt_get_result($stmt);$items=[];
- while ($row=mysqli_fetch_assoc($res)) $items[]=$row;
+ if (!empty($searching)) $items=hg_spoilers_search_rows($link,$res,[$q],$limit+1,$offset);
+else while ($row=mysqli_fetch_assoc($res)) $items[]=$row;
  mysqli_stmt_close($stmt);
  $send(['ok'=>true,'resource'=>'forum','topic'=>$meta,'items'=>$items,'page'=>$page,'limit'=>$limit,'has_more'=>count($items)===$limit]); return;
 }
@@ -150,7 +151,9 @@ $params=[];$types='';$where=[];
 if ($cfg) {
  $kindExpr="CASE LOWER(TRIM(src.character_kind)) WHEN 'pj' THEN 'pj' WHEN 'pnj' THEN 'pnj' WHEN 'mon' THEN 'mon' WHEN 'monster' THEN 'mon' ELSE NULL END";
  $kindSelect=$resource==='biografias'?', '.$kindExpr.' AS character_kind':'';
- $sql='SELECT '.$cfg['id_expr'].' AS id,'.$cfg['title_expr'].' AS title,'.$cfg['excerpt_expr'].' AS description,'.$cfg['secondary_expr'].' AS secondary'.$kindSelect.' FROM '.$cfg['from_sql'];
+ $searching=!$id && $q!=='';
+ $searchSelect=$searching ? hg_spoilers_search_select($cfg['search_fields']??[]) : '';
+ $sql='SELECT '.$cfg['id_expr'].' AS id,'.$cfg['title_expr'].' AS title,'.$cfg['excerpt_expr'].' AS description,'.$cfg['secondary_expr'].' AS secondary'.$kindSelect.$searchSelect.' FROM '.$cfg['from_sql'];
  if ($id) { $where[]=$cfg['id_expr'].' = ?';$params[]=$id;$types.='i'; }
  elseif ($q!=='') $where[]=hg_search_query_build_where($cfg['search_fields']??[],[$q],$params,$types);
  if ($resource==='biografias') {
@@ -176,7 +179,7 @@ if ($cfg) {
  }
  if ($where) $sql.=' WHERE '.implode(' AND ',$where);
  if (!empty($cfg['group_sql'])) $sql.=' GROUP BY '.$cfg['group_sql'];
- $sql.=' ORDER BY '.$cfg['order_sql'].' LIMIT ? OFFSET ?';
+ $sql.=' ORDER BY '.$cfg['order_sql'].($searching?'':' LIMIT ? OFFSET ?');
 } else {
  // Extra domains are allowlisted, with public-display fields only.
  $table=$extra[$resource];
@@ -187,16 +190,17 @@ if ($cfg) {
  if ($where) $sql.=' WHERE '.implode(' AND ',$where);
  $sql.=' ORDER BY '.$titleField.',id DESC LIMIT ? OFFSET ?';
 }
-$params[]=$id?1:$limit;$params[]=$id?0:$offset;$types.='ii';
+if (empty($searching)) { $params[]=$id?1:$limit+1;$params[]=$id?0:$offset;$types.='ii'; }
 $stmt=mysqli_prepare($link,$sql);
 if (!$stmt) { $send(['ok'=>false,'error'=>'query_unavailable'],503); return; }
 mysqli_stmt_bind_param($stmt,$types,...$params);
 if (!mysqli_stmt_execute($stmt)) { mysqli_stmt_close($stmt);$send(['ok'=>false,'error'=>'query_unavailable'],503);return; }
 $res=mysqli_stmt_get_result($stmt);$items=[];
-while ($row=mysqli_fetch_assoc($res)) $items[]=$row;
+if (!empty($searching)) $items=hg_spoilers_search_rows($link,$res,[$q],$limit+1,$offset);
+else while ($row=mysqli_fetch_assoc($res)) $items[]=$row;
 mysqli_stmt_close($stmt);
 if ($id && !$items) { $send(['ok'=>false,'error'=>'not_found'],404);return; }
-$send(['ok'=>true,'resource'=>$resource,'items'=>$items,'page'=>$page,'limit'=>$id?1:$limit,'has_more'=>!$id && count($items)===$limit]);
+$send(['ok'=>true,'resource'=>$resource,'items'=>array_slice($items,0,$id?1:$limit),'page'=>$page,'limit'=>$id?1:$limit,'has_more'=>!$id && count($items)>$limit]);
 
 } catch (Throwable $error) {
     error_log('HG content read unavailable: ' . get_class($error));

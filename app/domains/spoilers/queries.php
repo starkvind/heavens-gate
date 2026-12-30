@@ -249,3 +249,47 @@ function hg_spoilers_public_text(string $text): string
     global $link;
     return hg_spoilers_public_markup(isset($link) && $link instanceof mysqli ? $link : null, $text);
 }
+
+/** Search fields are trusted catalog expressions, never request identifiers. */
+function hg_spoilers_search_select(array $fields): string
+{
+    $sql='';
+    foreach (array_values($fields) as $index=>$field) $sql.=", $field AS _hg_search_$index";
+    return $sql;
+}
+
+/** Redact candidate fields before matching, counting or applying page bounds.
+ * SQL remains the indexed candidate filter. Hidden reference labels must not
+ * become an oracle through an otherwise visible record's search membership.
+ */
+function hg_spoilers_search_rows(mysqli $link, mysqli_result $result, array $terms, int $limit, int $offset=0, array $keys=[]): array
+{
+    $rows=[]; $matched=0;
+    $normalize=static function(string $text): string {
+        $text=html_entity_decode(strip_tags($text),ENT_QUOTES|ENT_HTML5,'UTF-8');
+        $ascii=@iconv('UTF-8','ASCII//TRANSLIT//IGNORE',$text);
+        if (is_string($ascii) && !str_contains($ascii,'?')) $text=$ascii;
+        return mb_strtolower($text,'UTF-8');
+    };
+    while ($raw=$result->fetch_assoc()) {
+        $row=hg_spoilers_public_projection($link,$raw);
+        $searchKeys=$keys ?: array_values(array_filter(array_keys($row),static fn($key)=>str_starts_with($key,'_hg_search_')));
+        $changed=false; $search=[];
+        foreach ($searchKeys as $key) {
+            if (($raw[$key]??null)!==($row[$key]??null)) $changed=true;
+            $search[]=$normalize((string)($row[$key]??''));
+        }
+        if ($changed) {
+            foreach ($terms as $term) {
+                $needle=$normalize((string)$term); $found=false;
+                foreach ($search as $text) if (str_contains($text,$needle)) { $found=true; break; }
+                if (!$found) continue 2;
+            }
+        }
+        foreach (array_keys($row) as $key) if (str_starts_with($key,'_hg_search_')) unset($row[$key]);
+        if ($matched++ < $offset) continue;
+        $rows[]=$row;
+        if (count($rows)>=max(1,$limit)) break;
+    }
+    return $rows;
+}

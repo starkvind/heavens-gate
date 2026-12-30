@@ -71,7 +71,7 @@ if (!function_exists('hg_timeline_bind')) {
 }
 
 if (!function_exists('hg_timeline_fetch_all')) {
-    function hg_timeline_fetch_all(mysqli_stmt $stmt): ?array
+    function hg_timeline_fetch_all(mysqli $link, mysqli_stmt $stmt): ?array
     {
         if (!$stmt->execute()) {
             $stmt->close();
@@ -84,7 +84,7 @@ if (!function_exists('hg_timeline_fetch_all')) {
         }
         $rows = $result->fetch_all(MYSQLI_ASSOC);
         $stmt->close();
-        return $rows;
+        return hg_spoilers_public_projection($link, $rows);
     }
 }
 
@@ -247,7 +247,7 @@ if (!function_exists('hg_timeline_fetch_event')) {
         $stmt = $link->prepare($sql);
         if (!$stmt) return null;
         $stmt->bind_param('i', $eventId);
-        $rows = hg_timeline_fetch_all($stmt);
+        $rows = hg_timeline_fetch_all($link, $stmt);
         return $rows[0] ?? null;
     }
 }
@@ -273,7 +273,7 @@ if (!function_exists('hg_timeline_fetch_event_chronicles')) {
         $stmt = $link->prepare($sql);
         if (!$stmt) return null;
         hg_timeline_bind($stmt, $types, $params);
-        return hg_timeline_fetch_all($stmt);
+        return hg_timeline_fetch_all($link, $stmt);
     }
 }
 
@@ -305,7 +305,7 @@ if (!function_exists('hg_timeline_fetch_event_participants')) {
         $stmt = $link->prepare($sql);
         if (!$stmt) return null;
         hg_timeline_bind($stmt, $types, $params);
-        return hg_timeline_fetch_all($stmt);
+        return hg_timeline_fetch_all($link, $stmt);
     }
 }
 
@@ -340,7 +340,7 @@ if (!function_exists('hg_timeline_fetch_event_chapters')) {
         $stmt = $link->prepare($sql);
         if (!$stmt) return null;
         hg_timeline_bind($stmt, $types, $params);
-        return hg_timeline_fetch_all($stmt);
+        return hg_timeline_fetch_all($link, $stmt);
     }
 }
 
@@ -355,7 +355,7 @@ if (!function_exists('hg_timeline_fetch_event_realities')) {
         $stmt = $link->prepare('SELECT r.id, r.name, r.pretty_id FROM public_bridge_timeline_events_realities b INNER JOIN dim_realities r ON r.id = b.reality_id WHERE b.event_id = ? ORDER BY ' . implode(', ', $order));
         if (!$stmt) return null;
         $stmt->bind_param('i', $eventId);
-        return hg_timeline_fetch_all($stmt);
+        return hg_timeline_fetch_all($link, $stmt);
     }
 }
 
@@ -384,7 +384,7 @@ if (!function_exists('hg_timeline_fetch_neighbor')) {
         $stmt = $link->prepare($sql);
         if (!$stmt) return null;
         hg_timeline_bind($stmt, $types, $params);
-        $rows = hg_timeline_fetch_all($stmt);
+        $rows = hg_timeline_fetch_all($link, $stmt);
         return $rows[0] ?? null;
     }
 }
@@ -400,7 +400,7 @@ if (!function_exists('hg_timeline_event_is_excluded')) {
         $stmt = $link->prepare($sql);
         if (!$stmt) return false;
         hg_timeline_bind($stmt, $types, $params);
-        $rows = hg_timeline_fetch_all($stmt);
+        $rows = hg_timeline_fetch_all($link, $stmt);
         return !empty($rows);
     }
 }

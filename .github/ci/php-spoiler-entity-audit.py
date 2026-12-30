@@ -72,6 +72,10 @@ if 'FROM public_fact_characters c' not in player:
     errors.append('player identity must obey global publication')
 if 'no-store' not in (ROOT/'app/http/output.php').read_text(encoding='utf-8'):
     errors.append('dynamic HTML must not be stored in response caches')
+for path in ['app/domains/search/queries.php','app/domains/api/content_queries.php',
+             'app/domains/api/content_atlas_music.php','app/domains/api/content_forum.php','app/domains/maps/queries.php']:
+    if 'hg_spoilers_search_rows(' not in (ROOT/path).read_text(encoding='utf-8'):
+        errors.append(path+': search must redact references before pagination')
 cleanup = (ROOT/'.github/ci/fixtures/spoiler-editorial-cleanup.sql').read_text(encoding='utf-8')
 spec = (ROOT/'app/domains/spoilers/registry.php').read_text(encoding='utf-8')
 kinds = re.findall(r"'([a-z_]+)' => \['[a-z_]+',",spec)

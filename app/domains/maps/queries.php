@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . "/../spoilers/queries.php";
 
 /**
  * Database access for the public Maps domain.
@@ -35,7 +36,7 @@ function hg_maps_query_fetch_maps(mysqli $link): array
     $result = $link->query($sql);
 
     if (!($result instanceof mysqli_result)) {
-        return $maps;
+        return hg_spoilers_public_projection($link, $maps);
     }
 
     while ($row = $result->fetch_assoc()) {
@@ -57,7 +58,7 @@ function hg_maps_query_fetch_maps(mysqli $link): array
     }
     $result->free();
 
-    return $maps;
+    return hg_spoilers_public_projection($link, $maps);
 }
 
 function hg_maps_query_append_not_in_ids(string &$sql, string &$types, array &$params, string $column, array $ids): void
@@ -203,7 +204,7 @@ function hg_maps_query_fetch_categories(mysqli $link, array $schema, array $filt
         $unique[$key] = $category;
     }
 
-    return array_values($unique);
+    return hg_spoilers_public_projection($link, array_values($unique));
 }
 
 function hg_maps_query_fetch_pois(mysqli $link, array $schema, array $filters, array $mapNamesById = []): array
@@ -282,22 +283,20 @@ function hg_maps_query_fetch_pois(mysqli $link, array $schema, array $filters, a
             }
         }
 
-        $sql .= " ORDER BY p.name ASC LIMIT ? OFFSET ?";
-        $types .= 'ii';
-        $params[] = $limit;
-        $params[] = $offset;
+        $sql .= " ORDER BY p.name ASC";
+        if ($query === '') { $sql .= " LIMIT ? OFFSET ?"; $types .= 'ii'; $params[]=$limit; $params[]=$offset; }
 
         $stmt = $link->prepare($sql);
         if ($stmt instanceof mysqli_stmt) {
             $stmt->bind_param($types, ...$params);
             $stmt->execute();
             $result = $stmt->get_result();
-            while ($result && ($row = $result->fetch_assoc())) {
-                $items[] = hg_maps_prepare_poi_row($row, $fromMapSlug);
+            foreach ($result ? hg_spoilers_search_rows($link,$result,[$query],$limit,$query===''?0:$offset,['name','description']) : [] as $row) {
+                $items[] = hg_maps_prepare_poi_row(hg_spoilers_public_projection($link, $row), $fromMapSlug);
             }
             $stmt->close();
         }
-        return $items;
+        return hg_spoilers_public_projection($link, $items);
     }
 
     $sql = "SELECT p.id";
@@ -337,24 +336,22 @@ function hg_maps_query_fetch_pois(mysqli $link, array $schema, array $filters, a
         $params[] = $query;
     }
 
-    $sql .= " ORDER BY p.name ASC LIMIT ? OFFSET ?";
-    $types .= 'ii';
-    $params[] = $limit;
-    $params[] = $offset;
+    $sql .= " ORDER BY p.name ASC";
+    if ($query === '') { $sql .= " LIMIT ? OFFSET ?"; $types .= 'ii'; $params[]=$limit; $params[]=$offset; }
 
     $stmt = $link->prepare($sql);
     if ($stmt instanceof mysqli_stmt) {
         $stmt->bind_param($types, ...$params);
         $stmt->execute();
         $result = $stmt->get_result();
-        while ($result && ($row = $result->fetch_assoc())) {
+        foreach ($result ? hg_spoilers_search_rows($link,$result,[$query],$limit,$query===''?0:$offset,['name','description']) : [] as $row) {
             $row['map_slug'] = hg_maps_slugify((string)($row['map_name'] ?? ''));
-            $items[] = hg_maps_prepare_poi_row($row, $fromMapSlug);
+            $items[] = hg_maps_prepare_poi_row(hg_spoilers_public_projection($link, $row), $fromMapSlug);
         }
         $stmt->close();
     }
 
-    return $items;
+    return hg_spoilers_public_projection($link, $items);
 }
 
 function hg_maps_query_fetch_areas(mysqli $link, int $mapId, int $categoryId = 0): array
@@ -393,7 +390,7 @@ function hg_maps_query_fetch_areas(mysqli $link, int $mapId, int $categoryId = 0
         }
         $stmt->close();
     }
-    return $areas;
+    return hg_spoilers_public_projection($link, $areas);
 }
 
 function hg_maps_query_resolve_poi_id(mysqli $link, string $raw, ?array $schema = null): int
@@ -458,7 +455,7 @@ function hg_maps_query_fetch_poi_detail(mysqli $link, array $schema, int $id): ?
             $row = $result ? $result->fetch_assoc() : null;
             $stmt->close();
             if (is_array($row)) {
-                $poi = hg_maps_prepare_poi_row($row);
+                $poi = hg_maps_prepare_poi_row(hg_spoilers_public_projection($link, $row));
                 $poi['default_tile'] = (string)($row['default_tile'] ?? 'carto-dark');
                 $poi['default_zoom'] = isset($row['default_zoom']) ? (int)$row['default_zoom'] : 8;
                 $poi['min_zoom'] = isset($row['min_zoom']) ? (int)$row['min_zoom'] : 3;
@@ -466,7 +463,7 @@ function hg_maps_query_fetch_poi_detail(mysqli $link, array $schema, int $id): ?
                 $poi['center_lat'] = isset($row['center_lat']) ? (float)$row['center_lat'] : $poi['latitude'];
                 $poi['center_lng'] = isset($row['center_lng']) ? (float)$row['center_lng'] : $poi['longitude'];
                 $poi['bounds'] = hg_maps_map_bounds($row);
-                return $poi;
+                return hg_spoilers_public_projection($link, $poi);
             }
         }
         return null;
@@ -492,7 +489,7 @@ function hg_maps_query_fetch_poi_detail(mysqli $link, array $schema, int $id): ?
             $row['map_slug'] = hg_maps_slugify((string)($row['map_name'] ?? ''));
             $row['category_id'] = 0;
             $row['color_hex'] = '#95a5a6';
-            $poi = hg_maps_prepare_poi_row($row);
+            $poi = hg_maps_prepare_poi_row(hg_spoilers_public_projection($link, $row));
             $poi['default_tile'] = 'carto-dark';
             $poi['default_zoom'] = 8;
             $poi['min_zoom'] = 3;
@@ -500,7 +497,7 @@ function hg_maps_query_fetch_poi_detail(mysqli $link, array $schema, int $id): ?
             $poi['center_lat'] = $poi['latitude'];
             $poi['center_lng'] = $poi['longitude'];
             $poi['bounds'] = null;
-            return $poi;
+            return hg_spoilers_public_projection($link, $poi);
         }
     }
 
@@ -535,7 +532,7 @@ function hg_maps_query_fetch_related_pois(mysqli $link, array $schema, array $po
             }
             $stmt->close();
         }
-        return $items;
+        return hg_spoilers_public_projection($link, $items);
     }
 
     $sql = "SELECT id";
@@ -561,5 +558,5 @@ function hg_maps_query_fetch_related_pois(mysqli $link, array $schema, array $po
         $stmt->close();
     }
 
-    return $items;
+    return hg_spoilers_public_projection($link, $items);
 }

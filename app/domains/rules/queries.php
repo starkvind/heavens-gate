@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . "/../spoilers/queries.php";
 
 if (!function_exists('hg_rules_normalize_int_csv')) {
     function hg_rules_normalize_int_csv($csv): string
@@ -38,7 +39,7 @@ if (!function_exists('hg_rules_fetch_all')) {
             $rows[] = $row;
         }
         $result->free();
-        return $rows;
+        return hg_spoilers_public_projection($db, $rows);
     }
 }
 
@@ -54,7 +55,7 @@ if (!function_exists('hg_rules_fetch_one_int')) {
         $result = $stmt->get_result();
         $row = $result ? $result->fetch_assoc() : null;
         $stmt->close();
-        return $row ?: null;
+        return hg_spoilers_public_projection($db, $row ?: null);
     }
 }
 
@@ -174,7 +175,7 @@ if (!function_exists('hg_rules_fetch_trait_owners')) {
         $rows = [];
         while ($result && ($row = $result->fetch_assoc())) $rows[] = $row;
         $stmt->close();
-        return $rows;
+        return hg_spoilers_public_projection($db, $rows);
     }
 }
 
@@ -236,7 +237,7 @@ if (!function_exists('hg_rules_fetch_condition_effects')) {
         $rows = [];
         while ($result && ($row = $result->fetch_assoc())) $rows[] = $row;
         $stmt->close();
-        return $rows;
+        return hg_spoilers_public_projection($db, $rows);
     }
 }
 
@@ -265,7 +266,7 @@ if (!function_exists('hg_rules_fetch_condition_owners')) {
         $rows = [];
         while ($result && ($row = $result->fetch_assoc())) $rows[] = $row;
         $stmt->close();
-        return $rows;
+        return hg_spoilers_public_projection($db, $rows);
     }
 }
 
@@ -471,7 +472,7 @@ if (!function_exists('hg_rules_fetch_archetype_owners')) {
         $rows = [];
         while ($result && ($row = $result->fetch_assoc())) $rows[] = $row;
         $stmt->close();
-        return $rows;
+        return hg_spoilers_public_projection($db, $rows);
     }
 }
 
@@ -545,6 +546,6 @@ if (!function_exists('hg_rules_fetch_merit_owners')) {
         $rows = [];
         while ($result && ($row = $result->fetch_assoc())) $rows[] = $row;
         $stmt->close();
-        return $rows;
+        return hg_spoilers_public_projection($db, $rows);
     }
 }

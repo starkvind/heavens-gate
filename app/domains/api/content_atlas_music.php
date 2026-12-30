@@ -98,10 +98,11 @@ function hg_content_api_atlas_plan(string $resource,int $id,string $q,int $limit
         if (isset($filters['object_id'])) { $sub.=' AND b.object_id=?'; $types.='i'; $params[]=$filters['object_id']; }
         $where[]=$sub.')';
     }
-    $sql='SELECT '.$cfg['select'].' FROM '.$cfg['from'];
+    $searching=!$id && $q!=='';
+    $sql='SELECT '.$cfg['select'].($searching?hg_spoilers_search_select($cfg['fields']):'').' FROM '.$cfg['from'];
     if ($where) $sql.=' WHERE '.implode(' AND ',$where);
-    $sql.=' ORDER BY '.$cfg['order'].' LIMIT ? OFFSET ?';
-    $types.='ii'; $params[]=$id?1:$limit+1; $params[]=$id?0:$offset;
+    $sql.=' ORDER BY '.$cfg['order'];
+    if (!$searching) { $sql.=' LIMIT ? OFFSET ?'; $types.='ii'; $params[]=$id?1:$limit+1; $params[]=$id?0:$offset; }
     return [$sql,$types,$params];
 }
 
@@ -139,7 +140,7 @@ function hg_content_api_atlas_handle(mysqli $link,string $resource,int $id,strin
             if (!$stmt->bind_param($types,...$params) || !$stmt->execute()) throw new RuntimeException('Query failed');
             $result=$stmt->get_result();
             if (!$result) throw new RuntimeException('Result unavailable');
-            $rows=$result->fetch_all(MYSQLI_ASSOC);
+            $rows=!$id && $q!=='' ? hg_spoilers_search_rows($link,$result,[$q],$limit+1,$offset) : hg_spoilers_public_projection($link,$result->fetch_all(MYSQLI_ASSOC));
             $result->free();
         } finally { $stmt->close(); }
         $more=!$id && count($rows)>$limit;
