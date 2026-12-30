@@ -63,12 +63,12 @@ function hg_spoiler_test_http(mysqli $link, array $markers, callable $assert, st
             if($probe){fclose($probe);$ready=true;break;}usleep(100000);
         }
         $assert($ready,'HTTP fixture starts on loopback');
-        $paths=['character'=>'characters','group'=>'groups','organization'=>'organizations','chapter'=>'chapters','season'=>'seasons',
+        $paths=['chronicle'=>'chronicles','character'=>'characters','group'=>'groups','organization'=>'organizations','chapter'=>'chapters','season'=>'seasons',
                 'document'=>'documents','item'=>'inventory/items','map_poi'=>'maps/poi','timeline_event'=>'timeline/event'];
-        $legacy=['character'=>'p=muestrabio&b=','group'=>'p=seegroup&t=1&b=','organization'=>'p=seegroup&t=2&b=',
+        $legacy=['chronicle'=>'p=chronicles&t=','character'=>'p=muestrabio&b=','group'=>'p=seegroup&t=1&b=','organization'=>'p=seegroup&t=2&b=',
                  'chapter'=>'p=seechapter&t=','season'=>'p=temp&t=','document'=>'p=verdoc&b=','item'=>'p=verobj&b=',
                  'map_poi'=>'p=maps_detail&id=','timeline_event'=>'p=timeline_event&t='];
-        $resources=['character'=>'biografias','group'=>'groups','organization'=>'organizations','chapter'=>'episodios',
+        $resources=['chronicle'=>'cronicas','character'=>'biografias','group'=>'groups','organization'=>'organizations','chapter'=>'episodios',
                     'season'=>'temporadas','document'=>'escritos','item'=>'objetos','map_poi'=>'map_pois','timeline_event'=>'timeline'];
         $hiddenMarkers=array_map(static fn($m)=>$m['hidden'],$markers);
         $hiddenMarkers[]=$referenceMarker;
@@ -108,7 +108,7 @@ function hg_spoiler_test_http(mysqli $link, array $markers, callable $assert, st
             $assert($status===200 && is_array(json_decode($body,true)),"mention JSON $kind");
             foreach($hiddenMarkers as $marker)$assert(!str_contains($body,$marker),"mention marker excluded $kind");
         }
-        foreach (['character','group','organization','chapter','item','fact_items','dim_chapters','fact_timeline_events'] as $kind) {
+        foreach (['character','group','organization','chapter','item','fact_items','dim_chapters','fact_timeline_events','chronicle','dim_chronicles'] as $kind) {
             [$status,$headers,$body]=$public('/index.php?p=tooltip&type='.$kind.'&id=900002');
             $assert($status<500,"tooltip $kind remains available");
             foreach($hiddenMarkers as $marker)$assert(!str_contains($body,$marker),"tooltip marker excluded $kind");
@@ -140,13 +140,13 @@ function hg_spoiler_test_http(mysqli $link, array $markers, callable $assert, st
         [$status]=$public('/chapters/900001');$assert($status===404,'season inheritance enforced on direct HTTP chapter');
         [$status]=$admin('/talim?s=admin_spoilers&kind=season','POST',http_build_query(['entity_action'=>'publish_entity','entity_id'=>900001,'csrf'=>$csrf]),['Content-Type: application/x-www-form-urlencoded']);
         $assert(hg_spoilers_entity_is_public($link,'chapter',900001) && !hg_spoilers_entity_is_public($link,'chapter',900002),'HTTP season republish respects individual editorial decisions');
-        $native=['character'=>'admin_characters','group'=>'admin_groups','organization'=>'admin_organizations','chapter'=>'admin_chapters',
+        $native=['chronicle'=>'admin_chronicles','character'=>'admin_characters','group'=>'admin_groups','organization'=>'admin_organizations','chapter'=>'admin_chapters',
                  'season'=>'admin_seasons','item'=>'admin_items','document'=>'admin_docs','map_poi'=>'admin_pois','timeline_event'=>'admin_timelines'];
         foreach($native as $kind=>$section) {
             $url='/talim?s='.$section;
             [$status,$headers,$body]=$admin($url);
             $assert($status===200 && str_contains($body,'hgEntityVisibilityConfig'),"$kind native editor contains shared switch setup ($status)");
-            if ($kind==='document') $assert(str_contains($body,'data-entity-visibility="document" data-entity-id="900001"'),'document switch is available on initial server-rendered page before AJAX');
+            if (in_array($kind,['document','chronicle'],true)) $assert(str_contains($body,'data-entity-visibility="'.$kind.'" data-entity-id="900001"'),'document switch is available on initial server-rendered page before AJAX');
             if(!preg_match('~id="hgEntityVisibilityConfig">(.*?)</script>~s',$body,$match))throw new RuntimeException('Native switch setup missing');
             $setup=json_decode($match[1],true);$nativeCsrf=$setup['csrf'];
             $values=['entity_visibility_action'=>'read','entity_kind'=>$kind,'entity_ids'=>'900001,900002','csrf'=>$nativeCsrf];
@@ -164,6 +164,27 @@ function hg_spoiler_test_http(mysqli $link, array $markers, callable $assert, st
             [$status]=$admin($setup['endpoint'],'POST',http_build_query($values),['Content-Type: application/x-www-form-urlencoded']);
             $assert($status===200 && hg_spoilers_entity_is_public($link,$kind,900001),"$kind native switch republishes");
         }
+        foreach (['900002',$markers['chronicle']['hidden'],'999999'] as $reference) {
+            [$status,$headers,$body]=$public('/chronicles/'.$reference.'/image');
+            $assert($status===404 && !str_contains($body,$markers['chronicle']['hidden']), 'hidden/missing chronicle image endpoint returns indistinguishable 404');
+        }
+        $assert(hg_spoilers_entity_set_public($link,'chronicle',900000,false), 'HTTP fixture withdraws parent chronicle');
+        foreach (['seasons','chapters'] as $path) foreach (['desktop','mobile'] as $view) {
+            [$status,$headers,$body]=$public('/'.$path.'/900001?view='.$view);
+            $assert($status===404, "$path direct HTTP closes inherited chronicle visibility ($view)");
+            foreach ([$markers['chapter']['visible'],$markers['season']['visible']] as $marker) $assert(!str_contains($body,$marker), "$path inherited secret excluded from HTML/metadata/JS");
+        }
+        foreach (['episodios','temporadas'] as $resource) {
+            [$status,$headers,$body]=$public('/api/v1/content?resource='.$resource.'&id=900001','GET','',['Authorization: Bearer '.$apiToken]);
+            $assert($status===404, "$resource authenticated API cannot bypass chronicle inheritance");
+        }
+        foreach (['desktop','mobile'] as $view) {
+            [$status,$headers,$body]=$public('/characters/900001?view='.$view);
+            $assert($status===200 && str_contains($body,$markers['character']['visible']) && !str_contains($body,'Synthetic chronicle'), "independent character remains visible without chronicle metadata ($view)");
+        }
+        [$status,$headers,$body]=$admin('/talim?s=admin_spoilers&kind=chapter');
+        $assert($status===200 && str_contains($body,'Oculta por crónica'), 'Admin labels chronicle inheritance');
+        $assert(hg_spoilers_entity_set_public($link,'chronicle',900000,true), 'HTTP fixture republishes parent chronicle');
         $link->query("CREATE TRIGGER hg_test_native_failure BEFORE INSERT ON fact_spoiler_entity_publication_history FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='synthetic native write failure'");
         [$status]=$admin('/talim?s=admin_timelines&ajax=1','POST',http_build_query(['entity_visibility_action'=>'set','entity_kind'=>'timeline_event','entity_id'=>'900001','is_published'=>'0','csrf'=>$nativeCsrf]),['Content-Type: application/x-www-form-urlencoded']);
         $assert($status===503 && hg_spoilers_entity_is_public($link,'timeline_event',900001),'native switch reports atomic storage failure without changing publication');

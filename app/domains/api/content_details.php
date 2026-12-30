@@ -122,7 +122,7 @@ function hg_content_api_basic_detail(mysqli $link,string $resource,int $id): ?ar
         'tribus'=>'SELECT id,pretty_id,name,description,system_id FROM dim_tribes WHERE id = ?',
         'misc_sistemas'=>'SELECT id,pretty_id,name,description,kind,system_name FROM fact_misc_systems WHERE id = ?',
         'escritos'=>'SELECT id,pretty_id,title,content FROM public_fact_docs WHERE id = ?',
-        'cronicas'=>'SELECT id,pretty_id,name,description FROM dim_chronicles WHERE id = ?'
+        'cronicas'=>'SELECT id,pretty_id,name,description FROM public_dim_chronicles WHERE id = ?'
     ];
     if (!isset($queries[$resource])) return null;
     $stmt=mysqli_prepare($link,$queries[$resource].' LIMIT 1');

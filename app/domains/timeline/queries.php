@@ -15,7 +15,7 @@ if (!function_exists('hg_timeline_table_exists')) {
             'public_bridge_timeline_events_chronicles' => true,
             'public_bridge_timeline_events_realities' => true,
             'public_dim_chapters' => true,
-            'dim_chronicles' => true,
+            'public_dim_chronicles' => true,
             'dim_realities' => true,
             'public_dim_seasons' => true,
             'dim_timeline_events_types' => true,
@@ -34,7 +34,7 @@ if (!function_exists('hg_timeline_column_exists')) {
             'public_bridge_timeline_events_characters' => ['role_label', 'sort_order'],
             'public_bridge_timeline_events_chronicles' => ['sort_order'],
             'public_bridge_timeline_events_realities' => ['sort_order'],
-            'dim_chronicles' => ['sort_order'],
+            'public_dim_chronicles' => ['sort_order'],
             'dim_realities' => [],
             'public_dim_seasons' => ['chronicle_id'],
             'dim_timeline_events_types' => ['color_hex'],
@@ -105,7 +105,7 @@ if (!function_exists('hg_timeline_fetch_index_rows')) {
 
         $hasTypes = hg_timeline_table_exists($link, 'dim_timeline_events_types');
         $hasTypeColor = $hasTypes && hg_timeline_column_exists($link, 'dim_timeline_events_types', 'color_hex');
-        $hasChronBridge = hg_timeline_table_exists($link, 'public_bridge_timeline_events_chronicles') && hg_timeline_table_exists($link, 'dim_chronicles');
+        $hasChronBridge = hg_timeline_table_exists($link, 'public_bridge_timeline_events_chronicles') && hg_timeline_table_exists($link, 'public_dim_chronicles');
         $hasRealBridge = hg_timeline_table_exists($link, 'public_bridge_timeline_events_realities') && hg_timeline_table_exists($link, 'dim_realities');
 
         $selectPretty = $hasPretty ? 'e.pretty_id AS pretty_id' : 'CAST(e.id AS CHAR) AS pretty_id';
@@ -136,7 +136,7 @@ if (!function_exists('hg_timeline_fetch_index_rows')) {
         if ($hasChronBridge) {
             $order = [];
             if (hg_timeline_column_exists($link, 'public_bridge_timeline_events_chronicles', 'sort_order')) $order[] = 'bec.sort_order ASC';
-            if (hg_timeline_column_exists($link, 'dim_chronicles', 'sort_order')) $order[] = 'c.sort_order ASC';
+            if (hg_timeline_column_exists($link, 'public_dim_chronicles', 'sort_order')) $order[] = 'c.sort_order ASC';
             $order[] = 'c.name ASC';
             $chronOrder = implode(', ', $order);
             $chronicleJoin = "
@@ -145,7 +145,7 @@ if (!function_exists('hg_timeline_fetch_index_rows')) {
                            GROUP_CONCAT(DISTINCT CONCAT(c.id, '::', c.name) ORDER BY {$chronOrder} SEPARATOR '||') AS chronicle_refs,
                            GROUP_CONCAT(DISTINCT c.name ORDER BY {$chronOrder} SEPARATOR ' | ') AS chronicle_line
                     FROM public_bridge_timeline_events_chronicles bec
-                    INNER JOIN dim_chronicles c ON c.id = bec.chronicle_id
+                    INNER JOIN public_dim_chronicles c ON c.id = bec.chronicle_id
                     GROUP BY bec.event_id
                 ) chr ON chr.event_id = e.id";
             $chronicleRefsExpr = "COALESCE(chr.chronicle_refs, '') AS chronicle_refs";
@@ -255,12 +255,12 @@ if (!function_exists('hg_timeline_fetch_event')) {
 if (!function_exists('hg_timeline_fetch_event_chronicles')) {
     function hg_timeline_fetch_event_chronicles(mysqli $link, int $eventId, array $excludedChronicleIds = []): ?array
     {
-        if (!hg_timeline_table_exists($link, 'public_bridge_timeline_events_chronicles') || !hg_timeline_table_exists($link, 'dim_chronicles')) return [];
+        if (!hg_timeline_table_exists($link, 'public_bridge_timeline_events_chronicles') || !hg_timeline_table_exists($link, 'public_dim_chronicles')) return [];
         $order = [];
         if (hg_timeline_column_exists($link, 'public_bridge_timeline_events_chronicles', 'sort_order')) $order[] = 'b.sort_order ASC';
-        if (hg_timeline_column_exists($link, 'dim_chronicles', 'sort_order')) $order[] = 'c.sort_order ASC';
+        if (hg_timeline_column_exists($link, 'public_dim_chronicles', 'sort_order')) $order[] = 'c.sort_order ASC';
         $order[] = 'c.name ASC';
-        $sql = 'SELECT c.id, c.name, c.pretty_id FROM public_bridge_timeline_events_chronicles b INNER JOIN dim_chronicles c ON c.id = b.chronicle_id WHERE b.event_id = ?';
+        $sql = 'SELECT c.id, c.name, c.pretty_id FROM public_bridge_timeline_events_chronicles b INNER JOIN public_dim_chronicles c ON c.id = b.chronicle_id WHERE b.event_id = ?';
         $types = 'i';
         $params = [$eventId];
         $excludedChronicleIds = hg_timeline_normalize_ids($excludedChronicleIds);
@@ -297,7 +297,7 @@ if (!function_exists('hg_timeline_fetch_event_participants')) {
         $params = [$eventId];
         $excludedChronicleIds = hg_timeline_normalize_ids($excludedChronicleIds);
         if ($excludedChronicleIds) {
-            $sql .= ' AND c.chronicle_id NOT IN (' . implode(',', array_fill(0, count($excludedChronicleIds), '?')) . ')';
+            $sql .= ' AND (c.chronicle_id IS NULL OR c.chronicle_id NOT IN (' . implode(',', array_fill(0, count($excludedChronicleIds), '?')) . '))';
             $types .= str_repeat('i', count($excludedChronicleIds));
             foreach ($excludedChronicleIds as $id) $params[] = $id;
         }

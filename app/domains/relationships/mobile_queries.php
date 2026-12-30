@@ -21,7 +21,7 @@ if (!function_exists('hg_relationship_mobile_not_in')) {
         if (!$ids) return '1=1';
         $types .= str_repeat('i', count($ids));
         foreach ($ids as $id) $params[] = $id;
-        return $column . ' NOT IN (' . implode(',', array_fill(0, count($ids), '?')) . ')';
+        return '(' . $column . ' IS NULL OR ' . $column . ' NOT IN (' . implode(',', array_fill(0, count($ids), '?')) . '))';
     }
 }
 
@@ -104,7 +104,7 @@ if (!function_exists('hg_relationship_mobile_fetch_groups')) {
                           AND {$characterCond}
                     ) AS member_count
                 FROM public_dim_groups g
-                LEFT JOIN dim_chronicles ch ON ch.id = g.chronicle_id
+                LEFT JOIN public_dim_chronicles ch ON ch.id = g.chronicle_id
                 LEFT JOIN dim_totems t ON t.id = g.totem_id
                 LEFT JOIN public_bridge_organizations_groups bog
                     ON bog.group_id = g.id
@@ -306,7 +306,7 @@ if (!function_exists('hg_relationship_mobile_fetch_group')) {
             $link,
             "SELECT g.*, COALESCE(ch.name, '') AS chronicle_name, COALESCE(t.name, '') AS totem_name
              FROM public_dim_groups g
-             LEFT JOIN dim_chronicles ch ON ch.id = g.chronicle_id
+             LEFT JOIN public_dim_chronicles ch ON ch.id = g.chronicle_id
              LEFT JOIN dim_totems t ON t.id = g.totem_id
              WHERE g.id = ? LIMIT 1",
             'i',

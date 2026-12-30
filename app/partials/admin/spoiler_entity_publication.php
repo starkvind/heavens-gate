@@ -10,7 +10,7 @@ $publicationUrl = '/talim?s=admin_spoilers&kind=' . rawurlencode($publicationKin
 ?>
 <details open>
 <summary>Visibilidad de las entidades completas</summary>
-<p>El estado editorial propio se conserva al editar capas. La visibilidad efectiva exige también una temporada pública para los episodios. Las entidades nuevas son públicas hasta una decisión explícita de ocultación; sus capas y campos nacen ocultos.</p>
+<p>El estado editorial propio se conserva al editar capas. La visibilidad efectiva exige una crónica pública para sus temporadas y una temporada pública para sus episodios. Las entidades nuevas son públicas hasta una decisión explícita de ocultación; sus capas y campos nacen ocultos.</p>
 <p>Las referencias en textos libres, multimedia y foro externo requieren revisión editorial antes de ocultar una entidad.</p>
 <?php if ($publicationRows === null): ?>
 <p>No se puede consultar el esquema de publicación. Completa la migración antes de gestionar la visibilidad.</p>
@@ -22,7 +22,7 @@ $publicationUrl = '/talim?s=admin_spoilers&kind=' . rawurlencode($publicationKin
 <tr>
 <td><?= $publicationH($publicationRow['label']) ?> (#<?= (int)$publicationRow['id'] ?>)</td>
 <td><?= $publicationRow['editorial_public'] ? 'Publicada' : 'Oculta' ?></td>
-<td><?= $publicationRow['inherited_hidden'] ? 'Oculta por temporada' : ($publicationRow['effective_public'] ? 'Visible' : 'Oculta') ?></td>
+<td><?= $publicationRow['inherited_hidden'] ? 'Oculta por ' . ($publicationRow['inherited_from'] === 'chronicle' ? 'crónica' : 'temporada') : ($publicationRow['effective_public'] ? 'Visible' : 'Oculta') ?></td>
 <td>
 <form method="post" action="<?= $publicationH($publicationUrl . '&visibility_page=' . $publicationPage) ?>">
 <input type="hidden" name="csrf" value="<?= $publicationH($csrf) ?>">

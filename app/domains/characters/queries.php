@@ -86,7 +86,7 @@ if (!function_exists('hg_characters_collect_type_cards')) {
         }
 
         $excluded = hg_characters_normalize_int_csv($excludedChronicles);
-        $chronicleWhere = $excluded !== '' ? " AND p.chronicle_id NOT IN ({$excluded})" : '';
+        $chronicleWhere = $excluded !== '' ? " AND (p.chronicle_id IS NULL OR p.chronicle_id NOT IN ({$excluded}))" : '';
         $stmt = mysqli_prepare(
             $link,
             "SELECT COUNT(DISTINCT p.id) AS total, MIN(NULLIF(p.image_url, '')) AS representative_image_url
@@ -176,7 +176,7 @@ if (!function_exists('hg_characters_chronicle_condition')) {
 
         $alias = preg_replace('/[^a-zA-Z0-9_]/', '', $alias);
         $column = $alias !== '' ? "{$alias}.chronicle_id" : 'chronicle_id';
-        return "{$column} NOT IN ({$excluded})";
+        return "({$column} IS NULL OR {$column} NOT IN ({$excluded}))";
     }
 }
 

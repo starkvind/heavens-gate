@@ -165,11 +165,11 @@ function hg_spoilers_href_references(string $href): array
             $host = strtolower((string)($url['host'] ?? ''));
             if ($host !== '' && !in_array($host, ['naufragio-heavensgate.duckdns.org', 'heavensgate.duckdns.org'], true)) return [];
             $path = (string)($url['path'] ?? '');
-            $paths = ['characters'=>'character','groups'=>'group','organizations'=>'organization','chapters'=>'chapter','seasons'=>'season','documents'=>'document'];
-            if (preg_match('~^/(characters|groups|organizations|chapters|seasons|documents)/([^/?#]+)(?:/([^/?#]+))?/?$~', $path, $match)) {
+            $paths = ['characters'=>'character','groups'=>'group','organizations'=>'organization','chapters'=>'chapter','seasons'=>'season','chronicles'=>'chronicle','documents'=>'document'];
+            if (preg_match('~^/(characters|groups|organizations|chapters|seasons|chronicles|documents)/([^/?#]+)(?:/([^/?#]+))?/?$~', $path, $match)) {
                 $kind = $paths[$match[1]];
                 if ($match[1] === 'groups' && isset($match[3])) return [['organization',rawurldecode($match[2])],['group',rawurldecode($match[3])]];
-                $reference = rawurldecode($match[3] ?? $match[2]);
+                $reference = rawurldecode($match[1] === 'chronicles' ? $match[2] : ($match[3] ?? $match[2]));
             } elseif (preg_match('~^/(maps/poi|timeline/event)/([^/?#]+)/?$~', $path, $match)) {
                 $kind = $match[1] === 'maps/poi' ? 'map_poi' : 'timeline_event';
                 $reference = rawurldecode($match[2]);
@@ -177,7 +177,7 @@ function hg_spoilers_href_references(string $href): array
                 $kind = 'item'; $reference = rawurldecode($match[1]);
             } else {
                 $query = []; parse_str((string)($url['query'] ?? ''), $query);
-                $legacy = ['muestrabio'=>['character','b'],'seechapter'=>['chapter','t'],'temp'=>['season','t'],'verdoc'=>['document','b'],'verobj'=>['item','b'],'maps_detail'=>['map_poi','id'],'timeline_event'=>['timeline_event','t']];
+                $legacy = ['chronicles'=>['chronicle','t'],'bio_chronicles'=>['chronicle','t'],'chronicle_image'=>['chronicle','t'],'muestrabio'=>['character','b'],'seechapter'=>['chapter','t'],'temp'=>['season','t'],'verdoc'=>['document','b'],'verobj'=>['item','b'],'maps_detail'=>['map_poi','id'],'timeline_event'=>['timeline_event','t']];
                 if (($query['p'] ?? '') === 'seegroup') {
                     $legacy['seegroup'] = [(string)($query['t'] ?? '') === '2' ? 'organization' : 'group','b'];
                 }

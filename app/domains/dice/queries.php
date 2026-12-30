@@ -61,10 +61,10 @@ if (!function_exists('hg_dice_fetch_pj_list')) {
     function hg_dice_fetch_pj_list(mysqli $link, $excludedChronicles = '2,7'): array
     {
         $excluded = hg_dice_normalize_int_csv($excludedChronicles);
-        $whereChronicle = $excluded !== '' ? " AND c.chronicle_id NOT IN ({$excluded})" : '';
+        $whereChronicle = $excluded !== '' ? " AND (c.chronicle_id IS NULL OR c.chronicle_id NOT IN ({$excluded}))" : '';
         $sql = "SELECT c.id, c.name, c.chronicle_id, ch.name AS chronicle_name
                 FROM public_fact_characters c
-                LEFT JOIN dim_chronicles ch ON ch.id = c.chronicle_id
+                LEFT JOIN public_dim_chronicles ch ON ch.id = c.chronicle_id
                 WHERE LOWER(c.character_kind) = 'pj'{$whereChronicle}
                 ORDER BY c.name ASC";
         $result = mysqli_query($link, $sql);
@@ -95,7 +95,7 @@ if (!function_exists('hg_dice_fetch_pj')) {
             $link,
             "SELECT c.id, c.name, c.chronicle_id, ch.name AS chronicle_name
              FROM public_fact_characters c
-             LEFT JOIN dim_chronicles ch ON ch.id = c.chronicle_id
+             LEFT JOIN public_dim_chronicles ch ON ch.id = c.chronicle_id
              WHERE c.id = ? AND LOWER(c.character_kind) = 'pj'
              LIMIT 1"
         );

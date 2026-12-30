@@ -124,7 +124,7 @@ if (!function_exists('hg_character_types_fetch_characters_for_column')) {
         $types = 'i';
         $params = [$typeId];
         if ($excludedIds) {
-            $sql .= ' AND p.chronicle_id NOT IN (' . implode(',', array_fill(0, count($excludedIds), '?')) . ')';
+            $sql .= ' AND (p.chronicle_id IS NULL OR p.chronicle_id NOT IN (' . implode(',', array_fill(0, count($excludedIds), '?')) . '))';
             $types .= str_repeat('i', count($excludedIds));
             foreach ($excludedIds as $id) $params[] = $id;
         }

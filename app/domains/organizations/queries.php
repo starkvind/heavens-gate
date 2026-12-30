@@ -269,7 +269,7 @@ if (!function_exists('hg_organizations_fetch_group_members')) {
     {
         if ($groupId <= 0) return [];
         $excluded = hg_organizations_normalize_int_csv($excludedChronicles);
-        $chronicle = $excluded !== '' ? " AND p.chronicle_id NOT IN ({$excluded})" : '';
+        $chronicle = $excluded !== '' ? " AND (p.chronicle_id IS NULL OR p.chronicle_id NOT IN ({$excluded}))" : '';
         $kind = hg_organizations_character_kind_column($link);
         $membership = $former
             ? "(bg.is_active = 0 OR LOWER(TRIM(COALESCE(dcs.label, ''))) COLLATE utf8mb4_unicode_ci = 'cadaver')"
@@ -306,7 +306,7 @@ if (!function_exists('hg_organizations_fetch_groups_for_organization')) {
     {
         if ($organizationId <= 0) return [];
         $excluded = hg_organizations_normalize_int_csv($excludedChronicles);
-        $chronicle = $excluded !== '' ? " AND m.chronicle_id NOT IN ({$excluded})" : '';
+        $chronicle = $excluded !== '' ? " AND (m.chronicle_id IS NULL OR m.chronicle_id NOT IN ({$excluded}))" : '';
         $activeValue = $active ? 1 : 0;
         $stmt = $link->prepare("SELECT m.id, m.name
                                FROM public_bridge_organizations_groups b
@@ -333,7 +333,7 @@ if (!function_exists('hg_organizations_fetch_ungrouped_members')) {
     {
         if ($organizationId <= 0) return [];
         $excluded = hg_organizations_normalize_int_csv($excludedChronicles);
-        $chronicle = $excluded !== '' ? " AND p.chronicle_id NOT IN ({$excluded})" : '';
+        $chronicle = $excluded !== '' ? " AND (p.chronicle_id IS NULL OR p.chronicle_id NOT IN ({$excluded}))" : '';
         $kind = hg_organizations_character_kind_column($link);
         $stmt = $link->prepare("SELECT p.id, p.name, p.alias, p.image_url, p.gender,
                                       COALESCE(dcs.label, '') AS status, p.status_id,
@@ -375,8 +375,8 @@ if (!function_exists('hg_organizations_fetch_markdown_data')) {
         if ($organizationId <= 0) return hg_spoilers_public_projection($link, $data);
 
         $excluded = hg_organizations_normalize_int_csv($excludedChronicles);
-        $chronicle = $excluded !== '' ? " AND p.chronicle_id NOT IN ({$excluded})" : '';
-        $groupChronicle = $excluded !== '' ? " AND m.chronicle_id NOT IN ({$excluded})" : '';
+        $chronicle = $excluded !== '' ? " AND (p.chronicle_id IS NULL OR p.chronicle_id NOT IN ({$excluded}))" : '';
+        $groupChronicle = $excluded !== '' ? " AND (m.chronicle_id IS NULL OR m.chronicle_id NOT IN ({$excluded}))" : '';
         $fields = "p.name, COALESCE(p.alias, '') AS alias, COALESCE(p.garou_name, '') AS garou_name,
                    COALESCE(p.info_text, '') AS description, COALESCE(dcs.label, '') AS status";
 

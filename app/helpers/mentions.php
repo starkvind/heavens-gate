@@ -196,7 +196,7 @@ function hg_mentions_search(mysqli $link, string $type, string $q, int $limit = 
     $join = '';
     $extraSelect = '';
     if ($type === 'character') {
-        $join .= " LEFT JOIN dim_chronicles dc ON dc.id = $tableAlias.chronicle_id";
+        $join .= " LEFT JOIN public_dim_chronicles dc ON dc.id = $tableAlias.chronicle_id";
         $extraSelect .= ", dc.name AS chronicle_name";
     }
     if ($type === 'breed' || $type === 'auspice' || $type === 'tribe') {

@@ -102,7 +102,7 @@ $primaryChronicle = !empty($chronicles) ? $chronicles[0] : null;
 $chronicleName = $primaryChronicle ? trim((string)($primaryChronicle['name'] ?? '')) : '';
 $chronicleHref = '';
 if ($primaryChronicle && (int)($primaryChronicle['id'] ?? 0) > 0) {
-    $chronicleHref = pretty_url($link, 'dim_chronicles', '/chronicles', (int)$primaryChronicle['id']);
+    $chronicleHref = pretty_url($link, 'public_dim_chronicles', '/chronicles', (int)$primaryChronicle['id']);
 }
 $showTypeField = ($typeName !== '');
 $showDateField = ($dateLabel !== '' && $dateLabel !== '-' && stripos($dateLabel, 'desconocida') === false);

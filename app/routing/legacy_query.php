@@ -300,10 +300,10 @@ function hg_request_router_path_from_query(mysqli $link, array $query): ?string
             return '/organizations/' . rawurlencode(hg_request_router_current_pretty_or_raw($link, 'public_dim_organizations', $orgValue)) . '/org-chart';
         case 'chronicles':
             if (!isset($query['t'])) return '/chronicles';
-            return '/chronicles/' . rawurlencode(hg_request_router_current_pretty_or_raw($link, 'dim_chronicles', (string)$query['t']));
+            return '/chronicles/' . rawurlencode(hg_request_router_current_pretty_or_raw($link, 'public_dim_chronicles', (string)$query['t']));
         case 'chronicle_image':
             if (!isset($query['t'])) return '/chronicles';
-            return '/chronicles/' . rawurlencode(hg_request_router_current_pretty_or_raw($link, 'dim_chronicles', (string)$query['t'])) . '/image';
+            return '/chronicles/' . rawurlencode(hg_request_router_current_pretty_or_raw($link, 'public_dim_chronicles', (string)$query['t'])) . '/image';
         case 'muestrabio':
             if (!isset($query['b'])) return '/characters';
             return '/characters/' . rawurlencode(hg_request_router_current_pretty_or_raw($link, 'public_fact_characters', (string)$query['b']));

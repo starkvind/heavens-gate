@@ -117,7 +117,7 @@ if (!function_exists('hg_chapters_fetch_table_rows')) {
         $selectChronicle = $hasChronicle
             ? ", ch.id AS chronicle_id, ch.pretty_id AS chronicle_pretty_id, ch.name AS chronicle_name"
             : ", NULL AS chronicle_id, NULL AS chronicle_pretty_id, NULL AS chronicle_name";
-        $joinChronicle = $hasChronicle ? ' LEFT JOIN dim_chronicles ch ON ch.id = s.chronicle_id' : '';
+        $joinChronicle = $hasChronicle ? ' LEFT JOIN public_dim_chronicles ch ON ch.id = s.chronicle_id' : '';
         $selectSynopsis = $hasSynopsis ? "COALESCE(c.synopsis, '') AS chapter_synopsis" : "'' AS chapter_synopsis";
         $selectCharacters = $hasCharacters
             ? "(SELECT COUNT(DISTINCT bcc.character_id) FROM public_bridge_chapters_characters bcc WHERE bcc.chapter_id = c.id) AS character_count"
@@ -428,7 +428,7 @@ if (!function_exists('hg_chapters_fetch_season_detail')) {
         $mainCastExpr = $hasMainCast ? "COALESCE(s.main_cast, '')" : "''";
         $chronicleIdExpr = $hasChronicle ? 'COALESCE(s.chronicle_id, 0)' : '0';
         $chronicleNameExpr = $hasChronicle ? "COALESCE(ch.name, '')" : "''";
-        $chronicleJoin = $hasChronicle ? 'LEFT JOIN dim_chronicles ch ON ch.id = s.chronicle_id' : '';
+        $chronicleJoin = $hasChronicle ? 'LEFT JOIN public_dim_chronicles ch ON ch.id = s.chronicle_id' : '';
 
         $sql = "
             SELECT
@@ -533,7 +533,7 @@ if (!function_exists('hg_chapters_fetch_season_players')) {
             : " AND p.character_kind = 'pj' AND p.character_type_id = 1";
         $excluded = hg_chapters_normalize_int_csv($excludedChroniclesCsv);
         $chronicleFilter = ($excluded !== '' && hg_chapters_column_exists($link, 'public_fact_characters', 'chronicle_id'))
-            ? " AND p.chronicle_id NOT IN ({$excluded})"
+            ? " AND (p.chronicle_id IS NULL OR p.chronicle_id NOT IN ({$excluded}))"
             : '';
 
         $sql = "
@@ -670,7 +670,7 @@ if (!function_exists('hg_chapters_fetch_chapter_participants')) {
             : "CASE WHEN p.character_kind = 'pj' THEN 'player' ELSE 'npc' END";
         $excluded = hg_chapters_normalize_int_csv($excludedChroniclesCsv);
         $chronicleFilter = ($excluded !== '' && hg_chapters_column_exists($link, 'public_fact_characters', 'chronicle_id'))
-            ? " AND p.chronicle_id NOT IN ({$excluded})"
+            ? " AND (p.chronicle_id IS NULL OR p.chronicle_id NOT IN ({$excluded}))"
             : '';
         $sql = "
             SELECT p.id, p.name, p.image_url, p.gender, {$roleExpr} AS participation_role

@@ -6,7 +6,7 @@ if (!function_exists('hg_public_status_count')) {
     function hg_public_status_count(mysqli $link, string $table, string $where = '1=1'): ?int
     {
         static $allowed = [
-            'dim_chronicles' => true,
+            'public_dim_chronicles' => true,
             'public_dim_seasons' => true,
             'public_dim_chapters' => true,
             'public_fact_characters' => true,
@@ -49,7 +49,7 @@ if (!function_exists('hg_public_status_metrics')) {
         }
 
         return [
-            'Crónicas' => hg_public_status_count($link, 'dim_chronicles'),
+            'Crónicas' => hg_public_status_count($link, 'public_dim_chronicles'),
             'Temporadas' => hg_public_status_count($link, 'public_dim_seasons'),
             'Capítulos' => hg_public_status_count($link, 'public_dim_chapters'),
             'Personajes' => hg_public_status_count($link, 'public_fact_characters'),

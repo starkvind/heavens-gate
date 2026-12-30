@@ -275,7 +275,7 @@ if (!function_exists('hg_documents_fetch_mobile_characters')) {
         $types = 'i';
         $params = [$documentId];
         if ($ids) {
-            $sql .= ' AND c.chronicle_id NOT IN (' . implode(',', array_fill(0, count($ids), '?')) . ')';
+            $sql .= ' AND (c.chronicle_id IS NULL OR c.chronicle_id NOT IN (' . implode(',', array_fill(0, count($ids), '?')) . '))';
             $types .= str_repeat('i', count($ids));
             foreach ($ids as $id) $params[] = $id;
         }

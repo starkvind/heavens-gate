@@ -363,7 +363,7 @@
 				$chronNavId = (int)($navQuery['t'] ?? 0);
 				if ($chronNavId > 0) {
 					$chronNavName = '';
-					if ($stChronNav = $link->prepare("SELECT name FROM dim_chronicles WHERE id = ? LIMIT 1")) {
+					if ($stChronNav = $link->prepare("SELECT name FROM public_dim_chronicles WHERE id = ? LIMIT 1")) {
 						$stChronNav->bind_param('i', $chronNavId);
 						$stChronNav->execute();
 						$rsChronNav = $stChronNav->get_result();

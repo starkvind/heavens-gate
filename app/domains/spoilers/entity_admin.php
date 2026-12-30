@@ -171,13 +171,17 @@ function hg_spoilers_entity_admin_states(mysqli $link, string $kind, int $offset
     $entityIds=array_values(array_unique(array_filter(array_map('intval',$entityIds),static fn($id)=>$id>0)));
     if (count($entityIds)>200) return null;
     $selection=$entityIds ? ' WHERE t.id IN ('.implode(',',array_fill(0,count($entityIds),'?')).')' : '';
-    $inherited = $kind === 'chapter'
-        ? "(t.season_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM public_dim_seasons s WHERE s.id=t.season_id))"
-        : '0';
+    $inheritedFrom = "''";
+    if ($kind === 'season') {
+        $inheritedFrom = "CASE WHEN t.chronicle_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM public_dim_chronicles c WHERE c.id=t.chronicle_id) THEN 'chronicle' ELSE '' END";
+    } elseif ($kind === 'chapter') {
+        $inheritedFrom = "CASE WHEN EXISTS (SELECT 1 FROM dim_seasons s WHERE s.id=t.season_id AND s.chronicle_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM public_dim_chronicles c WHERE c.id=s.chronicle_id)) THEN 'chronicle' WHEN t.season_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM public_dim_seasons s WHERE s.id=t.season_id) THEN 'season' ELSE '' END";
+    }
+    $inherited = "($inheritedFrom <> '')";
     try {
         $stmt = $link->prepare("SELECT t.id, t.`{$spec[1]}` AS label,
             COALESCE(p.is_published,1) AS editorial_public, (v.id IS NOT NULL) AS effective_public,
-            $inherited AS inherited_hidden
+            $inherited AS inherited_hidden, $inheritedFrom AS inherited_from
             FROM `{$spec[0]}` t
             LEFT JOIN fact_spoiler_entity_publication p ON p.entity_kind=? AND p.entity_id=t.id
             LEFT JOIN `$view` v ON v.id=t.id
@@ -238,6 +242,14 @@ function hg_spoilers_entity_touch_dependencies(mysqli $link, string $kind, int $
         $sqls[] = "SELECT 'chapter' AS entity_type, id AS entity_id FROM dim_chapters WHERE season_id=?";
         $sqls[] = "SELECT 'character' AS entity_type, b.character_id AS entity_id FROM bridge_chapters_characters b JOIN dim_chapters c ON c.id=b.chapter_id WHERE c.season_id=?";
         $sqls[] = "SELECT 'timeline_event' AS entity_type, b.event_id AS entity_id FROM bridge_timeline_events_chapters b JOIN dim_chapters c ON c.id=b.chapter_id WHERE c.season_id=?";
+    } elseif ($kind === 'chronicle') {
+        $sqls[] = "SELECT 'season' AS entity_type, id AS entity_id FROM dim_seasons WHERE chronicle_id=?";
+        $sqls[] = "SELECT 'chapter' AS entity_type, c.id AS entity_id FROM dim_chapters c JOIN dim_seasons s ON s.id=c.season_id WHERE s.chronicle_id=?";
+        $sqls[] = "SELECT 'character' AS entity_type, id AS entity_id FROM fact_characters WHERE chronicle_id=?";
+        $sqls[] = "SELECT 'group' AS entity_type, id AS entity_id FROM dim_groups WHERE chronicle_id=?";
+        $sqls[] = "SELECT 'timeline_event' AS entity_type, event_id AS entity_id FROM bridge_timeline_events_chronicles WHERE chronicle_id=?";
+        $sqls[] = "SELECT 'character' AS entity_type, b.character_id AS entity_id FROM bridge_chapters_characters b JOIN dim_chapters c ON c.id=b.chapter_id JOIN dim_seasons s ON s.id=c.season_id WHERE s.chronicle_id=?";
+        $sqls[] = "SELECT 'timeline_event' AS entity_type, b.event_id AS entity_id FROM bridge_timeline_events_chapters b JOIN dim_chapters c ON c.id=b.chapter_id JOIN dim_seasons s ON s.id=c.season_id WHERE s.chronicle_id=?";
     } elseif ($kind === 'character') {
         $sqls[] = "SELECT 'season' AS entity_type, c.season_id AS entity_id FROM bridge_chapters_characters b JOIN dim_chapters c ON c.id=b.chapter_id WHERE b.character_id=? AND c.season_id IS NOT NULL";
         $sqls[] = "SELECT 'organization' AS entity_type, b.organization_id AS entity_id FROM bridge_organizations_groups b JOIN bridge_characters_groups g ON g.group_id=b.group_id WHERE g.character_id=?";

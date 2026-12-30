@@ -6,7 +6,7 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[2]
 base = {'character':'fact_characters','group':'dim_groups','organization':'dim_organizations',
-        'chapter':'dim_chapters','season':'dim_seasons','map_poi':'fact_map_pois',
+        'chronicle':'dim_chronicles','chapter':'dim_chapters','season':'dim_seasons','map_poi':'fact_map_pois',
         'item':'fact_items','document':'fact_docs','timeline_event':'fact_timeline_events'}
 views = (ROOT / '.github/ci/fixtures/spoiler-public-views.sql').read_text(encoding='utf-8')
 source_tables = re.findall(r'VIEW public_([a-z_]+) AS', views)
@@ -28,7 +28,7 @@ for file in (ROOT / 'app').rglob('*.php'):
     text = text.replace("'fact_items' => [", "'legacy_item_alias' => [").replace("'fact_items'=>'item'", "'legacy_item_alias'=>'item'")
     # Historical tooltip input aliases are protocol values, not SQL sources.
     if rel == 'app/controllers/tool/tooltip.php':
-        text = re.sub(r"\$type === '(fact_items|dim_chapters|fact_timeline_events)'", "$type === 'legacy_input_alias'", text)
+        text = re.sub(r"\$type === '(fact_items|dim_chapters|fact_timeline_events|dim_chronicles)'", "$type === 'legacy_input_alias'", text)
     for table in source_tables:
         if re.search(r'\b' + re.escape(table) + r'\b', text):
             errors.append(f'{rel}: public reader references unfiltered {table}')
@@ -42,6 +42,15 @@ for kind,table in base.items():
         errors.append(f'{kind}: view must require global publication')
 if 'public_dim_seasons v WHERE v.id=b.season_id' not in views:
     errors.append('chapter: missing inherited season gate')
+if 'public_dim_chronicles v WHERE v.id=b.chronicle_id' not in views:
+    errors.append('season: missing inherited chronicle gate')
+incremental = (ROOT/'.github/ci/fixtures/spoiler-chronicle-publication.sql').read_text(encoding='utf-8')
+for block in incremental.split('\n\n'):
+    if block.startswith('CREATE OR REPLACE') and block not in views:
+        errors.append('incremental chronicle view differs from canonical read model')
+chronicle_cleanup = incremental.split('DELIMITER $$\n',1)[1].split('DELIMITER ;',1)[0].strip()
+if chronicle_cleanup not in (ROOT/'.github/ci/fixtures/spoiler-editorial-cleanup.sql').read_text(encoding='utf-8'):
+    errors.append('incremental chronicle deletion guard differs from canonical cleanup')
 for table in ['bridge_characters_groups','bridge_characters_organizations','bridge_organizations_groups',
               'bridge_characters_relations','bridge_chapters_characters','fact_tools_topic_viewer',
               'fact_character_avatar_variants','bridge_soundtrack_links','bridge_season_order_nodes']:

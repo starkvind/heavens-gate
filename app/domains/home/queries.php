@@ -10,7 +10,7 @@ if (!function_exists('hg_home_query_counts')) {
                 (SELECT COUNT(*) FROM public_dim_chapters) AS chapters,
                 (SELECT COUNT(*) FROM public_fact_timeline_events) AS events,
                 (SELECT COUNT(*) FROM public_fact_docs) AS documents,
-                (SELECT COUNT(*) FROM dim_chronicles) AS chronicles,
+                (SELECT COUNT(*) FROM public_dim_chronicles) AS chronicles,
                 (SELECT COUNT(*) FROM public_dim_seasons) AS seasons,
                 (SELECT COUNT(*) FROM fact_gifts) AS powers,
                 (SELECT COUNT(*) FROM public_dim_organizations) AS organizations,

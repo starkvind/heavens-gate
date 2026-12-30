@@ -116,7 +116,7 @@ $nextEvent = hg_timeline_fetch_neighbor($link, $eventId, $anchorDate, 'next', $e
                 <?php foreach ($chronicles as $idx => $chronicle): ?>
                     <?php if ($idx > 0): ?>, <?php endif; ?>
                     <?php $cid = (int)($chronicle['id'] ?? 0); ?>
-                    <?php if ($cid > 0): ?><a href="<?= hg_mobile_event_h(hg_mobile_event_pretty_href($link, 'dim_chronicles', '/chronicles', $cid)) ?>"><?= hg_mobile_event_h($chronicle['name'] ?? '') ?></a><?php else: ?><?= hg_mobile_event_h($chronicle['name'] ?? '') ?><?php endif; ?>
+                    <?php if ($cid > 0): ?><a href="<?= hg_mobile_event_h(hg_mobile_event_pretty_href($link, 'public_dim_chronicles', '/chronicles', $cid)) ?>"><?= hg_mobile_event_h($chronicle['name'] ?? '') ?></a><?php else: ?><?= hg_mobile_event_h($chronicle['name'] ?? '') ?><?php endif; ?>
                 <?php endforeach; ?>
             </strong></div>
         <?php endif; ?>

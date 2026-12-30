@@ -44,7 +44,7 @@ $apply = static function (string $file) use ($link): void {
 $fixtureDir = __DIR__ . '/fixtures/';
 $failure = null;
 try {
-    foreach (['spoiler-schema.sql','spoiler-publication-schema.sql','spoiler-public-views.sql','spoiler-editorial-cleanup.sql'] as $fixture) $apply($fixtureDir . $fixture);
+    foreach (['spoiler-schema.sql','spoiler-publication-schema.sql','spoiler-public-views.sql','spoiler-editorial-cleanup.sql','spoiler-chronicle-publication.sql'] as $fixture) $apply($fixtureDir . $fixture);
     require_once __DIR__ . '/../../app/domains/spoilers/entity_admin.php';
     require_once __DIR__ . '/../../app/domains/spoilers/publication.php';
     require_once __DIR__ . '/../../app/domains/spoilers/presentation.php';
@@ -64,7 +64,7 @@ try {
     require_once __DIR__ . '/../../app/helpers/public_status.php';
     require_once __DIR__ . '/../../app/helpers/recent_content.php';
     require_once __DIR__ . '/../../app/http/request_context.php';
-    $assert(count(hg_spoilers_entity_publication_kinds()) === 9, 'exactly nine entity publication domains');
+    $assert(count(hg_spoilers_entity_publication_kinds()) === 10, 'exactly ten entity publication domains');
     $assert($scalar('SELECT @@FOREIGN_KEY_CHECKS') === '1', 'fixtures enforce foreign keys');
     $assert(count(hg_spoilers_entity_specs()) === 32, 'layer registry must retain 32 domains');
     $assert(hg_spoilers_admin_schema_ready($link), 'administration must accept migrated schema');
@@ -74,6 +74,7 @@ try {
     $link->query("INSERT INTO dim_maps (id,name,slug,center_lat,center_lng) VALUES (900000,'Synthetic map','synthetic-map',0,0)");
     $link->query("INSERT INTO dim_map_categories (id,name,slug) VALUES (900000,'Synthetic category','synthetic-category')");
     $defs = [
+        'chronicle'=>['dim_chronicles','name',"description=''"],
         'character'=>['fact_characters','name',"alias='',garou_name='',concept='',chronicle_id=900000,reality_id=900000,player_id=900000,character_kind='pnj',character_type_id=1,breed_id=1,auspice_id=1,tribe_id=1,image_url='',notes=''"],
         'group'=>['dim_groups','name',"chronicle_id=900000,description=''"],
         'organization'=>['dim_organizations','name',"sort_order=0,is_npc=0,description=''"],
@@ -117,10 +118,10 @@ try {
         hg_content_api_handle($link, ['query'=>$query], static function (array $data, int $code=200) use (&$response,&$status): void { $response=$data; $status=$code; });
         return [$status,$response];
     };
-    $apiResources = ['character'=>'biografias','group'=>'groups','organization'=>'organizations','season'=>'temporadas','chapter'=>'episodios','map_poi'=>'map_pois','item'=>'objetos','document'=>'escritos','timeline_event'=>'timeline'];
+    $apiResources = ['chronicle'=>'cronicas','character'=>'biografias','group'=>'groups','organization'=>'organizations','season'=>'temporadas','chapter'=>'episodios','map_poi'=>'map_pois','item'=>'objetos','document'=>'escritos','timeline_event'=>'timeline'];
     foreach ($defs as $kind=>[$table,$label]) {
         $view='public_'.$table;
-        $assert($scalar("SELECT COUNT(*) FROM `$view`")==='1', "$kind filtered count");
+        $assert($scalar("SELECT COUNT(*) FROM `$view`")===($kind==='chronicle'?'2':'1'), "$kind filtered count");
         $assert($scalar("SELECT COUNT(*) FROM `$view` WHERE id=900002")==='0', "$kind hidden numeric ID");
         $hidden=$markers[$kind]['hidden'];
         $assert($scalar("SELECT COUNT(*) FROM `$view` WHERE pretty_id='$hidden'")==='0', "$kind hidden pretty ID");
@@ -131,7 +132,7 @@ try {
         $assert(hg_spoilers_public_layers($link,$kind,900002)===[], "$kind global layer gate");
         $assert(hg_spoilers_public_html($link,$kind,900002)==='', "$kind hidden HTML");
         $options=hg_spoilers_entity_options($link,$kind);
-        $assert(count($options)===2, "$kind administrative owners remain accessible");
+        $assert(count($options)===($kind==='chronicle'?3:2), "$kind administrative owners remain accessible");
         $states=hg_spoilers_entity_admin_states($link,$kind);
         $assert(count(array_filter($states ?? [],static fn($r)=>(int)$r['id']===900002 && !(int)$r['editorial_public'] && !(int)$r['effective_public']))===1, "$kind own/effective state");
         [$status,$data]=$api(['resource'=>$apiResources[$kind],'id'=>'900002']);
@@ -180,7 +181,7 @@ try {
     $link->query("INSERT INTO fact_pretty_id_aliases (table_name,entity_id,old_pretty_id,new_pretty_id,source) VALUES ('fact_characters',900001,'legacy-visible','new-visible','test'),('fact_characters',900002,'legacy-hidden','new-hidden','test')");
     $assert(resolve_pretty_id($link,'fact_characters','legacy-visible')===900001, 'visible legacy alias preserved');
     $assert(resolve_pretty_id($link,'fact_characters','legacy-hidden')===null, 'hidden legacy alias denied');
-    foreach (['character'=>'info_text','group'=>'description','organization'=>'description','season'=>'description','chapter'=>'synopsis','map_poi'=>'description','item'=>'description','document'=>'content','timeline_event'=>'description'] as $kind=>$column) {
+    foreach (['chronicle'=>'description','character'=>'info_text','group'=>'description','organization'=>'description','season'=>'description','chapter'=>'synopsis','map_poi'=>'description','item'=>'description','document'=>'content','timeline_event'=>'description'] as $kind=>$column) {
         $table=$defs[$kind][0];
         $stmt=$link->prepare("UPDATE `$table` SET `$column`=? WHERE id=900001");
         $stmt->bind_param('s',$markup);$stmt->execute();$stmt->close();
@@ -211,6 +212,23 @@ try {
     $link->query('DELETE FROM smf_messages');
     require_once __DIR__ . '/php-spoiler-http-functional.php';
     hg_spoiler_test_http($link,$markers,$assert,$secretMarker);
+    $ownBefore=$scalar("SELECT GROUP_CONCAT(CONCAT(entity_kind,':',entity_id,':',is_published) ORDER BY entity_kind,entity_id) FROM fact_spoiler_entity_publication WHERE entity_kind IN ('chapter','season')");
+    $assert(hg_spoilers_entity_set_public($link,'chronicle',900000,false), 'chronicle can be hidden');
+    $assert($scalar('SELECT COUNT(*) FROM public_dim_seasons')==='0' && $scalar('SELECT COUNT(*) FROM public_dim_chapters')==='0', 'chronicle inheritance removes seasons and episodes');
+    $assert($scalar('SELECT COUNT(*) FROM public_fact_characters')==='1' && $scalar('SELECT COUNT(*) FROM public_dim_groups')==='1', 'chronicle never hides independent characters or groups');
+    $assert($scalar('SELECT chronicle_id IS NULL FROM public_fact_characters WHERE id=900001')==='1' && $scalar('SELECT chronicle_id IS NULL FROM public_dim_groups WHERE id=900001')==='1', 'chronicle membership identifiers redacted at SQL boundary');
+    foreach (['chapter','season'] as $childKind) {
+        $states=hg_spoilers_entity_admin_states($link,$childKind,0,[900001]);
+        $assert(count($states??[])===1 && $states[0]['editorial_public'] && !$states[0]['effective_public'] && $states[0]['inherited_from']==='chronicle', "$childKind admin preserves own state and identifies chronicle inheritance");
+        $assert(hg_spoilers_public_layers($link,$childKind,900001)===[], "$childKind inherited hidden layers");
+    }
+    [$status,$data]=$api(['resource'=>'biografias','id'=>'900001']);
+    $assert($status===200 && $data['item']['chronicle_id']===null && ($data['item']['chronicle_name']??'')==='', 'character API preserves biography and redacts chronicle identity');
+    $assert(hg_spoilers_entity_set_public($link,'chronicle',900000,true), 'chronicle can be republished');
+    $assert($scalar('SELECT COUNT(*) FROM public_dim_seasons')==='1' && $scalar('SELECT COUNT(*) FROM public_dim_chapters')==='1', 'chronicle reopening respects individual season and chapter decisions');
+    $assert($ownBefore===$scalar("SELECT GROUP_CONCAT(CONCAT(entity_kind,':',entity_id,':',is_published) ORDER BY entity_kind,entity_id) FROM fact_spoiler_entity_publication WHERE entity_kind IN ('chapter','season')"), 'chronicle never changes child editorial states');
+    try { $link->query('DELETE FROM dim_chronicles WHERE id=900000'); $assert(false,'chronicle deletion must refuse implicit child reparenting'); }
+    catch (mysqli_sql_exception $expected) { $assert($expected->getSqlState()==='45000','explicit chronicle deletion protection'); }
     // Inheritance is computed, never materialized into the child's editorial row.
     $link->query("INSERT INTO fact_spoiler_entity_publication (entity_kind,entity_id,is_published) VALUES ('season',900001,0) ON DUPLICATE KEY UPDATE is_published=0");
     $assert($scalar('SELECT COUNT(*) FROM public_dim_chapters')==='0', 'hidden season gates all episodes');
@@ -244,7 +262,7 @@ try {
     }
     $assert(hg_spoilers_entity_set_public($link,'character',900001,true), 'dependent invalidation restored');
     $beforeDecisions=$scalar("SELECT GROUP_CONCAT(CONCAT(entity_kind,':',entity_id,':',is_published) ORDER BY entity_kind,entity_id) FROM fact_spoiler_entity_publication");
-    foreach (['spoiler-publication-schema.sql','spoiler-public-views.sql','spoiler-editorial-cleanup.sql'] as $fixture) $apply($fixtureDir.$fixture);
+    foreach (['spoiler-publication-schema.sql','spoiler-public-views.sql','spoiler-editorial-cleanup.sql','spoiler-chronicle-publication.sql'] as $fixture) $apply($fixtureDir.$fixture);
     $assert($beforeDecisions===$scalar("SELECT GROUP_CONCAT(CONCAT(entity_kind,':',entity_id,':',is_published) ORDER BY entity_kind,entity_id) FROM fact_spoiler_entity_publication"), 'repeated migrations preserve every existing editorial decision');
     $link->query("CREATE TRIGGER hg_test_history_failure BEFORE INSERT ON fact_spoiler_entity_publication_history FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='synthetic history failure'");
     $assert(!hg_spoilers_entity_set_public($link,'item',900001,false), 'history failure rejects mutation');
@@ -259,6 +277,11 @@ try {
     [$status,$data]=$api(['resource'=>'biografias','id'=>'900001']);
     $assert($status>=400 && !str_contains(json_encode($data),$markers['character']['visible']), 'missing publication storage closes API');
     $link->query('RENAME TABLE hg_test_missing_publication TO fact_spoiler_entity_publication');
+    $link->query('RENAME TABLE public_dim_chronicles TO hg_test_missing_chronicle_view');
+    $assert(!hg_spoilers_entity_is_public($link,'chronicle',900001), 'missing chronicle view fails closed');
+    [$status,$data]=$api(['resource'=>'cronicas','id'=>'900001']);
+    $assert($status>=400 && !str_contains(json_encode($data),$markers['chronicle']['visible']), 'missing chronicle view never falls back to storage');
+    $link->query('RENAME TABLE hg_test_missing_chronicle_view TO public_dim_chronicles');
     $link->query('RENAME TABLE public_fact_characters TO hg_test_missing_character_view');
     [$status,$data]=$api(['resource'=>'biografias','id'=>'900001']);
     $assert($status>=400 && !str_contains(json_encode($data),$markers['character']['visible']), 'missing filtered view never falls back to source');
@@ -267,7 +290,7 @@ try {
     // populated season is protected against implicit release of its children.
     try { $link->query('DELETE FROM dim_seasons WHERE id=900001'); $assert(false,'season deletion must refuse implicit child reparenting'); }
     catch (mysqli_sql_exception $expected) { $assert($expected->getSqlState()==='45000','explicit season deletion protection'); }
-    foreach (['chapter','character','group','organization','season','map_poi','item','document','timeline_event'] as $kind) {
+    foreach (['chapter','character','group','organization','season','map_poi','item','document','timeline_event','chronicle'] as $kind) {
         $table=$defs[$kind][0];
         $link->query("DELETE FROM `$table` WHERE id=900002");
         $assert($scalar("SELECT COUNT(*) FROM fact_spoiler_layers WHERE entity_kind='$kind' AND entity_id=900002")==='0', "$kind permanent deletion removes layers");

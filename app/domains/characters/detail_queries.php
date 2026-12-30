@@ -55,7 +55,7 @@ if (!function_exists('hg_characters_fetch_detail_context_row')) {
              FROM public_fact_characters p
              LEFT JOIN dim_systems sys ON sys.id = p.system_id
              LEFT JOIN dim_character_types ct ON ct.id = p.character_type_id
-             LEFT JOIN dim_chronicles ch ON ch.id = p.chronicle_id
+             LEFT JOIN public_dim_chronicles ch ON ch.id = p.chronicle_id
              LEFT JOIN dim_players pl ON pl.id = p.player_id
              LEFT JOIN dim_breeds br ON br.id = p.breed_id
              LEFT JOIN dim_auspices au ON au.id = p.auspice_id

@@ -108,7 +108,7 @@ function hg_spoilers_public_table(string $table): string
 {
     static $tables = [
         'fact_characters', 'dim_groups', 'dim_organizations', 'dim_chapters',
-        'dim_seasons', 'fact_map_pois', 'fact_items', 'fact_timeline_events', 'fact_docs',
+        'dim_seasons', 'dim_chronicles', 'fact_map_pois', 'fact_items', 'fact_timeline_events', 'fact_docs',
     ];
     return in_array($table, $tables, true) ? 'public_' . $table : $table;
 }

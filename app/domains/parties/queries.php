@@ -51,7 +51,7 @@ if (!function_exists('hg_parties_fetch_active_members')) {
         if ($excludedChronicleIds) {
             $ids = array_values(array_filter(array_map('intval', $excludedChronicleIds), static fn($id) => $id > 0));
             if ($ids) {
-                $sql .= ' AND p.chronicle_id NOT IN (' . implode(',', array_fill(0, count($ids), '?')) . ')';
+                $sql .= ' AND (p.chronicle_id IS NULL OR p.chronicle_id NOT IN (' . implode(',', array_fill(0, count($ids), '?')) . '))';
                 $types = str_repeat('i', count($ids));
                 $params = $ids;
             }

@@ -41,7 +41,7 @@ if (!function_exists('hg_character_worlds_fetch')) {
 
         $excludedIds = hg_character_worlds_normalize_ids($excludedChronicles);
         if ($excludedIds) {
-            $sql .= ' AND p.chronicle_id NOT IN (' . implode(',', array_fill(0, count($excludedIds), '?')) . ')';
+            $sql .= ' AND (p.chronicle_id IS NULL OR p.chronicle_id NOT IN (' . implode(',', array_fill(0, count($excludedIds), '?')) . '))';
             $types .= str_repeat('i', count($excludedIds));
             foreach ($excludedIds as $id) $params[] = $id;
         }

@@ -52,7 +52,7 @@ if (!function_exists('hg_recent_content_feed')) {
                 ON u.entity_type = 'chapter' AND ch.id = u.entity_id
             LEFT JOIN public_fact_characters c
                 ON u.entity_type = 'character' AND c.id = u.entity_id
-            LEFT JOIN dim_chronicles chr
+            LEFT JOIN public_dim_chronicles chr
                 ON u.entity_type = 'chronicle' AND chr.id = u.entity_id
             LEFT JOIN public_dim_organizations org
                 ON u.entity_type = 'organization' AND org.id = u.entity_id

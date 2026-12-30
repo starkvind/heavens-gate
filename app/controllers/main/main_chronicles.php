@@ -90,10 +90,11 @@ if (!function_exists('hg_ch_count_label')) {
 
 $schema = hg_chronicles_schema($link);
 $excludedChronicleIds = hg_chronicles_normalize_ids($excludeChronicles ?? '');
-$chronicleFilterId = (int)hg_request_param($hgRequest, 'chronicle');
+$rawChronicle = hg_request_param($hgRequest, 'chronicle');
+$chronicleFilterId = $rawChronicle !== '' ? hg_chronicles_resolve_id($link, $rawChronicle) : 0;
 $hasSeasonChronicleId = !empty($schema['season_chronicle']);
 
-if ($chronicleFilterId <= 0) {
+if ($rawChronicle === '') {
     setMetaFromPage("Crónicas | Heaven's Gate", "Crónicas del universo Heaven's Gate.", '/img/og/og_image_bio.webp', 'website');
     include("app/partials/main_nav_bar.php");
 
@@ -119,7 +120,7 @@ if ($chronicleFilterId <= 0) {
         $pretty = (string)($chronicle['pretty_id'] ?? '');
         $name = (string)($chronicle['name'] ?? '');
         $desc = (string)($chronicle['description'] ?? '');
-        $href = pretty_url($link, 'dim_chronicles', '/chronicles', $cid);
+        $href = pretty_url($link, 'public_dim_chronicles', '/chronicles', $cid);
         $img = hg_ch_image_route($pretty, $cid);
         $descShort = hg_ch_excerpt($desc, 180);
         $seasonCount = (int)($chronicle['season_count'] ?? 0);
@@ -149,9 +150,7 @@ if ($chronicleFilterId <= 0) {
 
 $chronicle = hg_chronicles_fetch_one($link, $schema, $chronicleFilterId);
 if (!$chronicle) {
-    setMetaFromPage("Crónica no encontrada | Heaven's Gate", "La crónica solicitada no existe.", '/img/og/og_image_bio.webp', 'article');
-    include("app/partials/main_nav_bar.php");
-    echo "<div class='chron-detail'><section class='chron-box'><h2>Crónica no encontrada</h2><p class='texti chron-empty'>La crónica solicitada no existe o no está disponible.</p></section></div>";
+    hg_public_render_not_found('Crónica no encontrada', 'No se pudo localizar la crónica solicitada.', true);
     return;
 }
 

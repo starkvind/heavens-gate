@@ -1,12 +1,16 @@
 -- Canonical public read-model contract; MariaDB 11.8.6.
 -- No fallback to storage tables when a view fails.
 
+CREATE OR REPLACE SQL SECURITY INVOKER VIEW public_dim_chronicles AS
+SELECT b.* FROM dim_chronicles b
+WHERE NOT EXISTS (SELECT 1 FROM fact_spoiler_entity_publication p WHERE p.entity_kind='chronicle' AND p.entity_id=b.id AND p.is_published=0);
+
 CREATE OR REPLACE SQL SECURITY INVOKER VIEW public_fact_characters AS
-SELECT b.* FROM fact_characters b
+SELECT b.id, b.pretty_id, b.name, b.alias, b.garou_name, b.gender, b.concept, CASE WHEN EXISTS (SELECT 1 FROM public_dim_chronicles c WHERE c.id=b.chronicle_id) THEN b.chronicle_id ELSE NULL END AS chronicle_id, b.reality_id, b.player_id, b.character_kind, b.system_id, b.totem_id, b.status_id, b.character_type_id, b.breed_id, b.auspice_id, b.tribe_id, b.nature_id, b.demeanor_id, b.birthdate_text, b.rank, b.image_url, b.text_color, b.info_text, b.notes, b.is_abandoned, b.created_at, b.updated_at FROM fact_characters b
 WHERE NOT EXISTS (SELECT 1 FROM fact_spoiler_entity_publication p WHERE p.entity_kind='character' AND p.entity_id=b.id AND p.is_published=0);
 
 CREATE OR REPLACE SQL SECURITY INVOKER VIEW public_dim_groups AS
-SELECT b.* FROM dim_groups b
+SELECT b.id, b.pretty_id, b.name, CASE WHEN EXISTS (SELECT 1 FROM public_dim_chronicles c WHERE c.id=b.chronicle_id) THEN b.chronicle_id ELSE NULL END AS chronicle_id, b.totem_id, b.is_active, b.description, b.created_at, b.updated_at FROM dim_groups b
 WHERE NOT EXISTS (SELECT 1 FROM fact_spoiler_entity_publication p WHERE p.entity_kind='group' AND p.entity_id=b.id AND p.is_published=0);
 
 CREATE OR REPLACE SQL SECURITY INVOKER VIEW public_dim_organizations AS
@@ -15,7 +19,8 @@ WHERE NOT EXISTS (SELECT 1 FROM fact_spoiler_entity_publication p WHERE p.entity
 
 CREATE OR REPLACE SQL SECURITY INVOKER VIEW public_dim_seasons AS
 SELECT b.* FROM dim_seasons b
-WHERE NOT EXISTS (SELECT 1 FROM fact_spoiler_entity_publication p WHERE p.entity_kind='season' AND p.entity_id=b.id AND p.is_published=0);
+WHERE NOT EXISTS (SELECT 1 FROM fact_spoiler_entity_publication p WHERE p.entity_kind='season' AND p.entity_id=b.id AND p.is_published=0)
+  AND (b.chronicle_id IS NULL OR EXISTS (SELECT 1 FROM public_dim_chronicles v WHERE v.id=b.chronicle_id));
 
 CREATE OR REPLACE SQL SECURITY INVOKER VIEW public_dim_chapters AS
 SELECT b.* FROM dim_chapters b
@@ -165,7 +170,8 @@ WHERE NOT EXISTS (SELECT 1 FROM bridge_soundtrack_links v WHERE v.soundtrack_id=
 
 CREATE OR REPLACE SQL SECURITY INVOKER VIEW public_bridge_timeline_events_chronicles AS
 SELECT b.* FROM bridge_timeline_events_chronicles b
-WHERE EXISTS (SELECT 1 FROM public_fact_timeline_events v WHERE v.id=b.event_id);
+WHERE EXISTS (SELECT 1 FROM public_fact_timeline_events v WHERE v.id=b.event_id)
+  AND EXISTS (SELECT 1 FROM public_dim_chronicles v WHERE v.id=b.chronicle_id);
 
 CREATE OR REPLACE SQL SECURITY INVOKER VIEW public_bridge_timeline_events_realities AS
 SELECT b.* FROM bridge_timeline_events_realities b

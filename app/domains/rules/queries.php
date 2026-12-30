@@ -106,7 +106,7 @@ if (!function_exists('hg_rules_fetch_traits_table')) {
     function hg_rules_fetch_traits_table(mysqli $db, string $excludeChronicles = '2,7'): ?array
     {
         $exclude = hg_rules_normalize_int_csv($excludeChronicles);
-        $whereChron = $exclude !== '' ? "p.chronicle_id NOT IN ({$exclude})" : '1=1';
+        $whereChron = $exclude !== '' ? "(p.chronicle_id IS NULL OR p.chronicle_id NOT IN ({$exclude}))" : '1=1';
         $kindColumn = hg_rules_column_exists($db, 'dim_traits', 'kind') ? 'kind' : 'tipo';
 
         return hg_rules_fetch_all($db, "
@@ -156,7 +156,7 @@ if (!function_exists('hg_rules_fetch_trait_owners')) {
     function hg_rules_fetch_trait_owners(mysqli $db, int $id, string $excludeChronicles = ''): array
     {
         $exclude = hg_rules_normalize_int_csv($excludeChronicles);
-        $chronicleSql = $exclude !== '' ? " AND c.chronicle_id NOT IN ({$exclude})" : '';
+        $chronicleSql = $exclude !== '' ? " AND (c.chronicle_id IS NULL OR c.chronicle_id NOT IN ({$exclude}))" : '';
         $kindSql = hg_rules_character_kind_sql($db, 'c');
         $stmt = $db->prepare("
             SELECT c.id, c.name, c.alias, c.image_url, c.gender,
@@ -183,7 +183,7 @@ if (!function_exists('hg_rules_fetch_conditions_table')) {
     function hg_rules_fetch_conditions_table(mysqli $db, string $excludeChronicles = '2,7'): ?array
     {
         $exclude = hg_rules_normalize_int_csv($excludeChronicles);
-        $whereChron = $exclude !== '' ? "p.chronicle_id NOT IN ({$exclude})" : '1=1';
+        $whereChron = $exclude !== '' ? "(p.chronicle_id IS NULL OR p.chronicle_id NOT IN ({$exclude}))" : '1=1';
         $activeSql = hg_rules_column_exists($db, 'public_bridge_characters_conditions', 'is_active')
             ? '(bcc.is_active = 1 OR bcc.is_active IS NULL)'
             : '1=1';
@@ -245,7 +245,7 @@ if (!function_exists('hg_rules_fetch_condition_owners')) {
     function hg_rules_fetch_condition_owners(mysqli $db, int $id, string $excludeChronicles = ''): array
     {
         $exclude = hg_rules_normalize_int_csv($excludeChronicles);
-        $chronicleSql = $exclude !== '' ? " AND c.chronicle_id NOT IN ({$exclude})" : '';
+        $chronicleSql = $exclude !== '' ? " AND (c.chronicle_id IS NULL OR c.chronicle_id NOT IN ({$exclude}))" : '';
         $activeSql = hg_rules_column_exists($db, 'public_bridge_characters_conditions', 'is_active')
             ? ' AND (bcc.is_active = 1 OR bcc.is_active IS NULL)'
             : '';
@@ -455,7 +455,7 @@ if (!function_exists('hg_rules_fetch_archetype_owners')) {
     {
         $column = $role === 'demeanor' ? 'demeanor_id' : 'nature_id';
         $exclude = hg_rules_normalize_int_csv($excludeChronicles);
-        $chronicleSql = $exclude !== '' ? " AND c.chronicle_id NOT IN ({$exclude})" : '';
+        $chronicleSql = $exclude !== '' ? " AND (c.chronicle_id IS NULL OR c.chronicle_id NOT IN ({$exclude}))" : '';
         $kindSql = hg_rules_character_kind_sql($db, 'c');
         $stmt = $db->prepare("
             SELECT c.id, c.name, c.alias, c.image_url, c.gender,
@@ -528,7 +528,7 @@ if (!function_exists('hg_rules_fetch_merit_owners')) {
     function hg_rules_fetch_merit_owners(mysqli $db, int $id, string $excludeChronicles = ''): array
     {
         $exclude = hg_rules_normalize_int_csv($excludeChronicles);
-        $chronicleSql = $exclude !== '' ? " AND c.chronicle_id NOT IN ({$exclude})" : '';
+        $chronicleSql = $exclude !== '' ? " AND (c.chronicle_id IS NULL OR c.chronicle_id NOT IN ({$exclude}))" : '';
         $kindSql = hg_rules_character_kind_sql($db, 'c');
         $stmt = $db->prepare("
             SELECT DISTINCT c.id, c.name AS nombre, c.alias, c.image_url, c.gender,

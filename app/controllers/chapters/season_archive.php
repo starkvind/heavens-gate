@@ -42,7 +42,7 @@ $seasonFinished = (int)($ResultQuery['finished'] ?? 0);
 $seasonChronicleId = (int)($ResultQuery['chronicle_id'] ?? 0);
 $seasonChronicleName = (string)($ResultQuery['chronicle_name'] ?? '');
 $seasonChronicleHref = $seasonChronicleId > 0
-    ? pretty_url($link, 'dim_chronicles', '/chronicles', $seasonChronicleId)
+    ? pretty_url($link, 'public_dim_chronicles', '/chronicles', $seasonChronicleId)
     : '';
 
 $titleSinop = "Sinopsis";

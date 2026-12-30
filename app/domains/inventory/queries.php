@@ -126,7 +126,7 @@ if (!function_exists('hg_inventory_fetch_owners')) {
         if ($itemId <= 0) return [];
 
         $excluded = hg_inventory_normalize_int_csv($excludedChronicles);
-        $chronicleWhere = $excluded !== '' ? "AND p.chronicle_id NOT IN ({$excluded})" : '';
+        $chronicleWhere = $excluded !== '' ? "AND (p.chronicle_id IS NULL OR p.chronicle_id NOT IN ({$excluded}))" : '';
         $kindExpr = "''";
         foreach (['character_kind', 'kind'] as $column) {
             if (hg_inventory_has_column($link, 'public_fact_characters', $column)) {
@@ -227,7 +227,7 @@ if (!function_exists('hg_inventory_fetch_mobile_owners')) {
         $types = 'i';
         $params = [$itemId];
         if ($ids) {
-            $sql .= ' AND p.chronicle_id NOT IN (' . implode(',', array_fill(0, count($ids), '?')) . ')';
+            $sql .= ' AND (p.chronicle_id IS NULL OR p.chronicle_id NOT IN (' . implode(',', array_fill(0, count($ids), '?')) . '))';
             $types .= str_repeat('i', count($ids));
             foreach ($ids as $id) $params[] = $id;
         }

@@ -85,7 +85,7 @@ $chronicleId = $raw !== '' ? hg_chronicles_resolve_id($link, $raw) : 0;
 $hasSeasonChronicle = !empty($schema['season_chronicle']);
 $hasCharacterChronicle = !empty($schema['character_chronicle']);
 
-if ($chronicleId <= 0) {
+if ($raw === '') {
     $chronicles = hg_chronicles_fetch_catalog($link, $schema, $excludedChronicleIds);
     if ($chronicles === null) {
         hg_public_log_error('mobile_chronicles', 'list query failed: ' . mysqli_error($link));
@@ -103,7 +103,7 @@ if ($chronicleId <= 0) {
                 <?php
                     $id = (int)($chronicle['id'] ?? 0);
                     $pretty = (string)($chronicle['pretty_id'] ?? '');
-                    $href = hg_mobile_chr_url($link, 'dim_chronicles', '/chronicles', $id);
+                    $href = hg_mobile_chr_url($link, 'public_dim_chronicles', '/chronicles', $id);
                     $desc = hg_mobile_chr_excerpt((string)($chronicle['description'] ?? ''));
                     $seasonLabel = hg_mobile_chr_count_label((int)($chronicle['season_count'] ?? 0), 'temporada', 'temporadas');
                     $characterLabel = hg_mobile_chr_count_label((int)($chronicle['character_count'] ?? 0), 'personaje', 'personajes');

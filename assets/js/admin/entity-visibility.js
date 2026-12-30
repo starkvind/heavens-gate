@@ -4,7 +4,7 @@
   const element = document.getElementById('hgEntityVisibilityConfig');
   if (!element) return;
   const config = JSON.parse(element.textContent);
-  const allowed = new Set(['character','group','organization','chapter','season','item','document','map_poi','timeline_event']);
+  const allowed = new Set(['character','group','organization','chapter','season','chronicle','item','document','map_poi','timeline_event']);
   function markup(kind, id) {
     id = Number(id);
     return allowed.has(kind) && Number.isSafeInteger(id) && id > 0
@@ -26,7 +26,7 @@
     button.setAttribute('aria-checked', String(!!state?.editorial_public));
     button.textContent = !state ? 'No disponible' : state.editorial_public ? 'Publicada' : 'Oculta';
     button.setAttribute('aria-label', state?.editorial_public ? 'Ocultar entidad' : 'Publicar entidad');
-    status.textContent = !state ? 'No se pudo consultar el estado.' : state.inherited_hidden ? 'Oculta por temporada' : state.effective_public ? 'Visible al público' : 'Oculta al público';
+    status.textContent = !state ? 'No se pudo consultar el estado.' : state.inherited_hidden ? 'Oculta por ' + (state.inherited_from === 'chronicle' ? 'crónica' : 'temporada') : state.effective_public ? 'Visible al público' : 'Oculta al público';
     status.dataset.error = String(!state);
   }
   function build(node) {

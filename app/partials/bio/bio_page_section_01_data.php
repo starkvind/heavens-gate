@@ -34,13 +34,13 @@ if ($idJugador != 'PNJ') {
 
 // CRONICA
 $idCronica = (int)$bioChronic;
-$resultCronica = hg_characters_fetch_lookup($link, 'dim_chronicles', $idCronica, ['name', 'description']);
+$resultCronica = hg_characters_fetch_lookup($link, 'public_dim_chronicles', $idCronica, ['name', 'description']);
 $descCronica = '';
 if ($resultCronica) {
     $nameCronica = htmlspecialchars((string)($resultCronica['name'] ?? ''), ENT_QUOTES, 'UTF-8');
     $descCronica = htmlspecialchars((string)($resultCronica['description'] ?? ''), ENT_QUOTES, 'UTF-8');
     $nameCronicaFinal = createLink(
-        pretty_url($link, 'dim_chronicles', '/chronicles', $idCronica),
+        pretty_url($link, 'public_dim_chronicles', '/chronicles', $idCronica),
         $nameCronica,
         '_blank',
         '',

@@ -141,6 +141,9 @@ END$$
 DROP TRIGGER IF EXISTS hg_spoiler_purge_chronicle$$
 CREATE TRIGGER hg_spoiler_purge_chronicle BEFORE DELETE ON dim_chronicles
 FOR EACH ROW BEGIN
+  IF EXISTS (SELECT 1 FROM dim_seasons WHERE chronicle_id=OLD.id) THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='Reassign or delete seasons before deleting their chronicle';
+  END IF;
   DELETE FROM bridge_bibliography_publications WHERE entity_table='dim_chronicles' AND entity_id=OLD.id;
   DELETE c FROM bridge_spoiler_character_relations c JOIN fact_spoiler_layers l ON l.id=c.layer_id WHERE l.entity_kind='chronicle' AND l.entity_id=OLD.id;
   DELETE c FROM fact_spoiler_layer_texts c JOIN fact_spoiler_layers l ON l.id=c.layer_id WHERE l.entity_kind='chronicle' AND l.entity_id=OLD.id;

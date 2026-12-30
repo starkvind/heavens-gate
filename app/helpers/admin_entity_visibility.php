@@ -9,7 +9,7 @@ function hg_admin_entity_visibility_kinds(string $section): array
     return [
         'admin_characters'=>['character'], 'admin_groups'=>['group','organization'],
         'admin_organizations'=>['organization'], 'admin_chapters'=>['chapter'],
-        'admin_seasons'=>['season'], 'admin_items'=>['item'], 'admin_docs'=>['document'],
+        'admin_chronicles'=>['chronicle'], 'admin_seasons'=>['season'], 'admin_items'=>['item'], 'admin_docs'=>['document'],
         'admin_pois'=>['map_poi'], 'admin_timelines'=>['timeline_event'],
     ][$section] ?? [];
 }
@@ -39,7 +39,7 @@ function hg_admin_entity_visibility_dispatch(mysqli $link,array $request,string 
     // Return only state, never entity names, content or other editor metadata.
     $states=[];
     foreach ($rows as $row) $states[]=['id'=>(int)$row['id'],'editorial_public'=>(bool)$row['editorial_public'],
-        'effective_public'=>(bool)$row['effective_public'],'inherited_hidden'=>(bool)$row['inherited_hidden']];
+        'effective_public'=>(bool)$row['effective_public'],'inherited_hidden'=>(bool)$row['inherited_hidden'],'inherited_from'=>(string)$row['inherited_from']];
     hg_admin_json_success($states,$action==='set'?'Visibilidad guardada.':'OK');
 }
 

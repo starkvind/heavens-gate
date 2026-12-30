@@ -49,7 +49,7 @@ if (!function_exists('hg_relationship_archive_fetch_groups')) {
         $types = 'i';
         $params = [$organizationId];
         if ($excludedIds) {
-            $sql .= ' AND m.chronicle_id NOT IN (' . implode(',', array_fill(0, count($excludedIds), '?')) . ')';
+            $sql .= ' AND (m.chronicle_id IS NULL OR m.chronicle_id NOT IN (' . implode(',', array_fill(0, count($excludedIds), '?')) . '))';
             $types .= str_repeat('i', count($excludedIds));
             foreach ($excludedIds as $id) $params[] = $id;
         }

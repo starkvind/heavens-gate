@@ -6,7 +6,7 @@ if (!function_exists('hg_chronicles_has_column')) {
     {
         static $schema = [
             'public_dim_chapters' => ['season_id'],
-            'dim_chronicles' => ['description', 'image_url', 'pretty_id', 'sort_order'],
+            'public_dim_chronicles' => ['description', 'image_url', 'pretty_id', 'sort_order'],
             'public_dim_seasons' => ['chronicle_id', 'description', 'finished', 'pretty_id', 'season_kind', 'sort_order'],
             'public_fact_characters' => ['chronicle_id', 'gender', 'image_url', 'status_id'],
         ];
@@ -39,10 +39,10 @@ if (!function_exists('hg_chronicles_schema')) {
     function hg_chronicles_schema(mysqli $link): array
     {
         return [
-            'chronicle_pretty' => hg_chronicles_has_column($link, 'dim_chronicles', 'pretty_id'),
-            'chronicle_description' => hg_chronicles_has_column($link, 'dim_chronicles', 'description'),
-            'chronicle_sort' => hg_chronicles_has_column($link, 'dim_chronicles', 'sort_order'),
-            'chronicle_image' => hg_chronicles_has_column($link, 'dim_chronicles', 'image_url'),
+            'chronicle_pretty' => hg_chronicles_has_column($link, 'public_dim_chronicles', 'pretty_id'),
+            'chronicle_description' => hg_chronicles_has_column($link, 'public_dim_chronicles', 'description'),
+            'chronicle_sort' => hg_chronicles_has_column($link, 'public_dim_chronicles', 'sort_order'),
+            'chronicle_image' => hg_chronicles_has_column($link, 'public_dim_chronicles', 'image_url'),
             'season_chronicle' => hg_chronicles_has_column($link, 'public_dim_seasons', 'chronicle_id'),
             'character_chronicle' => hg_chronicles_has_column($link, 'public_fact_characters', 'chronicle_id'),
         ];
@@ -64,7 +64,7 @@ if (!function_exists('hg_chronicles_fetch_catalog')) {
         $sql = "SELECT ch.id, {$prettyExpr} AS pretty_id, ch.name, {$descExpr} AS description,
                        {$imageExpr} AS image_url, {$seasonCount} AS season_count,
                        {$characterCount} AS character_count, {$sortExpr} AS sort_order
-                FROM dim_chronicles ch
+                FROM public_dim_chronicles ch
                 {$characterJoin}
                 {$seasonJoin}
                 WHERE 1=1";
@@ -113,7 +113,7 @@ if (!function_exists('hg_chronicles_fetch_one')) {
         $stmt = mysqli_prepare(
             $link,
             "SELECT id, {$prettyExpr} AS pretty_id, name, {$descExpr} AS description, {$imageExpr} AS image_url
-             FROM dim_chronicles WHERE id = ? LIMIT 1"
+             FROM public_dim_chronicles WHERE id = ? LIMIT 1"
         );
         if (!$stmt) return null;
         mysqli_stmt_bind_param($stmt, 'i', $chronicleId);
@@ -248,13 +248,13 @@ if (!function_exists('hg_chronicles_resolve_id')) {
         if ($raw === '') return 0;
         if (preg_match('/^\d+$/', $raw)) return (int)$raw;
         if (function_exists('resolve_pretty_id')) {
-            $resolved = resolve_pretty_id($link, 'dim_chronicles', $raw);
+            $resolved = resolve_pretty_id($link, 'public_dim_chronicles', $raw);
             if ((int)$resolved > 0) return (int)$resolved;
         }
         if (!function_exists('slugify_pretty_id')) return 0;
 
-        $prettyExpr = hg_chronicles_has_column($link, 'dim_chronicles', 'pretty_id') ? "COALESCE(pretty_id, '')" : "''";
-        $result = mysqli_query($link, "SELECT id, name, {$prettyExpr} AS pretty_id FROM dim_chronicles");
+        $prettyExpr = hg_chronicles_has_column($link, 'public_dim_chronicles', 'pretty_id') ? "COALESCE(pretty_id, '')" : "''";
+        $result = mysqli_query($link, "SELECT id, name, {$prettyExpr} AS pretty_id FROM public_dim_chronicles");
         if (!$result) return 0;
         $resolvedId = 0;
         while ($row = mysqli_fetch_assoc($result)) {
@@ -274,11 +274,11 @@ if (!function_exists('hg_chronicles_fetch_image_row')) {
     function hg_chronicles_fetch_image_row(mysqli $link, int $chronicleId): ?array
     {
         if ($chronicleId <= 0) return null;
-        $imageExpr = hg_chronicles_has_column($link, 'dim_chronicles', 'image_url') ? "COALESCE(image_url, '')" : "''";
-        $prettyExpr = hg_chronicles_has_column($link, 'dim_chronicles', 'pretty_id') ? "COALESCE(pretty_id, '')" : "''";
+        $imageExpr = hg_chronicles_has_column($link, 'public_dim_chronicles', 'image_url') ? "COALESCE(image_url, '')" : "''";
+        $prettyExpr = hg_chronicles_has_column($link, 'public_dim_chronicles', 'pretty_id') ? "COALESCE(pretty_id, '')" : "''";
         $stmt = mysqli_prepare(
             $link,
-            "SELECT {$prettyExpr} AS pretty_id, {$imageExpr} AS image_url FROM dim_chronicles WHERE id = ? LIMIT 1"
+            "SELECT {$prettyExpr} AS pretty_id, {$imageExpr} AS image_url FROM public_dim_chronicles WHERE id = ? LIMIT 1"
         );
         if (!$stmt) return null;
         mysqli_stmt_bind_param($stmt, 'i', $chronicleId);

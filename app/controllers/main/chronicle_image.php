@@ -36,16 +36,14 @@ if (!function_exists('hg_ci_default_image')) {
 $rawChronicle = hg_request_param($hgRequest, 'chronicle');
 $chronicleId = $rawChronicle !== '' ? hg_chronicles_resolve_id($link, $rawChronicle) : 0;
 
-$target = '/img/og/og_image_bio.webp';
-if ($chronicleId > 0) {
-    $row = hg_chronicles_fetch_image_row($link, $chronicleId);
-    if ($row) {
-        $prettyId = (string)($row['pretty_id'] ?? '');
-        $imageUrl = hg_ci_normalize_public_path((string)($row['image_url'] ?? ''));
-        $target = $imageUrl !== '' ? $imageUrl : hg_ci_default_image($prettyId);
-    }
+$row = $chronicleId > 0 ? hg_chronicles_fetch_image_row($link, $chronicleId) : null;
+header('Cache-Control: private, no-store, max-age=0, must-revalidate');
+if (!$row) {
+    http_response_code(404);
+    exit;
 }
-
-header('Cache-Control: public, max-age=3600');
+$prettyId = (string)($row['pretty_id'] ?? '');
+$imageUrl = hg_ci_normalize_public_path((string)($row['image_url'] ?? ''));
+$target = $imageUrl !== '' ? $imageUrl : hg_ci_default_image($prettyId);
 header('Location: ' . $target, true, 302);
 exit;

@@ -27,7 +27,7 @@ if (!function_exists('hg_search_catalog')) {
             : 'src.kind';
         $hasSeasonChronicleId = hg_search_catalog_column_exists($link, 'public_dim_seasons', 'chronicle_id');
 
-        $chronicleFrom = 'dim_chronicles src';
+        $chronicleFrom = 'public_dim_chronicles src';
         $chronicleSecondary = "''";
         $chronicleGroup = '';
         if ($hasSeasonChronicleId) {
@@ -74,7 +74,7 @@ if (!function_exists('hg_search_catalog')) {
             'biografias' => [
                 'label_html' => 'Biograf&iacute;as',
                 'label_text' => 'Biografías',
-                'from_sql' => 'public_fact_characters src LEFT JOIN dim_chronicles ch ON ch.id = src.chronicle_id',
+                'from_sql' => 'public_fact_characters src LEFT JOIN public_dim_chronicles ch ON ch.id = src.chronicle_id',
                 'id_expr' => 'src.id',
                 'title_expr' => 'src.name',
                 'excerpt_expr' => 'src.info_text',

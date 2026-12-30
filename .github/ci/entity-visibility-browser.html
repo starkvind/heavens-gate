@@ -6,8 +6,8 @@
 <div id="controls"></div><pre id="result"></pre>
 <script>
 'use strict';
-const kinds=['character','group','organization','chapter','season','item','document','map_poi','timeline_event'];
-const states=Object.fromEntries(kinds.map(kind=>[kind,{id:1,editorial_public:true,effective_public:kind!=='chapter',inherited_hidden:kind==='chapter'}]));
+const kinds=['character','group','organization','chapter','season','chronicle','item','document','map_poi','timeline_event'];
+const states=Object.fromEntries(kinds.map(kind=>[kind,{id:1,editorial_public:true,effective_public:!['chapter','season'].includes(kind),inherited_hidden:['chapter','season'].includes(kind),inherited_from:kind==='season'?'chronicle':kind==='chapter'?'season':''}]));
 window.syntheticRequests=[];window.rejectNextWrite=false;window.loseNextResponseAfterWrite=false;
 window.fetch=async function(url,options){
  const values=Object.fromEntries(new URLSearchParams(options.body));window.syntheticRequests.push(values);

@@ -142,7 +142,7 @@ if (!$hidePlayer && $playerId > 0 && trim((string)($character['player_name'] ?? 
 }
 if ($chronicleId > 0 && trim((string)($character['chronicle_name'] ?? '')) !== '') {
     $detailLinks['Crónica'] = hg_mobile_bio_link(
-        hg_mobile_bio_pretty_href($link, 'dim_chronicles', '/chronicles', $chronicleId),
+        hg_mobile_bio_pretty_href($link, 'public_dim_chronicles', '/chronicles', $chronicleId),
         (string)$character['chronicle_name']
     );
 }

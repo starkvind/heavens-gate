@@ -66,7 +66,7 @@ function hg_content_api_structure_handle(
             $sql = "SELECT g.id, g.name AS title, g.description,
                            COALESCE(ch.name, '') AS secondary
                     FROM public_dim_groups g
-                    LEFT JOIN dim_chronicles ch ON ch.id = g.chronicle_id";
+                    LEFT JOIN public_dim_chronicles ch ON ch.id = g.chronicle_id";
             $filter = 'g.name';
             $order = 'g.name ASC, g.id DESC';
             $where = ' WHERE g.is_active = 1';
