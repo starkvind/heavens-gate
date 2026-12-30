@@ -446,6 +446,7 @@ function ui_short(string $s, int $n=120): string {
             </td>
           <?php endforeach; ?>
           <td class="adm-cell-actions"><div class="adm-actions-inline">
+            <?php if ($tab === 'docs') echo hg_admin_entity_visibility_switch('document', (int)$r[$pk]); ?>
             <button class="btn adm-icon-btn" type="button" data-edit="<?= (int)$r[$pk] ?>" aria-label="Editar" title="Editar">✏</button>
             <button class="btn btn-red adm-icon-btn" type="button" data-del="<?= (int)$r[$pk] ?>" aria-label="Borrar" title="Borrar">🗑</button>
             </div></td>

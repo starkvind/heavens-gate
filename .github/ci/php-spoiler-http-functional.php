@@ -145,6 +145,7 @@ function hg_spoiler_test_http(mysqli $link, array $markers, callable $assert, st
             $url='/talim?s='.$section;
             [$status,$headers,$body]=$admin($url);
             $assert($status===200 && str_contains($body,'hgEntityVisibilityConfig'),"$kind native editor contains shared switch setup ($status)");
+            if ($kind==='document') $assert(str_contains($body,'data-entity-visibility="document" data-entity-id="900001"'),'document switch is available on initial server-rendered page before AJAX');
             if(!preg_match('~id="hgEntityVisibilityConfig">(.*?)</script>~s',$body,$match))throw new RuntimeException('Native switch setup missing');
             $setup=json_decode($match[1],true);$nativeCsrf=$setup['csrf'];
             $values=['entity_visibility_action'=>'read','entity_kind'=>$kind,'entity_ids'=>'900001,900002','csrf'=>$nativeCsrf];
