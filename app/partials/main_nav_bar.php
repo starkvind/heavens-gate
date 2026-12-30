@@ -68,7 +68,7 @@
 				}
 
 				if ($typePack === 2) {
-					if ($stmt = mysqli_prepare($link, "SELECT name FROM dim_organizations WHERE id = ? LIMIT 1")) {
+					if ($stmt = mysqli_prepare($link, "SELECT name FROM public_dim_organizations WHERE id = ? LIMIT 1")) {
 						mysqli_stmt_bind_param($stmt, 'i', $packId);
 						mysqli_stmt_execute($stmt);
 						$result = mysqli_stmt_get_result($stmt);
@@ -93,16 +93,16 @@
 					if (preg_match('/^\d+$/', $orgRaw)) {
 						$preferredOrganizationId = (int)$orgRaw;
 					} elseif (function_exists('resolve_pretty_id')) {
-						$preferredOrganizationId = (int)(resolve_pretty_id($link, 'dim_organizations', $orgRaw) ?? 0);
+						$preferredOrganizationId = (int)(resolve_pretty_id($link, 'public_dim_organizations', $orgRaw) ?? 0);
 					}
 				}
 
 				if ($preferredOrganizationId > 0) {
 					$sqlPreferred = "
 						SELECT m.name AS group_name, c.id AS organization_id, c.name AS organization_name
-						FROM bridge_organizations_groups b
-						INNER JOIN dim_groups m ON m.id = b.group_id
-						INNER JOIN dim_organizations c ON c.id = b.organization_id
+						FROM public_bridge_organizations_groups b
+						INNER JOIN public_dim_groups m ON m.id = b.group_id
+						INNER JOIN public_dim_organizations c ON c.id = b.organization_id
 						WHERE b.organization_id = ?
 						  AND m.id = ?
 						  AND (b.is_active = 1 OR b.is_active IS NULL)
@@ -118,7 +118,7 @@
 
 						if ($row) {
 							$groupName = hg_main_nav_h($row['group_name'] ?? '');
-							$orgHref = pretty_url($link, 'dim_organizations', '/organizations', (int)($row['organization_id'] ?? 0));
+							$orgHref = pretty_url($link, 'public_dim_organizations', '/organizations', (int)($row['organization_id'] ?? 0));
 							return "<a href='" . hg_main_nav_h($orgHref) . "'>" . hg_main_nav_h($row['organization_name'] ?? '') . "</a> &raquo;&nbsp;" . $groupName;
 						}
 					}
@@ -126,11 +126,11 @@
 
 				$sql = "
 					SELECT g.name AS group_name, o.id AS organization_id, o.name AS organization_name
-					FROM dim_groups g
-					LEFT JOIN bridge_organizations_groups bog
+					FROM public_dim_groups g
+					LEFT JOIN public_bridge_organizations_groups bog
 						ON bog.group_id = g.id
 					   AND (bog.is_active = 1 OR bog.is_active IS NULL)
-					LEFT JOIN dim_organizations o ON o.id = bog.organization_id
+					LEFT JOIN public_dim_organizations o ON o.id = bog.organization_id
 					WHERE g.id = ?
 					ORDER BY bog.updated_at DESC, bog.created_at DESC, bog.organization_id DESC
 					LIMIT 1
@@ -149,7 +149,7 @@
 						$orgName = (string)($row['organization_name'] ?? '');
 
 						if ($orgId > 0 && $orgName !== '') {
-							$orgHref = pretty_url($link, 'dim_organizations', '/organizations', $orgId);
+							$orgHref = pretty_url($link, 'public_dim_organizations', '/organizations', $orgId);
 							return "<a href='" . hg_main_nav_h($orgHref) . "'>" . hg_main_nav_h($orgName) . "</a> &raquo;&nbsp;" . $groupName;
 						}
 
@@ -420,7 +420,7 @@
 				echo "<a href='/seasons' title='Temporadas'>Temporadas</a> $pillSeparator Capítulos";
 				break;
 			case "seechapter":	// Ver Capítulo
-				$tempHref = pretty_url($link, 'dim_seasons', '/seasons', (int)$idTemporada);
+				$tempHref = pretty_url($link, 'public_dim_seasons', '/seasons', (int)$idTemporada);
 				$chapterBreadcrumbTitle = isset($pageTitle2) ? (string)$pageTitle2 : ('Capítulo ' . $numeracionOK);
 				echo "<a href='/seasons' title='Temporadas'>Temporadas</a> $pillSeparator <a href='" . htmlspecialchars($tempHref) . "' title='$nameTemporada'>$nameTemporada</a> $pillSeparator " . htmlspecialchars($chapterBreadcrumbTitle, ENT_QUOTES, 'UTF-8');
 				break;

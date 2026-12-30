@@ -255,7 +255,7 @@ function hg_mpw_character_card(mysqli $db, array $character): void
     $img = function_exists('hg_character_avatar_url')
         ? hg_character_avatar_url((string)($character['image_url'] ?? ''), (string)($character['gender'] ?? ''))
         : '';
-    $href = hg_mpw_url($db, 'fact_characters', '/characters', $id);
+    $href = hg_mpw_url($db, 'public_fact_characters', '/characters', $id);
     $meta = array_values(array_filter([$alias, $status], static fn($value) => trim((string)$value) !== ''));
     ?>
     <a class="hg-mobile-character-card" href="<?= hg_mpw_h($href) ?>" data-mobile-item data-mobile-search="<?= hg_mpw_h($name . ' ' . $alias . ' ' . $status) ?>">
@@ -312,10 +312,10 @@ function hg_mpw_detail_data(mysqli $db, string $kind, int $id): ?array
         $row = hg_powers_fetch_totem($db, $id);
         if (!$row || !is_array($row)) return null;
         $links = [];
-        $groups = hg_powers_fetch_totem_links($db, $id, 'dim_groups');
-        if (is_array($groups)) foreach ($groups as $group) $links[] = ['Grupo', $group['name'] ?? '', hg_mpw_url($db, 'dim_groups', '/groups', (int)($group['id'] ?? 0))];
-        $organizations = hg_powers_fetch_totem_links($db, $id, 'dim_organizations');
-        if (is_array($organizations)) foreach ($organizations as $organization) $links[] = ['Organizacion', $organization['name'] ?? '', hg_mpw_url($db, 'dim_organizations', '/organizations', (int)($organization['id'] ?? 0))];
+        $groups = hg_powers_fetch_totem_links($db, $id, 'public_dim_groups');
+        if (is_array($groups)) foreach ($groups as $group) $links[] = ['Grupo', $group['name'] ?? '', hg_mpw_url($db, 'public_dim_groups', '/groups', (int)($group['id'] ?? 0))];
+        $organizations = hg_powers_fetch_totem_links($db, $id, 'public_dim_organizations');
+        if (is_array($organizations)) foreach ($organizations as $organization) $links[] = ['Organizacion', $organization['name'] ?? '', hg_mpw_url($db, 'public_dim_organizations', '/organizations', (int)($organization['id'] ?? 0))];
         return [
             'name' => $row['name'] ?? '', 'image' => hg_mpw_image((string)($row['image_url'] ?? ''), 'img/totems'), 'origin' => $row['origin_name'] ?? '',
             'fields' => [['Tipo', $row['type_name'] ?? ''], ['Coste', $row['cost'] ?? '']],

@@ -104,6 +104,7 @@
     var groups = $('#tab-groups');
     if (clans) clans.style.display = activeTab === 'clans' ? '' : 'none';
     if (groups) groups.style.display = activeTab === 'groups' ? '' : 'none';
+    if (window.HGAdminDenseTables) window.HGAdminDenseTables.refresh();
   }
 
   function openModal(html){
@@ -126,6 +127,7 @@
     var wrap = $('#clansTableWrap');
     if (!wrap) return;
     wrap.innerHTML = await htmlPost('load_clans_table');
+    window.HGEntityVisibility?.refresh(wrap);
     bindRowButtons();
     filterTable($('#filterClans'), '#clansTable tbody');
   }
@@ -134,6 +136,7 @@
     var wrap = $('#groupsTableWrap');
     if (!wrap) return;
     wrap.innerHTML = await htmlPost('load_groups_table');
+    window.HGEntityVisibility?.refresh(wrap);
     bindRowButtons();
     filterTable($('#filterGroups'), '#groupsTable tbody');
   }

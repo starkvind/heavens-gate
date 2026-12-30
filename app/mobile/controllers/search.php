@@ -128,10 +128,10 @@ if (!function_exists('hg_mobile_search_result_url')) {
     function hg_mobile_search_result_url(mysqli $link, string $routeKey, int $id): string
     {
         switch ($routeKey) {
-            case 'muestrabio': return pretty_url($link, 'fact_characters', '/characters', $id);
+            case 'muestrabio': return pretty_url($link, 'public_fact_characters', '/characters', $id);
             case 'chronicles': return pretty_url($link, 'dim_chronicles', '/chronicles', $id);
-            case 'temp': return pretty_url($link, 'dim_seasons', '/seasons', $id);
-            case 'seechapter': return pretty_url($link, 'dim_chapters', '/chapters', $id);
+            case 'temp': return pretty_url($link, 'public_dim_seasons', '/seasons', $id);
+            case 'seechapter': return pretty_url($link, 'public_dim_chapters', '/chapters', $id);
             case 'verdoc': return pretty_url($link, 'public_fact_docs', '/documents', $id);
             case 'verobj': return hg_mobile_search_item_url($link, $id);
             case 'muestradon': return pretty_url($link, 'fact_gifts', '/powers/gift', $id);
@@ -154,10 +154,10 @@ if (!function_exists('hg_mobile_search_base_where')) {
         if ($csv === '') return '';
         if ($sectionKey === 'biografías') return 'src.chronicle_id NOT IN (' . $csv . ')';
         if ($sectionKey === 'crónicas') return 'src.id NOT IN (' . $csv . ')';
-        if ($sectionKey === 'temporadas' && hg_search_catalog_column_exists($link, 'dim_seasons', 'chronicle_id')) {
+        if ($sectionKey === 'temporadas' && hg_search_catalog_column_exists($link, 'public_dim_seasons', 'chronicle_id')) {
             return 'src.chronicle_id NOT IN (' . $csv . ')';
         }
-        if ($sectionKey === 'episodios' && hg_search_catalog_column_exists($link, 'dim_seasons', 'chronicle_id')) {
+        if ($sectionKey === 'episodios' && hg_search_catalog_column_exists($link, 'public_dim_seasons', 'chronicle_id')) {
             return '(s.chronicle_id IS NULL OR s.chronicle_id NOT IN (' . $csv . '))';
         }
         return '';

@@ -1,0 +1,26 @@
+<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Interruptores editoriales — fixture sintético</title>
+<link rel="stylesheet" href="../../assets/css/admin/entity-visibility.css">
+<style>body{background:#050150;color:#eee;font:16px sans-serif;padding:1rem}article{padding:.75rem;border-bottom:1px solid #888}a{color:#9cf}h1{font-size:1.2rem}</style>
+<h1>Visibilidad editorial — prueba de interfaz con backend simulado</h1>
+<script type="application/json" id="hgEntityVisibilityConfig">{"endpoint":"/fixture","csrf":"synthetic-only"}</script>
+<div id="controls"></div><pre id="result"></pre>
+<script>
+'use strict';
+const kinds=['character','group','organization','chapter','season','item','document','map_poi','timeline_event'];
+const states=Object.fromEntries(kinds.map(kind=>[kind,{id:1,editorial_public:true,effective_public:kind!=='chapter',inherited_hidden:kind==='chapter'}]));
+window.syntheticRequests=[];window.rejectNextWrite=false;window.loseNextResponseAfterWrite=false;
+window.fetch=async function(url,options){
+ const values=Object.fromEntries(new URLSearchParams(options.body));window.syntheticRequests.push(values);
+ if(options.method!=='POST'||options.cache!=='no-store'||values.csrf!=='synthetic-only')throw Error('Unsafe request');
+ await new Promise(resolve=>setTimeout(resolve,30));
+ if(values.entity_visibility_action==='set'){
+  if(window.rejectNextWrite){window.rejectNextWrite=false;return {ok:false,json:async()=>({ok:false,message:'Fallo sintético de almacenamiento'})};}
+  states[values.entity_kind].editorial_public=values.is_published==='1';
+  states[values.entity_kind].effective_public=states[values.entity_kind].editorial_public&&!states[values.entity_kind].inherited_hidden;
+  if(window.loseNextResponseAfterWrite){window.loseNextResponseAfterWrite=false;throw Error('Respuesta sintética perdida después del commit');}
+ }
+ return {ok:true,json:async()=>({ok:true,data:[{...states[values.entity_kind]}]})};
+};
+for(const kind of kinds){const article=document.createElement('article');article.textContent=kind;const span=document.createElement('span');span.className='hg-entity-visibility';span.dataset.entityVisibility=kind;span.dataset.entityId='1';article.append(span);document.getElementById('controls').append(article);}
+</script><script src="../../assets/js/admin/entity-visibility.js"></script>
+</html>

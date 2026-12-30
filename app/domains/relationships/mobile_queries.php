@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../spoilers/queries.php';
 
 if (!function_exists('hg_relationship_mobile_normalize_ids')) {
     function hg_relationship_mobile_normalize_ids($value): array
@@ -43,7 +44,7 @@ if (!function_exists('hg_relationship_mobile_rows')) {
         while ($row = mysqli_fetch_assoc($result)) $rows[] = $row;
         mysqli_free_result($result);
         mysqli_stmt_close($stmt);
-        return $rows;
+        return hg_spoilers_public_projection($link, $rows);
     }
 }
 
@@ -51,12 +52,12 @@ if (!function_exists('hg_relationship_mobile_fetch_organizations')) {
     function hg_relationship_mobile_fetch_organizations(mysqli $link): ?array
     {
         $sql = "SELECT o.id, o.name, '' AS system_name, COALESCE(t.name, '') AS totem_name
-                FROM dim_organizations o
+                FROM public_dim_organizations o
                 LEFT JOIN dim_totems t ON t.id = o.totem_id
                 ORDER BY o.sort_order ASC, o.name ASC";
         $result = mysqli_query($link, $sql);
         if (!$result) {
-            $result = mysqli_query($link, 'SELECT id, name FROM dim_organizations ORDER BY name ASC');
+            $result = mysqli_query($link, 'SELECT id, name FROM public_dim_organizations ORDER BY name ASC');
             if (!$result) return null;
             $rows = [];
             while ($row = mysqli_fetch_assoc($result)) {
@@ -65,12 +66,12 @@ if (!function_exists('hg_relationship_mobile_fetch_organizations')) {
                 $rows[] = $row;
             }
             mysqli_free_result($result);
-            return $rows;
+            return hg_spoilers_public_projection($link, $rows);
         }
         $rows = [];
         while ($row = mysqli_fetch_assoc($result)) $rows[] = $row;
         mysqli_free_result($result);
-        return $rows;
+        return hg_spoilers_public_projection($link, $rows);
     }
 }
 
@@ -96,19 +97,19 @@ if (!function_exists('hg_relationship_mobile_fetch_groups')) {
                     COALESCE(o.sort_order, 999999) AS organization_sort_order,
                     (
                         SELECT COUNT(DISTINCT bcg.character_id)
-                        FROM bridge_characters_groups bcg
-                        INNER JOIN fact_characters p ON p.id = bcg.character_id
+                        FROM public_bridge_characters_groups bcg
+                        INNER JOIN public_fact_characters p ON p.id = bcg.character_id
                         WHERE bcg.group_id = g.id
                           AND (bcg.is_active = 1 OR bcg.is_active IS NULL)
                           AND {$characterCond}
                     ) AS member_count
-                FROM dim_groups g
+                FROM public_dim_groups g
                 LEFT JOIN dim_chronicles ch ON ch.id = g.chronicle_id
                 LEFT JOIN dim_totems t ON t.id = g.totem_id
-                LEFT JOIN bridge_organizations_groups bog
+                LEFT JOIN public_bridge_organizations_groups bog
                     ON bog.group_id = g.id
                    AND (bog.is_active = 1 OR bog.is_active IS NULL)
-                LEFT JOIN dim_organizations o ON o.id = bog.organization_id
+                LEFT JOIN public_dim_organizations o ON o.id = bog.organization_id
                 WHERE {$groupCond}
                 ORDER BY COALESCE(o.sort_order, 999999), o.name, g.is_active DESC, g.name ASC";
 
@@ -131,15 +132,15 @@ if (!function_exists('hg_relationship_mobile_fetch_member_counts_by_organization
         $sql = "SELECT organization_id, COUNT(DISTINCT character_id) AS member_count
                 FROM (
                     SELECT bco.organization_id, bco.character_id
-                    FROM bridge_characters_organizations bco
-                    INNER JOIN fact_characters p ON p.id = bco.character_id
+                    FROM public_bridge_characters_organizations bco
+                    INNER JOIN public_fact_characters p ON p.id = bco.character_id
                     WHERE (bco.is_active = 1 OR bco.is_active IS NULL)
                       AND {$condA}
                     UNION ALL
                     SELECT bog.organization_id, bcg.character_id
-                    FROM bridge_characters_groups bcg
-                    INNER JOIN bridge_organizations_groups bog ON bog.group_id = bcg.group_id
-                    INNER JOIN fact_characters p ON p.id = bcg.character_id
+                    FROM public_bridge_characters_groups bcg
+                    INNER JOIN public_bridge_organizations_groups bog ON bog.group_id = bcg.group_id
+                    INNER JOIN public_fact_characters p ON p.id = bcg.character_id
                     WHERE (bcg.is_active = 1 OR bcg.is_active IS NULL)
                       AND (bog.is_active = 1 OR bog.is_active IS NULL)
                       AND {$condB}
@@ -161,7 +162,7 @@ if (!function_exists('hg_relationship_mobile_fetch_organization')) {
         $rows = hg_relationship_mobile_rows(
             $link,
             "SELECT o.*, COALESCE(t.name, '') AS totem_name
-             FROM dim_organizations o
+             FROM public_dim_organizations o
              LEFT JOIN dim_totems t ON t.id = o.totem_id
              WHERE o.id = ? LIMIT 1",
             'i',
@@ -178,10 +179,10 @@ if (!function_exists('hg_relationship_mobile_fetch_organization_groups')) {
             $link,
             "SELECT g.id, g.name, g.is_active, COALESCE(t.name, '') AS totem_name,
                     COUNT(DISTINCT bcg.character_id) AS member_count
-             FROM bridge_organizations_groups bog
-             INNER JOIN dim_groups g ON g.id = bog.group_id
+             FROM public_bridge_organizations_groups bog
+             INNER JOIN public_dim_groups g ON g.id = bog.group_id
              LEFT JOIN dim_totems t ON t.id = g.totem_id
-             LEFT JOIN bridge_characters_groups bcg
+             LEFT JOIN public_bridge_characters_groups bcg
                ON bcg.group_id = g.id
               AND (bcg.is_active = 1 OR bcg.is_active IS NULL)
              WHERE bog.organization_id = ?
@@ -206,10 +207,10 @@ if (!function_exists('hg_relationship_mobile_fetch_direct_members')) {
             $link,
             "SELECT p.id, p.name, p.alias, p.image_url, p.gender,
                     COALESCE(dcs.label, '') AS status_label, bco.role
-             FROM bridge_characters_organizations bco
-             INNER JOIN fact_characters p ON p.id = bco.character_id
+             FROM public_bridge_characters_organizations bco
+             INNER JOIN public_fact_characters p ON p.id = bco.character_id
              LEFT JOIN dim_character_status dcs ON dcs.id = p.status_id
-             LEFT JOIN bridge_characters_groups bcg
+             LEFT JOIN public_bridge_characters_groups bcg
                ON bcg.character_id = p.id
               AND (bcg.is_active = 1 OR bcg.is_active IS NULL)
              WHERE bco.organization_id = ?
@@ -235,10 +236,10 @@ if (!function_exists('hg_relationship_mobile_fetch_markdown_data')) {
         $members = hg_relationship_mobile_rows(
             $link,
             "SELECT DISTINCT {$characterFields}
-             FROM bridge_characters_organizations bco
-             INNER JOIN fact_characters p ON p.id = bco.character_id
+             FROM public_bridge_characters_organizations bco
+             INNER JOIN public_fact_characters p ON p.id = bco.character_id
              LEFT JOIN dim_character_status dcs ON dcs.id = p.status_id
-             LEFT JOIN bridge_characters_groups bcg
+             LEFT JOIN public_bridge_characters_groups bcg
                ON bcg.character_id = p.id
               AND (bcg.is_active = 1 OR bcg.is_active IS NULL)
              WHERE bco.organization_id = ?
@@ -257,8 +258,8 @@ if (!function_exists('hg_relationship_mobile_fetch_markdown_data')) {
         $groups = hg_relationship_mobile_rows(
             $link,
             "SELECT g.id, g.name, COALESCE(g.description, '') AS description
-             FROM bridge_organizations_groups bog
-             INNER JOIN dim_groups g ON g.id = bog.group_id
+             FROM public_bridge_organizations_groups bog
+             INNER JOIN public_dim_groups g ON g.id = bog.group_id
              WHERE bog.organization_id = ?
                AND (bog.is_active = 1 OR bog.is_active IS NULL)
                AND {$groupCondition}
@@ -277,8 +278,8 @@ if (!function_exists('hg_relationship_mobile_fetch_markdown_data')) {
             $groupMembers = hg_relationship_mobile_rows(
                 $link,
                 "SELECT DISTINCT {$characterFields}
-                 FROM bridge_characters_groups bcg
-                 INNER JOIN fact_characters p ON p.id = bcg.character_id
+                 FROM public_bridge_characters_groups bcg
+                 INNER JOIN public_fact_characters p ON p.id = bcg.character_id
                  LEFT JOIN dim_character_status dcs ON dcs.id = p.status_id
                  WHERE bcg.group_id = ?
                    AND (bcg.is_active = 1 OR bcg.is_active IS NULL)
@@ -294,7 +295,7 @@ if (!function_exists('hg_relationship_mobile_fetch_markdown_data')) {
                 'members' => $groupMembers,
             ];
         }
-        return $data;
+        return hg_spoilers_public_projection($link, $data);
     }
 }
 
@@ -304,7 +305,7 @@ if (!function_exists('hg_relationship_mobile_fetch_group')) {
         $rows = hg_relationship_mobile_rows(
             $link,
             "SELECT g.*, COALESCE(ch.name, '') AS chronicle_name, COALESCE(t.name, '') AS totem_name
-             FROM dim_groups g
+             FROM public_dim_groups g
              LEFT JOIN dim_chronicles ch ON ch.id = g.chronicle_id
              LEFT JOIN dim_totems t ON t.id = g.totem_id
              WHERE g.id = ? LIMIT 1",
@@ -322,8 +323,8 @@ if (!function_exists('hg_relationship_mobile_fetch_group_organization')) {
             $rows = hg_relationship_mobile_rows(
                 $link,
                 "SELECT o.id, o.name
-                 FROM bridge_organizations_groups bog
-                 INNER JOIN dim_organizations o ON o.id = bog.organization_id
+                 FROM public_bridge_organizations_groups bog
+                 INNER JOIN public_dim_organizations o ON o.id = bog.organization_id
                  WHERE bog.group_id = ?
                    AND bog.organization_id = ?
                    AND (bog.is_active = 1 OR bog.is_active IS NULL)
@@ -337,8 +338,8 @@ if (!function_exists('hg_relationship_mobile_fetch_group_organization')) {
         $rows = hg_relationship_mobile_rows(
             $link,
             "SELECT o.id, o.name
-             FROM bridge_organizations_groups bog
-             INNER JOIN dim_organizations o ON o.id = bog.organization_id
+             FROM public_bridge_organizations_groups bog
+             INNER JOIN public_dim_organizations o ON o.id = bog.organization_id
              WHERE bog.group_id = ?
                AND (bog.is_active = 1 OR bog.is_active IS NULL)
              ORDER BY bog.updated_at DESC, bog.created_at DESC, bog.organization_id DESC
@@ -365,8 +366,8 @@ if (!function_exists('hg_relationship_mobile_fetch_group_members')) {
             $link,
             "SELECT p.id, p.name, p.alias, p.image_url, p.gender,
                     COALESCE(dcs.label, '') AS status_label, bcg.position
-             FROM bridge_characters_groups bcg
-             INNER JOIN fact_characters p ON p.id = bcg.character_id
+             FROM public_bridge_characters_groups bcg
+             INNER JOIN public_fact_characters p ON p.id = bcg.character_id
              LEFT JOIN dim_character_status dcs ON dcs.id = p.status_id
              WHERE bcg.group_id = ?
                AND {$membershipCondition}

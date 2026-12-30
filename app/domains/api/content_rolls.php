@@ -25,7 +25,7 @@ function hg_content_api_roll_reference_sql(string $table): string
     return 'SELECT sm.id_msg AS message_id, sm.id_topic AS topic_id, sm.poster_name,'
         . ' sm.id_member, sm.poster_time, sm.body'
         . ' FROM ' . $table . ' sm'
-        . ' INNER JOIN fact_tools_topic_viewer ftv ON ftv.topic_id = sm.id_topic AND ftv.is_active = 1'
+        . ' INNER JOIN public_fact_tools_topic_viewer ftv ON ftv.topic_id = sm.id_topic AND ftv.is_active = 1'
         . ' WHERE sm.approved = 1 AND sm.body REGEXP ?'
         . ' ORDER BY sm.poster_time ASC, sm.id_msg ASC LIMIT 10';
 }

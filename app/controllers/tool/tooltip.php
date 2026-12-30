@@ -151,7 +151,7 @@ if ($type === 'don') {
         if ($category !== '') $outMeta .= ' - ' . h($category);
         $outDesc = short_text($r['description'] ?? '', 360);
     }
-} elseif ($type === 'item' || $type === 'items' || $type === 'fact_items') {
+} elseif ($type === 'item' || $type === 'items' || $type === 'fact_items' || $type === 'public_fact_items') {
     $r = hg_inventory_fetch_item($link, $id);
     if ($r) {
         $outTitle = (string)($r['name'] ?? '');
@@ -314,7 +314,7 @@ if ($type === 'don') {
         $outMeta = tt_join_meta($parts);
         $outDesc = short_text($r['description'] ?? '', 360);
     }
-} elseif ($type === 'chapter' || $type === 'dim_chapter' || $type === 'dim_chapters') {
+} elseif ($type === 'chapter' || $type === 'dim_chapter' || $type === 'dim_chapters' || $type === 'public_dim_chapters') {
     $r = hg_chapters_fetch_chapter_detail($link, $id);
     if ($r) {
         $outTitle = (string)($r['name'] ?? '');
@@ -347,7 +347,7 @@ if ($type === 'don') {
         }
         $outDesc = short_text((string)($r['synopsis'] ?? ''), 360);
     }
-} elseif ($type === 'event' || $type === 'timeline_event' || $type === 'fact_timeline_events') {
+} elseif ($type === 'event' || $type === 'timeline_event' || $type === 'fact_timeline_events' || $type === 'public_fact_timeline_events') {
     $r = hg_timeline_fetch_event($link, $id);
     if ($r) {
         $outTitle = (string)($r['title'] ?? '');

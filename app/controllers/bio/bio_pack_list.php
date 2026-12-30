@@ -20,8 +20,8 @@ $excludeChronicles = isset($excludeChronicles) && trim($excludeChronicles) !== '
 if (!function_exists('hg_bio_pack_group_url')) {
     function hg_bio_pack_group_url(mysqli $link, int $organizationId, int $groupId): string
     {
-        $orgPath = (string)parse_url(pretty_url($link, 'dim_organizations', '/organizations', $organizationId), PHP_URL_PATH);
-        $groupPath = (string)parse_url(pretty_url($link, 'dim_groups', '/groups', $groupId), PHP_URL_PATH);
+        $orgPath = (string)parse_url(pretty_url($link, 'public_dim_organizations', '/organizations', $organizationId), PHP_URL_PATH);
+        $groupPath = (string)parse_url(pretty_url($link, 'public_dim_groups', '/groups', $groupId), PHP_URL_PATH);
         $orgSlug = basename($orgPath);
         $groupSlug = basename($groupPath);
         return '/groups/' . $orgSlug . '/' . $groupSlug;
@@ -62,7 +62,7 @@ foreach ($clanes as $clan) {
     if (!empty($groups) || $hasOrgChart) {
         print("<fieldset class='hg-archive-panel'>");
         print("<legend class='hg-archive-panel__legend'>");
-        $hrefClan = pretty_url($link, 'dim_organizations', '/organizations', $clanId);
+        $hrefClan = pretty_url($link, 'public_dim_organizations', '/organizations', $clanId);
         print("<a href='" . htmlspecialchars($hrefClan, ENT_QUOTES, 'UTF-8') . "' title='" . htmlspecialchars($clanName, ENT_QUOTES, 'UTF-8') . "'>");
         print("&nbsp;" . htmlspecialchars($clanName, ENT_QUOTES, 'UTF-8') . "&nbsp;");
         print("</a>");

@@ -41,7 +41,7 @@ if (!function_exists('hg_characters_mobile_multiselect_where')) {
         $groupIds = hg_characters_multifilter_ids($filters['group'] ?? []);
         if ($groupIds) {
             $where[] = "EXISTS (
-                SELECT 1 FROM bridge_characters_groups bcg
+                SELECT 1 FROM public_bridge_characters_groups bcg
                 WHERE bcg.character_id = p.id
                   AND bcg.group_id IN (" . implode(',', $groupIds) . ")
                   AND (bcg.is_active = 1 OR bcg.is_active IS NULL)
@@ -53,15 +53,15 @@ if (!function_exists('hg_characters_mobile_multiselect_where')) {
             $organizationCsv = implode(',', $organizationIds);
             $where[] = "(
                 EXISTS (
-                    SELECT 1 FROM bridge_characters_organizations bco
+                    SELECT 1 FROM public_bridge_characters_organizations bco
                     WHERE bco.character_id = p.id
                       AND bco.organization_id IN ({$organizationCsv})
                       AND (bco.is_active = 1 OR bco.is_active IS NULL)
                 )
                 OR EXISTS (
                     SELECT 1
-                    FROM bridge_characters_groups bcg
-                    INNER JOIN bridge_organizations_groups bog ON bog.group_id = bcg.group_id
+                    FROM public_bridge_characters_groups bcg
+                    INNER JOIN public_bridge_organizations_groups bog ON bog.group_id = bcg.group_id
                     WHERE bcg.character_id = p.id
                       AND bog.organization_id IN ({$organizationCsv})
                       AND (bcg.is_active = 1 OR bcg.is_active IS NULL)
@@ -129,7 +129,7 @@ if (!function_exists('hg_characters_fetch_mobile_multiselect_page')) {
         $countError = '';
         $countResult = mysqli_query(
             $link,
-            "SELECT COUNT(DISTINCT p.id) AS total FROM fact_characters p WHERE {$whereSql}"
+            "SELECT COUNT(DISTINCT p.id) AS total FROM public_fact_characters p WHERE {$whereSql}"
         );
         if ($countResult) {
             $row = mysqli_fetch_assoc($countResult);
@@ -158,8 +158,8 @@ if (!function_exists('hg_characters_fetch_mobile_multiselect_page')) {
                 COALESCE(dcs.label, '') AS status_label,
                 (
                     SELECT g.name
-                    FROM bridge_characters_groups bcg
-                    INNER JOIN dim_groups g ON g.id = bcg.group_id
+                    FROM public_bridge_characters_groups bcg
+                    INNER JOIN public_dim_groups g ON g.id = bcg.group_id
                     WHERE bcg.character_id = p.id
                       AND (bcg.is_active = 1 OR bcg.is_active IS NULL)
                     ORDER BY bcg.group_id
@@ -168,8 +168,8 @@ if (!function_exists('hg_characters_fetch_mobile_multiselect_page')) {
                 COALESCE(
                     (
                         SELECT o.name
-                        FROM bridge_characters_organizations bco
-                        INNER JOIN dim_organizations o ON o.id = bco.organization_id
+                        FROM public_bridge_characters_organizations bco
+                        INNER JOIN public_dim_organizations o ON o.id = bco.organization_id
                         WHERE bco.character_id = p.id
                           AND (bco.is_active = 1 OR bco.is_active IS NULL)
                         ORDER BY bco.organization_id
@@ -177,9 +177,9 @@ if (!function_exists('hg_characters_fetch_mobile_multiselect_page')) {
                     ),
                     (
                         SELECT o2.name
-                        FROM bridge_characters_groups bcg2
-                        INNER JOIN bridge_organizations_groups bog ON bog.group_id = bcg2.group_id
-                        INNER JOIN dim_organizations o2 ON o2.id = bog.organization_id
+                        FROM public_bridge_characters_groups bcg2
+                        INNER JOIN public_bridge_organizations_groups bog ON bog.group_id = bcg2.group_id
+                        INNER JOIN public_dim_organizations o2 ON o2.id = bog.organization_id
                         WHERE bcg2.character_id = p.id
                           AND (bcg2.is_active = 1 OR bcg2.is_active IS NULL)
                           AND (bog.is_active = 1 OR bog.is_active IS NULL)
@@ -188,7 +188,7 @@ if (!function_exists('hg_characters_fetch_mobile_multiselect_page')) {
                     ),
                     ''
                 ) AS organization_name
-            FROM fact_characters p
+            FROM public_fact_characters p
             LEFT JOIN dim_character_types ct ON ct.id = p.character_type_id
             LEFT JOIN dim_systems sys ON sys.id = p.system_id
             LEFT JOIN dim_character_status dcs ON dcs.id = p.status_id

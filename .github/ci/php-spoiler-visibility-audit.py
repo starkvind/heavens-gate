@@ -31,7 +31,7 @@ registry = read("app/helpers/admin_sections.php")
 for folder in ("app/controllers", "app/mobile", "app/views", "app/presentation", "app/helpers", "assets"):
     for file in (ROOT / folder).rglob("*"):
         if file.is_file() and file.suffix in {".php", ".js"}:
-            if file.relative_to(ROOT).as_posix() in {"app/controllers/admin/admin_spoilers.php", "app/controllers/admin/admin_spoiler_entities.php"}:
+            if file.relative_to(ROOT).as_posix() in {"app/controllers/admin/admin_spoilers.php", "app/partials/admin/spoiler_entities.php"}:
                 continue
             source = file.read_text(encoding="utf-8", errors="replace")
             if re.search(r"\b(?:fact_spoiler_layers|bridge_spoiler_character_relations)\b", source):
@@ -41,7 +41,7 @@ for folder in ("app/controllers", "app/mobile", "app/views", "app/presentation",
 # tables. The only storage owners are the two spoiler domain modules above.
 for file in (ROOT / "app").rglob("*.php"):
     relative = file.relative_to(ROOT).as_posix()
-    if relative in {"app/domains/spoilers/admin.php", "app/domains/spoilers/entity_admin.php", "app/domains/spoilers/queries.php", "app/controllers/admin/admin_spoilers.php", "app/controllers/admin/admin_spoiler_entities.php"}:
+    if relative in {"app/domains/spoilers/admin.php", "app/domains/spoilers/entity_admin.php", "app/domains/spoilers/queries.php", "app/controllers/admin/admin_spoilers.php", "app/partials/admin/spoiler_entities.php"}:
         continue
     source = file.read_text(encoding="utf-8", errors="replace")
     if re.search(r"\b(?:fact_spoiler_layers|bridge_spoiler_character_relations)\b", source):
@@ -121,7 +121,7 @@ if "hg_table_has_column" not in admin or "hg_table_exists" not in admin:
 # or API surfaces. Hidden content is visible only on Admin surfaces.
 for file in (ROOT / "app").rglob("*.php"):
     relative = file.relative_to(ROOT).as_posix()
-    if relative in {"app/domains/spoilers/admin.php", "app/domains/spoilers/entity_admin.php", "app/controllers/admin/admin_spoilers.php", "app/controllers/admin/admin_spoiler_entities.php"}:
+    if relative in {"app/domains/spoilers/admin.php", "app/domains/spoilers/entity_admin.php", "app/controllers/admin/admin_spoilers.php", "app/partials/admin/spoiler_entities.php"}:
         continue
     source = file.read_text(encoding="utf-8", errors="replace")
     if re.search(r"\bhg_spoilers_admin_", source) or re.search(r"spoilers/admin\.php", source):
@@ -148,9 +148,9 @@ for label, source, needle in [
 
 if "htmlspecialchars" not in controller:
     errors.append("Admin form contents must be escaped")
-entity_controller = read("app/controllers/admin/admin_spoiler_entities.php")
+entity_controller = read("app/partials/admin/spoiler_entities.php")
 entity_admin = read("app/domains/spoilers/entity_admin.php")
-if "hg_admin_require_session(false)" not in controller or "require __DIR__ . '/admin_spoiler_entities.php'" not in controller:
+if "hg_admin_require_session(false)" not in controller or "require __DIR__ . '/../../partials/admin/spoiler_entities.php'" not in controller:
     errors.append("Domain editor must be included only after Admin authentication")
 if "hg_admin_csrf_valid(" not in entity_controller or "htmlspecialchars" not in entity_controller:
     errors.append("Domain editor must validate CSRF and escape output")

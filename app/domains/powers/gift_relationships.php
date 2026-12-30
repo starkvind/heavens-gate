@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../spoilers/queries.php';
 
 require_once __DIR__ . '/../../helpers/schema_introspection.php';
 
@@ -47,7 +48,7 @@ function hg_powers_fetch_gift_relation(mysqli $link, int $giftId, string $relati
     $row = $rs ? $rs->fetch_assoc() : null;
     $stmt->close();
 
-    return $row ?: null;
+    return hg_spoilers_public_projection($link, $row ?: null);
 }
 
 /**
@@ -86,7 +87,7 @@ function hg_powers_fetch_gift_dependents(mysqli $link, int $giftId): array
     while ($rs && ($row = $rs->fetch_assoc())) $rows[] = $row;
     $stmt->close();
 
-    return $rows;
+    return hg_spoilers_public_projection($link, $rows);
 }
 
 /**
@@ -102,7 +103,7 @@ function hg_powers_fetch_gift_navigation(mysqli $link, int $giftId): array
     }
     unset($row);
 
-    if ($giftId <= 0 || !hg_powers_gift_relations_table_exists($link)) return $rows;
+    if ($giftId <= 0 || !hg_powers_gift_relations_table_exists($link)) return hg_spoilers_public_projection($link, $rows);
 
     $sql = "SELECT
                 r.id AS relation_id,
@@ -119,7 +120,7 @@ function hg_powers_fetch_gift_navigation(mysqli $link, int $giftId): array
             ORDER BY CAST(g.rank AS UNSIGNED), g.name, g.id";
 
     $stmt = $link->prepare($sql);
-    if (!$stmt) return $rows;
+    if (!$stmt) return hg_spoilers_public_projection($link, $rows);
     $stmt->bind_param('i', $giftId);
     $stmt->execute();
     $rs = $stmt->get_result();
@@ -130,7 +131,7 @@ function hg_powers_fetch_gift_navigation(mysqli $link, int $giftId): array
     }
     $stmt->close();
 
-    return $rows;
+    return hg_spoilers_public_projection($link, $rows);
 }
 
 function hg_powers_resolve_gift_soft_mechanics(mysqli $link, array $gift, int $maxDepth = 8): array

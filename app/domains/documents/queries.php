@@ -1,14 +1,15 @@
 <?php
+require_once __DIR__ . '/../spoilers/queries.php';
 
 if (!function_exists('hg_documents_has_table')) {
     function hg_documents_has_table(mysqli $link, string $table): bool
     {
         static $tables = [
-            'bridge_characters_docs' => true,
+            'public_bridge_characters_docs' => true,
             'dim_bibliographies' => true,
             'dim_character_status' => true,
             'dim_doc_categories' => true,
-            'fact_characters' => true,
+            'public_fact_characters' => true,
         ];
         return isset($tables[$table]);
     }
@@ -18,9 +19,9 @@ if (!function_exists('hg_documents_has_column')) {
     function hg_documents_has_column(mysqli $link, string $table, string $column): bool
     {
         static $schema = [
-            'bridge_characters_docs' => ['sort_order'],
+            'public_bridge_characters_docs' => ['sort_order'],
             'dim_doc_categories' => ['sort_order'],
-            'fact_characters' => ['alias', 'character_kind', 'gender', 'image_url', 'status_id'],
+            'public_fact_characters' => ['alias', 'character_kind', 'gender', 'image_url', 'status_id'],
             'public_fact_docs' => ['bibliography_id', 'pretty_id', 'section_id', 'source'],
         ];
         return isset($schema[$table]) && in_array($column, $schema[$table], true);
@@ -49,7 +50,7 @@ if (!function_exists('hg_documents_fetch_catalog')) {
             $rows[] = $row;
         }
         mysqli_free_result($result);
-        return $rows;
+        return hg_spoilers_public_projection($link, $rows);
     }
 }
 
@@ -80,7 +81,7 @@ if (!function_exists('hg_documents_fetch_detail')) {
         $row = mysqli_fetch_assoc($result) ?: null;
         mysqli_free_result($result);
         mysqli_stmt_close($stmt);
-        return $row;
+        return hg_spoilers_public_projection($link, $row);
     }
 }
 
@@ -88,19 +89,19 @@ if (!function_exists('hg_documents_fetch_characters')) {
     function hg_documents_fetch_characters(mysqli $link, int $documentId): array
     {
         if ($documentId <= 0
-            || !hg_documents_has_table($link, 'bridge_characters_docs')
-            || !hg_documents_has_table($link, 'fact_characters')) {
+            || !hg_documents_has_table($link, 'public_bridge_characters_docs')
+            || !hg_documents_has_table($link, 'public_fact_characters')) {
             return [];
         }
 
         $kindExpr = "''";
         foreach (['character_kind', 'kind'] as $column) {
-            if (hg_documents_has_column($link, 'fact_characters', $column)) {
+            if (hg_documents_has_column($link, 'public_fact_characters', $column)) {
                 $kindExpr = "c.`{$column}`";
                 break;
             }
         }
-        $order = hg_documents_has_column($link, 'bridge_characters_docs', 'sort_order')
+        $order = hg_documents_has_column($link, 'public_bridge_characters_docs', 'sort_order')
             ? 'b.sort_order ASC, c.name ASC'
             : 'c.name ASC';
 
@@ -109,8 +110,8 @@ if (!function_exists('hg_documents_fetch_characters')) {
             "SELECT c.id, c.name, c.alias, c.image_url, c.gender,
                     COALESCE(dcs.label, '') AS status,
                     {$kindExpr} AS character_kind
-             FROM bridge_characters_docs b
-             INNER JOIN fact_characters c ON c.id = b.character_id
+             FROM public_bridge_characters_docs b
+             INNER JOIN public_fact_characters c ON c.id = b.character_id
              LEFT JOIN dim_character_status dcs ON dcs.id = c.status_id
              WHERE b.doc_id = ?
              ORDER BY {$order}"
@@ -128,7 +129,7 @@ if (!function_exists('hg_documents_fetch_characters')) {
             mysqli_free_result($result);
         }
         mysqli_stmt_close($stmt);
-        return $rows;
+        return hg_spoilers_public_projection($link, $rows);
     }
 }
 
@@ -194,7 +195,7 @@ if (!function_exists('hg_documents_fetch_mobile_catalog')) {
         $rows = [];
         while ($row = mysqli_fetch_assoc($result)) $rows[] = $row;
         mysqli_free_result($result);
-        return $rows;
+        return hg_spoilers_public_projection($link, $rows);
     }
 }
 
@@ -231,7 +232,7 @@ if (!function_exists('hg_documents_fetch_mobile_detail')) {
         $row = $result ? (mysqli_fetch_assoc($result) ?: null) : null;
         if ($result) mysqli_free_result($result);
         mysqli_stmt_close($stmt);
-        return $row;
+        return hg_spoilers_public_projection($link, $row);
     }
 }
 
@@ -239,17 +240,17 @@ if (!function_exists('hg_documents_fetch_mobile_characters')) {
     function hg_documents_fetch_mobile_characters(mysqli $link, int $documentId, $excludedChronicles = '2,7'): array
     {
         if ($documentId <= 0
-            || !hg_documents_has_table($link, 'bridge_characters_docs')
-            || !hg_documents_has_table($link, 'fact_characters')) {
+            || !hg_documents_has_table($link, 'public_bridge_characters_docs')
+            || !hg_documents_has_table($link, 'public_fact_characters')) {
             return [];
         }
 
-        $hasAlias = hg_documents_has_column($link, 'fact_characters', 'alias');
-        $hasImage = hg_documents_has_column($link, 'fact_characters', 'image_url');
-        $hasGender = hg_documents_has_column($link, 'fact_characters', 'gender');
-        $hasStatus = hg_documents_has_column($link, 'fact_characters', 'status_id')
+        $hasAlias = hg_documents_has_column($link, 'public_fact_characters', 'alias');
+        $hasImage = hg_documents_has_column($link, 'public_fact_characters', 'image_url');
+        $hasGender = hg_documents_has_column($link, 'public_fact_characters', 'gender');
+        $hasStatus = hg_documents_has_column($link, 'public_fact_characters', 'status_id')
             && hg_documents_has_table($link, 'dim_character_status');
-        $hasSort = hg_documents_has_column($link, 'bridge_characters_docs', 'sort_order');
+        $hasSort = hg_documents_has_column($link, 'public_bridge_characters_docs', 'sort_order');
         $aliasExpr = $hasAlias ? "COALESCE(c.alias, '')" : "''";
         $imageExpr = $hasImage ? "COALESCE(c.image_url, '')" : "''";
         $genderExpr = $hasGender ? "COALESCE(c.gender, '')" : "''";
@@ -267,8 +268,8 @@ if (!function_exists('hg_documents_fetch_mobile_characters')) {
         $ids = array_values($ids);
         $sql = "SELECT c.id, c.name, {$aliasExpr} AS alias, {$imageExpr} AS image_url,
                        {$genderExpr} AS gender, {$statusExpr} AS status
-                FROM bridge_characters_docs b
-                INNER JOIN fact_characters c ON c.id = b.character_id
+                FROM public_bridge_characters_docs b
+                INNER JOIN public_fact_characters c ON c.id = b.character_id
                 {$statusJoin}
                 WHERE b.doc_id = ?";
         $types = 'i';
@@ -291,6 +292,6 @@ if (!function_exists('hg_documents_fetch_mobile_characters')) {
             mysqli_free_result($result);
         }
         mysqli_stmt_close($stmt);
-        return $rows;
+        return hg_spoilers_public_projection($link, $rows);
     }
 }

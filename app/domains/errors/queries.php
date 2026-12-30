@@ -1,11 +1,12 @@
 <?php
+require_once __DIR__ . '/../spoilers/queries.php';
 
 if (!function_exists('hg_error404_count_rows')) {
     function hg_error404_count_rows(mysqli $link, string $table): int
     {
         $allowed = [
-            'fact_characters' => "COALESCE(pretty_id, '') <> '' AND COALESCE(name, '') <> ''",
-            'dim_chapters' => "COALESCE(pretty_id, '') <> '' AND COALESCE(name, '') <> ''",
+            'public_fact_characters' => "COALESCE(pretty_id, '') <> '' AND COALESCE(name, '') <> ''",
+            'public_dim_chapters' => "COALESCE(pretty_id, '') <> '' AND COALESCE(name, '') <> ''",
             'fact_gifts' => "COALESCE(pretty_id, '') <> '' AND COALESCE(name, '') <> ''",
             'public_fact_items' => "COALESCE(pretty_id, '') <> '' AND COALESCE(name, '') <> ''",
         ];
@@ -31,7 +32,7 @@ if (!function_exists('hg_error404_fetch_characters')) {
         $offset = max(0, $offset);
         $sql = "
             SELECT id, name, alias, pretty_id
-            FROM fact_characters
+            FROM public_fact_characters
             WHERE COALESCE(pretty_id, '') <> ''
               AND COALESCE(name, '') <> ''
             ORDER BY name ASC, id ASC
@@ -46,7 +47,7 @@ if (!function_exists('hg_error404_fetch_characters')) {
             $rows[] = $row;
         }
         mysqli_free_result($result);
-        return $rows;
+        return hg_spoilers_public_projection($link, $rows);
     }
 }
 
@@ -62,8 +63,8 @@ if (!function_exists('hg_error404_fetch_chapters')) {
                 ch.pretty_id,
                 ch.chapter_number,
                 COALESCE(se.name, '') AS season_name
-            FROM dim_chapters ch
-            LEFT JOIN dim_seasons se ON se.id = ch.season_id
+            FROM public_dim_chapters ch
+            LEFT JOIN public_dim_seasons se ON se.id = ch.season_id
             WHERE COALESCE(ch.pretty_id, '') <> ''
               AND COALESCE(ch.name, '') <> ''
             ORDER BY COALESCE(se.season_number, 9999) ASC, ch.chapter_number ASC, ch.name ASC, ch.id ASC
@@ -78,7 +79,7 @@ if (!function_exists('hg_error404_fetch_chapters')) {
             $rows[] = $row;
         }
         mysqli_free_result($result);
-        return $rows;
+        return hg_spoilers_public_projection($link, $rows);
     }
 }
 
@@ -104,7 +105,7 @@ if (!function_exists('hg_error404_fetch_gifts')) {
             $rows[] = $row;
         }
         mysqli_free_result($result);
-        return $rows;
+        return hg_spoilers_public_projection($link, $rows);
     }
 }
 
@@ -136,6 +137,6 @@ if (!function_exists('hg_error404_fetch_items')) {
             $rows[] = $row;
         }
         mysqli_free_result($result);
-        return $rows;
+        return hg_spoilers_public_projection($link, $rows);
     }
 }

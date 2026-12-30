@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../domains/spoilers/queries.php';
 // ===================== //
 // Page metadata context
 // ===================== //
@@ -27,6 +28,7 @@ function setMetaTitle($custom = null) {
 }
 
 function meta_excerpt($html, $maxLen = 160) {
+    $html = hg_spoilers_public_text((string)$html);
 	$txt = strip_tags((string)$html);
 	$txt = html_entity_decode($txt, ENT_QUOTES | ENT_HTML5, 'UTF-8');
 	$txt = trim(preg_replace('/\s+/', ' ', $txt));

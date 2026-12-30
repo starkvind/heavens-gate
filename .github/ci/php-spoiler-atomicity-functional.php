@@ -10,7 +10,10 @@ $host = getenv('HG_SPOILER_TEST_DB_HOST') ?: '127.0.0.1';
 $port = (int)(getenv('HG_SPOILER_TEST_DB_PORT') ?: 3306);
 $user = getenv('HG_SPOILER_TEST_DB_USER') ?: 'root';
 $pass = getenv('HG_SPOILER_TEST_DB_PASSWORD') ?: 'root';
-$dbName = getenv('HG_SPOILER_TEST_DB_NAME') ?: 'hg_spoiler_test';
+$dbName = getenv('HG_SPOILER_TEST_DB_NAME') ?: 'hg_staging_spoiler_atomicity';
+if (getenv('HG_SPOILER_TEST_ENV') !== 'staging' || !preg_match('/^hg_staging_spoiler_[a-z0-9_]{1,30}$/D', $dbName)) {
+    fwrite(STDERR, "Explicit isolated staging database required\n"); exit(2);
+}
 
 $server = new mysqli($host, $user, $pass, '', $port);
 if ($server->connect_errno) {
@@ -36,9 +39,32 @@ $scalar = static function (mysqli $link, string $sql) use ($fail): string {
     return (string)($row[0] ?? '');
 };
 
-$query($server, "DROP DATABASE IF EXISTS `{$dbName}`");
 $query($server, "CREATE DATABASE `{$dbName}` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci");
+// Only clean the database this process successfully created. Never reset an
+// existing staging database or leave fixtures behind after an assertion exits.
+register_shutdown_function(static function () use (&$server, &$locker, &$worker, $host, $port, $user, $pass, $dbName): void {
+    foreach ([$locker ?? null, $worker ?? null, $server] as $connection) {
+        if ($connection instanceof mysqli) { try { $connection->close(); } catch (Throwable $ignored) {} }
+    }
+    $cleanup = new mysqli($host, $user, $pass, '', $port);
+    if (!$cleanup->query("DROP DATABASE `$dbName`")) fwrite(STDERR, "Fixture cleanup failed\n");
+    $cleanup->close();
+});
 $server->select_db($dbName);
+$server->set_charset('utf8mb4');
+
+// The global publication gate is part of the migrated schema, including for
+// legacy published layers without an explicit editorial decision.
+$query($server, <<<'SQL'
+CREATE TABLE fact_spoiler_entity_publication (
+    entity_kind VARCHAR(40) NOT NULL,
+    entity_id BIGINT UNSIGNED NOT NULL,
+    is_published TINYINT(1) NOT NULL DEFAULT 0,
+    changed_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (entity_kind, entity_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+SQL);
+
 
 $query($server, <<<'SQL'
 CREATE TABLE fact_characters (
@@ -156,6 +182,17 @@ CREATE TABLE fact_spoiler_layer_publication_history (
     CONSTRAINT fk_test_history_layer FOREIGN KEY (layer_id) REFERENCES fact_spoiler_layers(id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
 SQL);
+
+$query($server, "CREATE TABLE fact_spoiler_entity_publication_history (
+    id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY, entity_kind VARCHAR(40) NOT NULL,
+    entity_id BIGINT UNSIGNED NOT NULL, action ENUM('hide','publish') NOT NULL,
+    actor VARCHAR(190) NOT NULL DEFAULT 'admin', changed_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB");
+
+$query($server, "CREATE VIEW public_fact_characters AS SELECT c.* FROM fact_characters c
+    WHERE NOT EXISTS (SELECT 1 FROM fact_spoiler_entity_publication p WHERE p.entity_kind='character' AND p.entity_id=c.id AND p.is_published=0)");
+$query($server, "CREATE VIEW public_bridge_characters_relations AS SELECT r.* FROM bridge_characters_relations r
+    JOIN public_fact_characters s ON s.id=r.source_id JOIN public_fact_characters t ON t.id=r.target_id");
 
 $query($server, "INSERT INTO dim_realities (id, name) VALUES (1, 'Mundo Alfa'), (2, 'Mundo Beta')");
 $query($server, "INSERT INTO dim_chronicles (id, name) VALUES (1, 'Cronica Uno'), (2, 'Cronica Principal')");
@@ -445,6 +482,9 @@ $query($server, "INSERT INTO fact_spoiler_layers (id, entity_id, title, content_
 $query($server, "INSERT INTO bridge_spoiler_character_relations (layer_id, source_id, target_id, relation_type, tag, importance, description, arrows, is_published) VALUES (2, 110, 434, 'respaldo', '', 1, 'respaldo', 'to', 1)");
 $assert(count(hg_spoilers_public_layers($server, 'character', 110)) === 1, 'published layer fixture for fail-closed check was not visible');
 $assert(count(hg_spoilers_public_character_relations($server, 110, '')) === 1, 'published relation fixture for fail-closed check was not visible');
+$query($server, 'RENAME TABLE fact_spoiler_entity_publication TO missing_publication');
+$assert(hg_spoilers_public_layers($server, 'character', 110) === [], 'missing publication storage must fail closed');
+$query($server, 'RENAME TABLE missing_publication TO fact_spoiler_entity_publication');
 $query($server, 'ALTER TABLE fact_spoiler_layer_texts DROP COLUMN is_published');
 $assert(hg_spoilers_admin_schema_ready($server) === false, 'Admin schema check must fail when a required column is missing');
 $assert(hg_spoilers_public_layers($server, 'character', 110) === [], 'public layer read model must fail closed when a required column is missing');

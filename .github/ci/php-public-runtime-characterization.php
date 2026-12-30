@@ -98,7 +98,7 @@ if ($mobileData === false || strpos($mobileData, '$mobileCharacterDetailReady = 
 }
 
 $characterQueries = file_get_contents($root . '/app/domains/characters/queries.php');
-if ($characterQueries === false || strpos($characterQueries, "'bridge_characters_system_resources' => true") === false) {
+if ($characterQueries === false || strpos($characterQueries, "'public_bridge_characters_system_resources' => true") === false) {
     hg_monolith_fail('Biography resources lost the production character-resource bridge contract');
 }
 

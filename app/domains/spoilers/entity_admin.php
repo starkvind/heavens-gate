@@ -145,3 +145,122 @@ function hg_spoilers_entity_mutate(mysqli $link, string $action, array $input): 
     }
     return $result;
 }
+
+/** Administrative projections belong to this domain, never to the controller. */
+function hg_spoilers_entity_admin_layers(mysqli $link, string $kind): array
+{
+    $spec = hg_spoilers_entity_spec($kind);
+    if (!$spec) return [];
+    $stmt = $link->prepare("SELECT l.id,l.entity_id,l.title,l.is_published,t.`{$spec[1]}` AS entity_label
+        FROM fact_spoiler_layers l INNER JOIN `{$spec[0]}` t ON t.id=l.entity_id
+        WHERE l.entity_kind=? ORDER BY l.id DESC LIMIT 200");
+    if (!$stmt) return [];
+    $stmt->bind_param('s', $kind);
+    $rows = $stmt->execute() ? ($stmt->get_result()?->fetch_all(MYSQLI_ASSOC) ?? []) : [];
+    $stmt->close();
+    return $rows;
+}
+
+/** Own editorial state and effective visibility are deliberately separate. */
+function hg_spoilers_entity_admin_states(mysqli $link, string $kind, int $offset = 0, array $entityIds = []): ?array
+{
+    $spec = hg_spoilers_entity_spec($kind);
+    if (!$spec) return null;
+    $view = hg_spoilers_public_table($spec[0]);
+    if ($view === $spec[0]) return null;
+    $entityIds=array_values(array_unique(array_filter(array_map('intval',$entityIds),static fn($id)=>$id>0)));
+    if (count($entityIds)>200) return null;
+    $selection=$entityIds ? ' WHERE t.id IN ('.implode(',',array_fill(0,count($entityIds),'?')).')' : '';
+    $inherited = $kind === 'chapter'
+        ? "(t.season_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM public_dim_seasons s WHERE s.id=t.season_id))"
+        : '0';
+    try {
+        $stmt = $link->prepare("SELECT t.id, t.`{$spec[1]}` AS label,
+            COALESCE(p.is_published,1) AS editorial_public, (v.id IS NOT NULL) AS effective_public,
+            $inherited AS inherited_hidden
+            FROM `{$spec[0]}` t
+            LEFT JOIN fact_spoiler_entity_publication p ON p.entity_kind=? AND p.entity_id=t.id
+            LEFT JOIN `$view` v ON v.id=t.id
+            $selection ORDER BY editorial_public, inherited_hidden DESC, label, t.id LIMIT 201 OFFSET ?");
+        if (!$stmt) return null;
+        $offset = max(0, $offset);
+        $params=[$kind,...$entityIds,$offset];
+        $stmt->bind_param('s'.str_repeat('i',count($entityIds)+1), ...$params);
+        $rows = $stmt->execute() ? $stmt->get_result()?->fetch_all(MYSQLI_ASSOC) : null;
+        $stmt->close();
+        return $rows;
+    } catch (Throwable $error) { return null; }
+}
+
+function hg_spoilers_entity_admin_publication_history(mysqli $link, string $kind, int $entityId = 0): ?array
+{
+    $spec = hg_spoilers_entity_spec($kind);
+    if (!$spec) return null;
+    try {
+        $stmt = $link->prepare("SELECT h.entity_id, t.`{$spec[1]}` AS label, h.action, h.actor, h.changed_at
+            FROM fact_spoiler_entity_publication_history h JOIN `{$spec[0]}` t ON t.id=h.entity_id
+            WHERE h.entity_kind=? AND (?=0 OR h.entity_id=?) ORDER BY h.id DESC LIMIT 100");
+        if (!$stmt) return null;
+        $stmt->bind_param('sii', $kind, $entityId, $entityId);
+        $rows = $stmt->execute() ? $stmt->get_result()?->fetch_all(MYSQLI_ASSOC) : null;
+        $stmt->close();
+        return $rows;
+    } catch (Throwable $error) { return null; }
+}
+
+/** Update the activity projections of every directly related entity.
+ * These are activity indexes, not response caches; public responses are never
+ * stored. Write failure rolls back the editorial change and its audit event.
+ */
+function hg_spoilers_entity_touch_dependencies(mysqli $link, string $kind, int $id): void
+{
+    $edges = [
+        ['bridge_characters_relations','character','source_id','character','target_id'],
+        ['bridge_spoiler_character_relations','character','source_id','character','target_id'],
+        ['bridge_characters_groups','character','character_id','group','group_id'],
+        ['bridge_characters_organizations','character','character_id','organization','organization_id'],
+        ['bridge_characters_org','character','character_id','organization','organization_id'],
+        ['bridge_organizations_groups','organization','organization_id','group','group_id'],
+        ['bridge_chapters_characters','chapter','chapter_id','character','character_id'],
+        ['bridge_characters_items','character','character_id','item','item_id'],
+        ['bridge_characters_docs','character','character_id','document','doc_id'],
+        ['bridge_timeline_events_characters','timeline_event','event_id','character','character_id'],
+        ['bridge_timeline_events_chapters','timeline_event','event_id','chapter','chapter_id'],
+    ];
+    $sqls = ["SELECT ? AS entity_type, ? AS entity_id"];
+    foreach ($edges as [$table,$leftKind,$leftId,$rightKind,$rightId]) {
+        if ($kind === $leftKind) $sqls[] = "SELECT '$rightKind' AS entity_type, `$rightId` AS entity_id FROM `$table` WHERE `$leftId`=?";
+        if ($kind === $rightKind) $sqls[] = "SELECT '$leftKind' AS entity_type, `$leftId` AS entity_id FROM `$table` WHERE `$rightId`=?";
+    }
+    if ($kind === 'chapter') {
+        $sqls[] = "SELECT 'season' AS entity_type, season_id AS entity_id FROM dim_chapters WHERE id=? AND season_id IS NOT NULL";
+    } elseif ($kind === 'season') {
+        $sqls[] = "SELECT 'chapter' AS entity_type, id AS entity_id FROM dim_chapters WHERE season_id=?";
+        $sqls[] = "SELECT 'character' AS entity_type, b.character_id AS entity_id FROM bridge_chapters_characters b JOIN dim_chapters c ON c.id=b.chapter_id WHERE c.season_id=?";
+        $sqls[] = "SELECT 'timeline_event' AS entity_type, b.event_id AS entity_id FROM bridge_timeline_events_chapters b JOIN dim_chapters c ON c.id=b.chapter_id WHERE c.season_id=?";
+    } elseif ($kind === 'character') {
+        $sqls[] = "SELECT 'season' AS entity_type, c.season_id AS entity_id FROM bridge_chapters_characters b JOIN dim_chapters c ON c.id=b.chapter_id WHERE b.character_id=? AND c.season_id IS NOT NULL";
+        $sqls[] = "SELECT 'organization' AS entity_type, b.organization_id AS entity_id FROM bridge_organizations_groups b JOIN bridge_characters_groups g ON g.group_id=b.group_id WHERE g.character_id=?";
+    } elseif ($kind === 'organization') {
+        $sqls[] = "SELECT 'character' AS entity_type, g.character_id AS entity_id FROM bridge_characters_groups g JOIN bridge_organizations_groups b ON b.group_id=g.group_id WHERE b.organization_id=?";
+    } elseif ($kind === 'map_poi') {
+        $sqls[] = "SELECT 'map' AS entity_type, map_id AS entity_id FROM fact_map_pois WHERE id=?";
+    }
+    foreach ($sqls as $index => $select) {
+        $stmt = $link->prepare("INSERT INTO fact_content_updates (entity_type,entity_id,updated_at)
+            SELECT d.entity_type,d.entity_id,CURRENT_TIMESTAMP FROM ($select) d
+            ON DUPLICATE KEY UPDATE updated_at=CURRENT_TIMESTAMP");
+        if (!$stmt) throw new RuntimeException('Dependent projection unavailable');
+        if ($index === 0) $stmt->bind_param('si', $kind, $id);
+        else $stmt->bind_param('i', $id);
+        $ok = $stmt->execute();
+        $stmt->close();
+        if (!$ok) throw new RuntimeException('Dependent projection update failed');
+    }
+}
+
+/** The native editors share exactly the spoiler editor's mutation and actor. */
+function hg_spoilers_entity_admin_visibility_update(mysqli $link,string $kind,int $id,bool $public): bool
+{
+    return hg_spoilers_entity_set_public($link,$kind,$id,$public,hg_spoilers_admin_actor());
+}

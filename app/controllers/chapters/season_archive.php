@@ -20,14 +20,16 @@ if (trim((string)$temporadaRaw) === '') {
     return;
 }
 
-$temporadaId = resolve_pretty_id($link, 'dim_seasons', (string)$temporadaRaw) ?? 0;
+$temporadaId = resolve_pretty_id($link, 'public_dim_seasons', (string)$temporadaRaw) ?? 0;
 if ($temporadaId <= 0) {
+    http_response_code(404);
     echo "No se encontraron resultados para la busqueda.";
     return;
 }
 
 $ResultQuery = hg_chapters_fetch_season_detail($link, $temporadaId);
 if (!$ResultQuery) {
+    http_response_code(404);
     echo "No se encontraron resultados para la busqueda.";
     return;
 }
@@ -122,7 +124,7 @@ if (!empty($player_ids)) {
 
         foreach ($protagonistas as $row) {
             $checkId = (int)($row['id'] ?? 0);
-            $hrefProta = pretty_url($link, 'fact_characters', '/characters', $checkId);
+            $hrefProta = pretty_url($link, 'public_fact_characters', '/characters', $checkId);
             echo "<a href='" . htmlspecialchars($hrefProta) . "' class='prota-card hg-tooltip' target='_blank' data-tip='character' data-id='" . $checkId . "'>";
             echo "<img src='" . htmlspecialchars(hg_character_avatar_url((string)($row['image_url'] ?? ''), (string)($row['gender'] ?? ''))) . "' class='photochapter' alt='" . htmlspecialchars((string)($row['name'] ?? '')) . "'>";
             echo "<span>" . htmlspecialchars((string)($row['name'] ?? '')) . "</span>";
@@ -150,7 +152,7 @@ foreach ($seasonChapters as $ResultQueryChapt) {
         $chapterCode = sprintf('%02d', $capiEpi);
     }
 
-    $hrefChap = pretty_url($link, 'dim_chapters', '/chapters', $idEpi);
+    $hrefChap = pretty_url($link, 'public_dim_chapters', '/chapters', $idEpi);
     echo "<a class='chapters-item' href='" . htmlspecialchars($hrefChap) . "' title='Capítulo {$chapterCode}'>";
     echo "<span class='chapters-code'>{$chapterCode}</span>";
     echo "<span class='chapters-name'>" . htmlspecialchars($nameEpi) . "</span>";
@@ -176,14 +178,14 @@ if ($seasonKind === 'temporada') {
     $rowPrevSeason = hg_chapters_fetch_neighbor_season($link, $numberTemp, 'prev');
     if ($rowPrevSeason) {
         $prevNum = (int)($rowPrevSeason['season_number'] ?? 0);
-        $prevSeasonHref = pretty_url($link, 'dim_seasons', '/seasons', (int)$rowPrevSeason['id']);
+        $prevSeasonHref = pretty_url($link, 'public_dim_seasons', '/seasons', (int)$rowPrevSeason['id']);
         $prevSeasonLink = "<a class='archive-season-link prev' href='" . htmlspecialchars($prevSeasonHref) . "'>&laquo; " . $prevNum . "a Temporada</a>";
     }
 
     $rowNextSeason = hg_chapters_fetch_neighbor_season($link, $numberTemp, 'next');
     if ($rowNextSeason) {
         $nextNum = (int)($rowNextSeason['season_number'] ?? 0);
-        $nextSeasonHref = pretty_url($link, 'dim_seasons', '/seasons', (int)$rowNextSeason['id']);
+        $nextSeasonHref = pretty_url($link, 'public_dim_seasons', '/seasons', (int)$rowNextSeason['id']);
         $nextSeasonLink = "<a class='archive-season-link next' href='" . htmlspecialchars($nextSeasonHref) . "'>" . $nextNum . "a Temporada &raquo;</a>";
     }
 }

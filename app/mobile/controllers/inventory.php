@@ -212,7 +212,7 @@ if ($isItem) {
                         $ownerAlias = trim((string)($owner['alias'] ?? ''));
                         $status = trim((string)($owner['status'] ?? ''));
                         $avatar = function_exists('hg_character_avatar_url') ? hg_character_avatar_url((string)($owner['image_url'] ?? ''), (string)($owner['gender'] ?? '')) : (string)($owner['image_url'] ?? '');
-                        $href = function_exists('pretty_url') ? pretty_url($link, 'fact_characters', '/characters', $ownerId) : ('/characters/' . $ownerId);
+                        $href = function_exists('pretty_url') ? pretty_url($link, 'public_fact_characters', '/characters', $ownerId) : ('/characters/' . $ownerId);
                     ?>
                     <a class="hg-mobile-character-card" href="<?= hg_mobile_inv_h($href) ?>" data-mobile-item data-mobile-search="<?= hg_mobile_inv_h($ownerName . ' ' . $ownerAlias . ' ' . $status) ?>">
                         <?php if ($avatar !== ''): ?><img src="<?= hg_mobile_inv_h($avatar) ?>" alt=""><?php else: ?><span class="hg-mobile-character-avatar" aria-hidden="true"></span><?php endif; ?>

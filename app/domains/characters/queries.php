@@ -1,4 +1,6 @@
 <?php
+require_once __DIR__ . '/../spoilers/queries.php';
+require_once __DIR__ . '/../spoilers/registry.php';
 
 if (!function_exists('hg_characters_normalize_int_csv')) {
     function hg_characters_normalize_int_csv($csv): string
@@ -23,14 +25,14 @@ if (!function_exists('hg_characters_has_column')) {
     function hg_characters_has_column(mysqli $link, string $table, string $column): bool
     {
         static $schema = [
-            'bridge_characters_conditions' => ['instance_no', 'is_active', 'location'],
-            'bridge_characters_misc_systems' => ['is_active', 'sort_order'],
+            'public_bridge_characters_conditions' => ['instance_no', 'is_active', 'location'],
+            'public_bridge_characters_misc_systems' => ['is_active', 'sort_order'],
             'bridge_systems_resources_to_system' => ['sort_order'],
             'dim_character_types' => ['description', 'image_url'],
-            'dim_chapters' => ['season_id'],
-            'dim_seasons' => ['season_kind'],
-            'dim_groups' => [],
-            'fact_characters' => [],
+            'public_dim_chapters' => ['season_id'],
+            'public_dim_seasons' => ['season_kind'],
+            'public_dim_groups' => [],
+            'public_fact_characters' => [],
             'public_fact_timeline_events' => ['date_note', 'date_precision', 'event_type_id', 'is_active', 'pretty_id', 'sort_date'],
         ];
         return isset($schema[$table]) && in_array($column, $schema[$table], true);
@@ -88,7 +90,7 @@ if (!function_exists('hg_characters_collect_type_cards')) {
         $stmt = mysqli_prepare(
             $link,
             "SELECT COUNT(DISTINCT p.id) AS total, MIN(NULLIF(p.image_url, '')) AS representative_image_url
-             FROM fact_characters p
+             FROM public_fact_characters p
              WHERE p.`{$typeColumn}` = ? {$chronicleWhere}"
         );
         if (!$stmt) {
@@ -200,11 +202,11 @@ if (!function_exists('hg_characters_mobile_filter_options')) {
 
         $groupSql = "
             SELECT g.id, g.name
-            FROM dim_groups g
+            FROM public_dim_groups g
             WHERE EXISTS (
                 SELECT 1
-                FROM bridge_characters_groups bcg
-                INNER JOIN fact_characters p ON p.id = bcg.character_id
+                FROM public_bridge_characters_groups bcg
+                INNER JOIN public_fact_characters p ON p.id = bcg.character_id
                 WHERE bcg.group_id = g.id
                   AND {$conditionP}
                   AND (bcg.is_active = 1 OR bcg.is_active IS NULL)
@@ -220,20 +222,20 @@ if (!function_exists('hg_characters_mobile_filter_options')) {
 
         $organizationSql = "
             SELECT o.id, o.name
-            FROM dim_organizations o
+            FROM public_dim_organizations o
             WHERE EXISTS (
                 SELECT 1
-                FROM bridge_characters_organizations bco
-                INNER JOIN fact_characters p ON p.id = bco.character_id
+                FROM public_bridge_characters_organizations bco
+                INNER JOIN public_fact_characters p ON p.id = bco.character_id
                 WHERE bco.organization_id = o.id
                   AND {$conditionP}
                   AND (bco.is_active = 1 OR bco.is_active IS NULL)
             )
             OR EXISTS (
                 SELECT 1
-                FROM bridge_organizations_groups bog
-                INNER JOIN bridge_characters_groups bcg ON bcg.group_id = bog.group_id
-                INNER JOIN fact_characters p ON p.id = bcg.character_id
+                FROM public_bridge_organizations_groups bog
+                INNER JOIN public_bridge_characters_groups bcg ON bcg.group_id = bog.group_id
+                INNER JOIN public_fact_characters p ON p.id = bcg.character_id
                 WHERE bog.organization_id = o.id
                   AND {$conditionP}
                   AND (bog.is_active = 1 OR bog.is_active IS NULL)
@@ -250,7 +252,7 @@ if (!function_exists('hg_characters_mobile_filter_options')) {
 
         $systemSql = "SELECT id, name FROM dim_systems
                       WHERE id IN (
-                          SELECT DISTINCT system_id FROM fact_characters
+                          SELECT DISTINCT system_id FROM public_fact_characters
                           WHERE system_id IS NOT NULL AND {$conditionBare}
                       )
                       ORDER BY name";
@@ -263,7 +265,7 @@ if (!function_exists('hg_characters_mobile_filter_options')) {
 
         $statusSql = "SELECT id, label FROM dim_character_status
                       WHERE id IN (
-                          SELECT DISTINCT status_id FROM fact_characters
+                          SELECT DISTINCT status_id FROM public_fact_characters
                           WHERE status_id IS NOT NULL AND {$conditionBare}
                       )
                       ORDER BY label";
@@ -297,7 +299,7 @@ if (!function_exists('hg_characters_mobile_where')) {
         $groupId = max(0, (int)($filters['group'] ?? 0));
         if ($groupId > 0) {
             $where[] = "EXISTS (
-                SELECT 1 FROM bridge_characters_groups bcg
+                SELECT 1 FROM public_bridge_characters_groups bcg
                 WHERE bcg.character_id = p.id
                   AND bcg.group_id = {$groupId}
                   AND (bcg.is_active = 1 OR bcg.is_active IS NULL)
@@ -308,15 +310,15 @@ if (!function_exists('hg_characters_mobile_where')) {
         if ($organizationId > 0) {
             $where[] = "(
                 EXISTS (
-                    SELECT 1 FROM bridge_characters_organizations bco
+                    SELECT 1 FROM public_bridge_characters_organizations bco
                     WHERE bco.character_id = p.id
                       AND bco.organization_id = {$organizationId}
                       AND (bco.is_active = 1 OR bco.is_active IS NULL)
                 )
                 OR EXISTS (
                     SELECT 1
-                    FROM bridge_characters_groups bcg
-                    INNER JOIN bridge_organizations_groups bog ON bog.group_id = bcg.group_id
+                    FROM public_bridge_characters_groups bcg
+                    INNER JOIN public_bridge_organizations_groups bog ON bog.group_id = bcg.group_id
                     WHERE bcg.character_id = p.id
                       AND bog.organization_id = {$organizationId}
                       AND (bcg.is_active = 1 OR bcg.is_active IS NULL)
@@ -355,7 +357,7 @@ if (!function_exists('hg_characters_fetch_mobile_page')) {
         $countError = '';
         $countResult = mysqli_query(
             $link,
-            "SELECT COUNT(DISTINCT p.id) AS total FROM fact_characters p WHERE {$whereSql}"
+            "SELECT COUNT(DISTINCT p.id) AS total FROM public_fact_characters p WHERE {$whereSql}"
         );
         if ($countResult) {
             $row = mysqli_fetch_assoc($countResult);
@@ -384,8 +386,8 @@ if (!function_exists('hg_characters_fetch_mobile_page')) {
                 COALESCE(dcs.label, '') AS status_label,
                 (
                     SELECT g.name
-                    FROM bridge_characters_groups bcg
-                    INNER JOIN dim_groups g ON g.id = bcg.group_id
+                    FROM public_bridge_characters_groups bcg
+                    INNER JOIN public_dim_groups g ON g.id = bcg.group_id
                     WHERE bcg.character_id = p.id
                       AND (bcg.is_active = 1 OR bcg.is_active IS NULL)
                     ORDER BY bcg.group_id
@@ -394,8 +396,8 @@ if (!function_exists('hg_characters_fetch_mobile_page')) {
                 COALESCE(
                     (
                         SELECT o.name
-                        FROM bridge_characters_organizations bco
-                        INNER JOIN dim_organizations o ON o.id = bco.organization_id
+                        FROM public_bridge_characters_organizations bco
+                        INNER JOIN public_dim_organizations o ON o.id = bco.organization_id
                         WHERE bco.character_id = p.id
                           AND (bco.is_active = 1 OR bco.is_active IS NULL)
                         ORDER BY bco.organization_id
@@ -403,9 +405,9 @@ if (!function_exists('hg_characters_fetch_mobile_page')) {
                     ),
                     (
                         SELECT o2.name
-                        FROM bridge_characters_groups bcg2
-                        INNER JOIN bridge_organizations_groups bog ON bog.group_id = bcg2.group_id
-                        INNER JOIN dim_organizations o2 ON o2.id = bog.organization_id
+                        FROM public_bridge_characters_groups bcg2
+                        INNER JOIN public_bridge_organizations_groups bog ON bog.group_id = bcg2.group_id
+                        INNER JOIN public_dim_organizations o2 ON o2.id = bog.organization_id
                         WHERE bcg2.character_id = p.id
                           AND (bcg2.is_active = 1 OR bcg2.is_active IS NULL)
                           AND (bog.is_active = 1 OR bog.is_active IS NULL)
@@ -414,7 +416,7 @@ if (!function_exists('hg_characters_fetch_mobile_page')) {
                     ),
                     ''
                 ) AS organization_name
-            FROM fact_characters p
+            FROM public_fact_characters p
             LEFT JOIN dim_character_types ct ON ct.id = p.character_type_id
             LEFT JOIN dim_systems sys ON sys.id = p.system_id
             LEFT JOIN dim_character_status dcs ON dcs.id = p.status_id
@@ -474,20 +476,20 @@ if (!function_exists('hg_characters_fetch_table_rows')) {
                 s.name AS system_name,
                 COALESCE(dcs.label, '') AS status,
                 p.status_id
-            FROM fact_characters p
+            FROM public_fact_characters p
             LEFT JOIN dim_character_status dcs ON dcs.id = p.status_id
-            LEFT JOIN bridge_characters_groups hcg
+            LEFT JOIN public_bridge_characters_groups hcg
                 ON hcg.character_id = p.id
                AND (hcg.is_active = 1 OR hcg.is_active IS NULL)
-            LEFT JOIN dim_groups nm2 ON nm2.id = hcg.group_id
-            LEFT JOIN bridge_characters_organizations hcc
+            LEFT JOIN public_dim_groups nm2 ON nm2.id = hcg.group_id
+            LEFT JOIN public_bridge_characters_organizations hcc
                 ON hcc.character_id = p.id
                AND (hcc.is_active = 1 OR hcc.is_active IS NULL)
-            LEFT JOIN dim_organizations nc2 ON nc2.id = hcc.organization_id
-            LEFT JOIN bridge_organizations_groups hcg2
+            LEFT JOIN public_dim_organizations nc2 ON nc2.id = hcc.organization_id
+            LEFT JOIN public_bridge_organizations_groups hcg2
                 ON hcg2.group_id = nm2.id
                AND (hcg2.is_active = 1 OR hcg2.is_active IS NULL)
-            LEFT JOIN dim_organizations nc_from_pack ON nc_from_pack.id = hcg2.organization_id
+            LEFT JOIN public_dim_organizations nc_from_pack ON nc_from_pack.id = hcg2.organization_id
             LEFT JOIN dim_character_types a ON a.id = p.character_type_id
             LEFT JOIN dim_systems s ON s.id = p.system_id
             WHERE {$whereChronicle}
@@ -525,21 +527,21 @@ if (!function_exists('hg_characters_table_exists')) {
             'fact_actions' => true,
             'fact_combat_maneuvers' => true,
             'fact_power_rolls' => true,
-            'dim_chapters' => true,
-            'dim_seasons' => true,
+            'public_dim_chapters' => true,
+            'public_dim_seasons' => true,
             'dim_forms' => true,
-            'bridge_chapters_characters' => true,
-            'bridge_characters_conditions' => true,
-            'bridge_characters_groups' => true,
-            'bridge_characters_misc_systems' => true,
-            'bridge_characters_organizations' => true,
-            'bridge_characters_system_resources' => true,
-            'bridge_organizations_groups' => true,
+            'public_bridge_chapters_characters' => true,
+            'public_bridge_characters_conditions' => true,
+            'public_bridge_characters_groups' => true,
+            'public_bridge_characters_misc_systems' => true,
+            'public_bridge_characters_organizations' => true,
+            'public_bridge_characters_system_resources' => true,
+            'public_bridge_organizations_groups' => true,
             'bridge_systems_resources_to_system' => true,
-            'bridge_timeline_events_characters' => true,
+            'public_bridge_timeline_events_characters' => true,
             'dim_character_conditions' => true,
-            'dim_groups' => true,
-            'dim_organizations' => true,
+            'public_dim_groups' => true,
+            'public_dim_organizations' => true,
             'dim_systems_resources' => true,
             'dim_timeline_events_types' => true,
             'fact_misc_systems' => true,
@@ -562,18 +564,18 @@ if (!function_exists('hg_characters_fetch_resources')) {
     {
         $out = ['renombre' => [], 'estado' => [], 'exp' => []];
         if ($characterId <= 0 || !hg_characters_table_exists($link, 'dim_systems_resources')) {
-            return $out;
+            return hg_spoilers_public_projection($link, $out);
         }
 
         $bridgeTable = '';
-        foreach (['bridge_characters_system_resources', 'bridge_characters_resources'] as $candidate) {
+        foreach (['public_bridge_characters_system_resources', 'bridge_characters_resources'] as $candidate) {
             if (hg_characters_table_exists($link, $candidate)) {
                 $bridgeTable = $candidate;
                 break;
             }
         }
         if ($bridgeTable === '') {
-            return $out;
+            return hg_spoilers_public_projection($link, $out);
         }
 
         $hasSystemBridge = hg_characters_table_exists($link, 'bridge_systems_resources_to_system');
@@ -599,7 +601,7 @@ if (!function_exists('hg_characters_fetch_resources')) {
         ";
         $stmt = mysqli_prepare($link, $sql);
         if (!$stmt) {
-            return $out;
+            return hg_spoilers_public_projection($link, $out);
         }
         if ($useSystemSort) {
             mysqli_stmt_bind_param($stmt, 'ii', $systemId, $characterId);
@@ -625,7 +627,7 @@ if (!function_exists('hg_characters_fetch_resources')) {
         }
         mysqli_stmt_close($stmt);
 
-        return $out;
+        return hg_spoilers_public_projection($link, $out);
     }
 }
 
@@ -638,7 +640,7 @@ if (!function_exists('hg_characters_fetch_merits_flaws')) {
         $stmt = mysqli_prepare(
             $link,
             "SELECT nmd.id, nmd.name, nmd.kind, nmd.cost, b.level
-             FROM bridge_characters_merits_flaws b
+             FROM public_bridge_characters_merits_flaws b
              JOIN dim_merits_flaws nmd ON nmd.id = b.merit_flaw_id
              WHERE b.character_id = ?
              ORDER BY nmd.kind DESC, nmd.cost, nmd.name"
@@ -657,7 +659,7 @@ if (!function_exists('hg_characters_fetch_merits_flaws')) {
             mysqli_free_result($result);
         }
         mysqli_stmt_close($stmt);
-        return $rows;
+        return hg_spoilers_public_projection($link, $rows);
     }
 }
 
@@ -665,18 +667,18 @@ if (!function_exists('hg_characters_fetch_conditions')) {
     function hg_characters_fetch_conditions(mysqli $link, int $characterId): array
     {
         if ($characterId <= 0
-            || !hg_characters_table_exists($link, 'bridge_characters_conditions')
+            || !hg_characters_table_exists($link, 'public_bridge_characters_conditions')
             || !hg_characters_table_exists($link, 'dim_character_conditions')) {
             return [];
         }
 
-        $instanceSelect = hg_characters_has_column($link, 'bridge_characters_conditions', 'instance_no')
+        $instanceSelect = hg_characters_has_column($link, 'public_bridge_characters_conditions', 'instance_no')
             ? 'bcc.instance_no'
             : '1';
-        $locationSelect = hg_characters_has_column($link, 'bridge_characters_conditions', 'location')
+        $locationSelect = hg_characters_has_column($link, 'public_bridge_characters_conditions', 'location')
             ? 'bcc.location'
             : 'NULL';
-        $activeWhere = hg_characters_has_column($link, 'bridge_characters_conditions', 'is_active')
+        $activeWhere = hg_characters_has_column($link, 'public_bridge_characters_conditions', 'is_active')
             ? 'AND (bcc.is_active = 1 OR bcc.is_active IS NULL)'
             : '';
 
@@ -684,7 +686,7 @@ if (!function_exists('hg_characters_fetch_conditions')) {
             SELECT c.id, c.pretty_id, c.name, c.category,
                    {$instanceSelect} AS instance_no,
                    {$locationSelect} AS condition_location
-            FROM bridge_characters_conditions bcc
+            FROM public_bridge_characters_conditions bcc
             JOIN dim_character_conditions c ON c.id = bcc.condition_id
             WHERE bcc.character_id = ?
               {$activeWhere}
@@ -714,7 +716,7 @@ if (!function_exists('hg_characters_fetch_conditions')) {
             mysqli_free_result($result);
         }
         mysqli_stmt_close($stmt);
-        return $rows;
+        return hg_spoilers_public_projection($link, $rows);
     }
 }
 
@@ -723,15 +725,15 @@ if (!function_exists('hg_characters_fetch_powers')) {
     {
         $out = [];
         if ($characterId <= 0) {
-            return $out;
+            return hg_spoilers_public_projection($link, $out);
         }
 
         $stmt = mysqli_prepare(
             $link,
-            'SELECT power_kind, power_id, power_level FROM bridge_characters_powers WHERE character_id = ? ORDER BY power_kind ASC'
+            'SELECT power_kind, power_id, power_level FROM public_bridge_characters_powers WHERE character_id = ? ORDER BY power_kind ASC'
         );
         if (!$stmt) {
-            return $out;
+            return hg_spoilers_public_projection($link, $out);
         }
         mysqli_stmt_bind_param($stmt, 'i', $characterId);
         mysqli_stmt_execute($stmt);
@@ -809,7 +811,7 @@ if (!function_exists('hg_characters_fetch_powers')) {
             });
         }
 
-        return $out;
+        return hg_spoilers_public_projection($link, $out);
     }
 }
 
@@ -823,7 +825,7 @@ if (!function_exists('hg_characters_fetch_items')) {
             $link,
             "SELECT o.id, o.pretty_id AS item_pretty, o.name, o.item_type_id,
                     t.pretty_id AS type_pretty, COALESCE(t.name, '') AS item_type_name
-             FROM bridge_characters_items b
+             FROM public_bridge_characters_items b
              JOIN public_fact_items o ON o.id = b.item_id
              LEFT JOIN dim_item_types t ON t.id = o.item_type_id
              WHERE b.character_id = ?
@@ -843,7 +845,7 @@ if (!function_exists('hg_characters_fetch_items')) {
             mysqli_free_result($result);
         }
         mysqli_stmt_close($stmt);
-        return $rows;
+        return hg_spoilers_public_projection($link, $rows);
     }
 }
 
@@ -854,7 +856,7 @@ if (!function_exists('hg_characters_fetch_lookup')) {
             return null;
         }
 
-        $table = preg_replace('/[^a-zA-Z0-9_]/', '', $table);
+        $table = hg_spoilers_public_table(preg_replace('/[^a-zA-Z0-9_]/', '', $table));
         if ($table === '') {
             return null;
         }
@@ -886,7 +888,7 @@ if (!function_exists('hg_characters_fetch_lookup')) {
         }
         mysqli_stmt_close($stmt);
 
-        return $row ?: null;
+        return hg_spoilers_public_projection($link, $row ?: null);
     }
 }
 
@@ -894,22 +896,22 @@ if (!function_exists('hg_characters_fetch_misc_systems')) {
     function hg_characters_fetch_misc_systems(mysqli $link, int $characterId): array
     {
         if ($characterId <= 0
-            || !hg_characters_table_exists($link, 'bridge_characters_misc_systems')
+            || !hg_characters_table_exists($link, 'public_bridge_characters_misc_systems')
             || !hg_characters_table_exists($link, 'fact_misc_systems')) {
             return [];
         }
 
-        $activeWhere = hg_characters_has_column($link, 'bridge_characters_misc_systems', 'is_active')
+        $activeWhere = hg_characters_has_column($link, 'public_bridge_characters_misc_systems', 'is_active')
             ? 'AND (b.is_active = 1 OR b.is_active IS NULL)'
             : '';
-        $sortOrder = hg_characters_has_column($link, 'bridge_characters_misc_systems', 'sort_order')
+        $sortOrder = hg_characters_has_column($link, 'public_bridge_characters_misc_systems', 'sort_order')
             ? 'b.sort_order ASC, '
             : '';
 
         $stmt = mysqli_prepare(
             $link,
             "SELECT b.misc_system_id, m.name, COALESCE(m.kind, '') AS kind
-             FROM bridge_characters_misc_systems b
+             FROM public_bridge_characters_misc_systems b
              INNER JOIN fact_misc_systems m ON m.id = b.misc_system_id
              WHERE b.character_id = ?
                {$activeWhere}
@@ -930,7 +932,7 @@ if (!function_exists('hg_characters_fetch_misc_systems')) {
         }
         mysqli_stmt_close($stmt);
 
-        return $rows;
+        return hg_spoilers_public_projection($link, $rows);
     }
 }
 
@@ -940,16 +942,16 @@ if (!function_exists('hg_characters_fetch_active_affiliations')) {
     {
         $out = ['groups' => [], 'organizations' => []];
         if ($characterId <= 0) {
-            return $out;
+            return hg_spoilers_public_projection($link, $out);
         }
 
-        if (hg_characters_table_exists($link, 'bridge_characters_groups')
-            && hg_characters_table_exists($link, 'dim_groups')) {
+        if (hg_characters_table_exists($link, 'public_bridge_characters_groups')
+            && hg_characters_table_exists($link, 'public_dim_groups')) {
             $stmt = mysqli_prepare(
                 $link,
                 "SELECT g.id, g.name
-                 FROM bridge_characters_groups bcg
-                 INNER JOIN dim_groups g ON g.id = bcg.group_id
+                 FROM public_bridge_characters_groups bcg
+                 INNER JOIN public_dim_groups g ON g.id = bcg.group_id
                  WHERE bcg.character_id = ?
                    AND (bcg.is_active = 1 OR bcg.is_active IS NULL)
                  ORDER BY bcg.updated_at DESC, bcg.created_at DESC, bcg.group_id DESC"
@@ -968,13 +970,13 @@ if (!function_exists('hg_characters_fetch_active_affiliations')) {
             }
         }
 
-        if (hg_characters_table_exists($link, 'bridge_characters_organizations')
-            && hg_characters_table_exists($link, 'dim_organizations')) {
+        if (hg_characters_table_exists($link, 'public_bridge_characters_organizations')
+            && hg_characters_table_exists($link, 'public_dim_organizations')) {
             $stmt = mysqli_prepare(
                 $link,
                 "SELECT o.id, o.name
-                 FROM bridge_characters_organizations bco
-                 INNER JOIN dim_organizations o ON o.id = bco.organization_id
+                 FROM public_bridge_characters_organizations bco
+                 INNER JOIN public_dim_organizations o ON o.id = bco.organization_id
                  WHERE bco.character_id = ?
                    AND (bco.is_active = 1 OR bco.is_active IS NULL)
                  ORDER BY bco.updated_at DESC, bco.created_at DESC, bco.organization_id DESC"
@@ -995,14 +997,14 @@ if (!function_exists('hg_characters_fetch_active_affiliations')) {
 
         if (empty($out['organizations'])
             && !empty($out['groups'])
-            && hg_characters_table_exists($link, 'bridge_organizations_groups')
-            && hg_characters_table_exists($link, 'dim_organizations')) {
+            && hg_characters_table_exists($link, 'public_bridge_organizations_groups')
+            && hg_characters_table_exists($link, 'public_dim_organizations')) {
             $stmt = mysqli_prepare(
                 $link,
                 "SELECT DISTINCT o.id, o.name
-                 FROM bridge_characters_groups bcg
-                 INNER JOIN bridge_organizations_groups bog ON bog.group_id = bcg.group_id
-                 INNER JOIN dim_organizations o ON o.id = bog.organization_id
+                 FROM public_bridge_characters_groups bcg
+                 INNER JOIN public_bridge_organizations_groups bog ON bog.group_id = bcg.group_id
+                 INNER JOIN public_dim_organizations o ON o.id = bog.organization_id
                  WHERE bcg.character_id = ?
                    AND (bcg.is_active = 1 OR bcg.is_active IS NULL)
                    AND (bog.is_active = 1 OR bog.is_active IS NULL)
@@ -1022,7 +1024,7 @@ if (!function_exists('hg_characters_fetch_active_affiliations')) {
             }
         }
 
-        return $out;
+        return hg_spoilers_public_projection($link, $out);
     }
 }
 
@@ -1038,7 +1040,7 @@ if (!function_exists('hg_characters_fetch_primary_affiliations')) {
         $stmt = mysqli_prepare(
             $link,
             "SELECT group_id
-             FROM bridge_characters_groups
+             FROM public_bridge_characters_groups
              WHERE character_id = ? AND is_active = 1
              ORDER BY updated_at DESC, created_at DESC, group_id DESC
              LIMIT 1"
@@ -1057,7 +1059,7 @@ if (!function_exists('hg_characters_fetch_primary_affiliations')) {
             $stmt = mysqli_prepare(
                 $link,
                 "SELECT organization_id
-                 FROM bridge_organizations_groups
+                 FROM public_bridge_organizations_groups
                  WHERE group_id = ? AND is_active = 1
                  ORDER BY updated_at DESC, created_at DESC, organization_id DESC
                  LIMIT 1"
@@ -1077,7 +1079,7 @@ if (!function_exists('hg_characters_fetch_primary_affiliations')) {
             $stmt = mysqli_prepare(
                 $link,
                 "SELECT organization_id
-                 FROM bridge_characters_organizations
+                 FROM public_bridge_characters_organizations
                  WHERE character_id = ? AND is_active = 1
                  ORDER BY updated_at DESC, created_at DESC, organization_id DESC
                  LIMIT 1"
@@ -1093,12 +1095,12 @@ if (!function_exists('hg_characters_fetch_primary_affiliations')) {
             }
         }
 
-        if ($organizationId === 0 && $groupId > 0 && hg_characters_has_column($link, 'dim_groups', 'clan')) {
+        if ($organizationId === 0 && $groupId > 0 && hg_characters_has_column($link, 'public_dim_groups', 'clan')) {
             $stmt = mysqli_prepare(
                 $link,
                 "SELECT c.id
-                 FROM dim_organizations c
-                 JOIN dim_groups m ON m.clan = c.name
+                 FROM public_dim_organizations c
+                 JOIN public_dim_groups m ON m.clan = c.name
                  WHERE m.id = ? LIMIT 1"
             );
             if ($stmt) {
@@ -1112,8 +1114,8 @@ if (!function_exists('hg_characters_fetch_primary_affiliations')) {
             }
         }
 
-        if ($organizationId === 0 && hg_characters_has_column($link, 'fact_characters', 'clan')) {
-            $stmt = mysqli_prepare($link, 'SELECT clan FROM fact_characters WHERE id = ? LIMIT 1');
+        if ($organizationId === 0 && hg_characters_has_column($link, 'public_fact_characters', 'clan')) {
+            $stmt = mysqli_prepare($link, 'SELECT clan FROM public_fact_characters WHERE id = ? LIMIT 1');
             if ($stmt) {
                 mysqli_stmt_bind_param($stmt, 'i', $characterId);
                 mysqli_stmt_execute($stmt);
@@ -1139,7 +1141,7 @@ if (!function_exists('hg_characters_fetch_birth_event')) {
         ];
         if ($characterId <= 0
             || !hg_characters_table_exists($link, 'public_fact_timeline_events')
-            || !hg_characters_table_exists($link, 'bridge_timeline_events_characters')) {
+            || !hg_characters_table_exists($link, 'public_bridge_timeline_events_characters')) {
             return $fallback;
         }
 
@@ -1195,7 +1197,7 @@ if (!function_exists('hg_characters_fetch_birth_event')) {
         $sql = "
             SELECT e.event_date, {$precisionExpr} AS date_precision, {$noteExpr} AS date_note
             FROM public_fact_timeline_events e
-            LEFT JOIN bridge_timeline_events_characters bec ON bec.event_id = e.id
+            LEFT JOIN public_bridge_timeline_events_characters bec ON bec.event_id = e.id
             {$joinTypes}
             WHERE (bec.character_id = ?" . ($hasPretty ? ' OR e.pretty_id = ' . $prettyIdSql : '') . ")
               {$activeCond}
@@ -1233,13 +1235,13 @@ if (!function_exists('hg_characters_fetch_sheet_skills')) {
     {
         $data = ['primary' => [], 'secondary' => []];
         if ($characterId <= 0 || $systemId <= 0) {
-            return $data;
+            return hg_spoilers_public_projection($link, $data);
         }
 
         $scope = ['breed_id'=>0, 'auspice_id'=>0, 'tribe_id'=>0];
         $scopeStmt = mysqli_prepare(
             $link,
-            'SELECT breed_id, auspice_id, tribe_id FROM fact_characters WHERE id = ? LIMIT 1'
+            'SELECT breed_id, auspice_id, tribe_id FROM public_fact_characters WHERE id = ? LIMIT 1'
         );
         if ($scopeStmt) {
             mysqli_stmt_bind_param($scopeStmt, 'i', $characterId);
@@ -1261,7 +1263,7 @@ if (!function_exists('hg_characters_fetch_sheet_skills')) {
             "SELECT t.id, t.name, t.kind, t.classification, s.sort_order, COALESCE(b.value, 0) AS value
              FROM fact_trait_sets s
              INNER JOIN dim_traits t ON t.id = s.trait_id
-             LEFT JOIN bridge_characters_traits b ON b.trait_id = t.id AND b.character_id = ?
+             LEFT JOIN public_bridge_characters_traits b ON b.trait_id = t.id AND b.character_id = ?
              WHERE s.system_id = ? AND s.is_active = 1
              ORDER BY s.sort_order ASC, t.name ASC"
         );
@@ -1288,7 +1290,7 @@ if (!function_exists('hg_characters_fetch_sheet_skills')) {
             "SELECT t.id, t.name, t.kind, t.classification, 9999 AS sort_order, COALESCE(b.value, 0) AS value
              FROM bridge_traits_availability a
              INNER JOIN dim_traits t ON t.id = a.trait_id
-             LEFT JOIN bridge_characters_traits b ON b.trait_id = t.id AND b.character_id = ?
+             LEFT JOIN public_bridge_characters_traits b ON b.trait_id = t.id AND b.character_id = ?
              WHERE a.system_id = ?
                AND a.is_active = 1
                AND (
@@ -1330,7 +1332,7 @@ if (!function_exists('hg_characters_fetch_sheet_skills')) {
         $stmt = mysqli_prepare(
             $link,
             "SELECT t.id, t.name, t.kind, t.classification, COALESCE(b.value, 0) AS value
-             FROM bridge_characters_traits b
+             FROM public_bridge_characters_traits b
              INNER JOIN dim_traits t ON t.id = b.trait_id
              WHERE b.character_id = ?
                AND b.value > 0
@@ -1358,6 +1360,6 @@ if (!function_exists('hg_characters_fetch_sheet_skills')) {
             mysqli_stmt_close($stmt);
         }
 
-        return $data;
+        return hg_spoilers_public_projection($link, $data);
     }
 }

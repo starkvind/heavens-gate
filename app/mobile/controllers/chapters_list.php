@@ -171,7 +171,7 @@ $filters = [
         <?php foreach ($rows as $row): ?>
             <?php
                 $id = (int)($row['id'] ?? 0);
-                $href = hg_mobile_chl_url($link, 'dim_chapters', '/chapters', $id);
+                $href = hg_mobile_chl_url($link, 'public_dim_chapters', '/chapters', $id);
                 $kind = (string)($row['season_kind'] ?? 'temporada');
                 $code = $kind === 'temporada' ? sprintf('%dx%02d', (int)$row['season_number'], (int)$row['chapter_number']) : sprintf('%02d', (int)$row['chapter_number']);
                 $date = hg_mobile_chl_date($row['played_date'] ?? '');

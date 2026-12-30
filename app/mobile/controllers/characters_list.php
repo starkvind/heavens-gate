@@ -75,7 +75,7 @@ $characters = $pageData['characters'];
 function hg_mobile_char_url(array $row, mysqli $link): string
 {
     $id = (int)($row['id'] ?? 0);
-    return $id > 0 ? pretty_url($link, 'fact_characters', '/characters', $id) : '/characters';
+    return $id > 0 ? pretty_url($link, 'public_fact_characters', '/characters', $id) : '/characters';
 }
 
 function hg_mobile_char_page_url(

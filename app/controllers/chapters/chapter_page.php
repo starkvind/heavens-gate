@@ -16,12 +16,14 @@ if (!hg_runtime_require_db($link, 'chapter_page', 'public', [
 $chapter_numberRaw = hg_request_param($hgRequest, 'chapter');
 $chapter_numberId = hg_chapters_resolve_chapter_id($link, (string)$chapter_numberRaw);
 if ($chapter_numberId <= 0) {
+    http_response_code(404);
     echo "No se encontraron resultados para la busqueda.";
     return;
 }
 
 $ResultQuery = hg_chapters_fetch_chapter_detail($link, $chapter_numberId);
 if (!$ResultQuery) {
+    http_response_code(404);
     echo "No se encontraron resultados para la busqueda.";
     return;
 }
@@ -105,7 +107,7 @@ if (!empty($participants)) {
             $idPJSelect = (int)($pj['id'] ?? 0);
             $nombre = (string)($pj['name'] ?? '');
             $img = hg_character_avatar_url((string)($pj['image_url'] ?? ''), (string)($pj['gender'] ?? ''));
-            $hrefChar = pretty_url($link, 'fact_characters', '/characters', $idPJSelect);
+            $hrefChar = pretty_url($link, 'public_fact_characters', '/characters', $idPJSelect);
             $roleText = ($roleKey === 'player') ? 'Jugador' : 'PNJ';
 
             echo "<a class='participant-card participant-card--" . htmlspecialchars($roleKey) . " hg-tooltip' href='" . htmlspecialchars($hrefChar) . "' target='_blank' data-tip='character' data-id='" . $idPJSelect . "'>";
@@ -182,11 +184,15 @@ $nextHrefKey = '';
 $prevCap = $numeCapi - 1;
 $nextCap = $numeCapi + 1;
 $chapterNumbersNavegacion = hg_chapters_fetch_neighbor_chapters($link, $tempSeasonId, $numeCapi) ?? [];
+foreach (array_keys($chapterNumbersNavegacion) as $visibleNumber) {
+    if ($visibleNumber < $numeCapi) $prevCap = $visibleNumber;
+    if ($visibleNumber > $numeCapi) $nextCap = $visibleNumber;
+}
 
 if (isset($chapterNumbersNavegacion[$prevCap])) {
     $prevId = (int)$chapterNumbersNavegacion[$prevCap]['id'];
     $prevName = (string)$chapterNumbersNavegacion[$prevCap]['name'];
-    $prevHref = pretty_url($link, 'dim_chapters', '/chapters', $prevId);
+    $prevHref = pretty_url($link, 'public_dim_chapters', '/chapters', $prevId);
     $prevHrefKey = $prevHref;
     $prevLink = "<a class='chapter-nav-link prev' href='" . htmlspecialchars($prevHref) . "'>&laquo; " . htmlspecialchars($prevName) . "</a>";
 }
@@ -194,7 +200,7 @@ if (isset($chapterNumbersNavegacion[$prevCap])) {
 if (isset($chapterNumbersNavegacion[$nextCap])) {
     $nextId = (int)$chapterNumbersNavegacion[$nextCap]['id'];
     $nextName = (string)$chapterNumbersNavegacion[$nextCap]['name'];
-    $nextHref = pretty_url($link, 'dim_chapters', '/chapters', $nextId);
+    $nextHref = pretty_url($link, 'public_dim_chapters', '/chapters', $nextId);
     $nextHrefKey = $nextHref;
     $nextLink = "<a class='chapter-nav-link next' href='" . htmlspecialchars($nextHref) . "'>" . htmlspecialchars($nextName) . " &raquo;</a>";
 }
@@ -210,7 +216,7 @@ if ($seasonKind === 'temporada') {
         $rowPrevSeason = hg_chapters_fetch_neighbor_season($link, $numbTemporada, 'prev');
         if ($rowPrevSeason) {
             $prevNum = (int)($rowPrevSeason['season_number'] ?? 0);
-            $prevHref = pretty_url($link, 'dim_seasons', '/seasons', (int)$rowPrevSeason['id']);
+            $prevHref = pretty_url($link, 'public_dim_seasons', '/seasons', (int)$rowPrevSeason['id']);
             $prevSeasonBoundaryLink = "<a class='chapter-nav-link prev' href='" . htmlspecialchars($prevHref) . "'>&laquo; " . $prevNum . "ª Temporada</a>";
         }
     }
@@ -219,7 +225,7 @@ if ($seasonKind === 'temporada') {
         $rowNextSeason = hg_chapters_fetch_neighbor_season($link, $numbTemporada, 'next');
         if ($rowNextSeason) {
             $nextNum = (int)($rowNextSeason['season_number'] ?? 0);
-            $nextHref = pretty_url($link, 'dim_seasons', '/seasons', (int)$rowNextSeason['id']);
+            $nextHref = pretty_url($link, 'public_dim_seasons', '/seasons', (int)$rowNextSeason['id']);
             $nextSeasonBoundaryLink = "<a class='chapter-nav-link next' href='" . htmlspecialchars($nextHref) . "'>" . $nextNum . "ª Temporada &raquo;</a>";
         }
     }

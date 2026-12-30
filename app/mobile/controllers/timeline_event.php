@@ -142,7 +142,7 @@ $nextEvent = hg_timeline_fetch_neighbor($link, $eventId, $anchorDate, 'next', $e
         <?php foreach ($participants as $character): ?>
             <?php
                 $cid = (int)($character['id'] ?? 0);
-                $href = hg_mobile_event_pretty_href($link, 'fact_characters', '/characters', $cid);
+                $href = hg_mobile_event_pretty_href($link, 'public_fact_characters', '/characters', $cid);
                 $name = (string)($character['name'] ?? '');
                 $alias = (string)($character['alias'] ?? '');
                 $status = (string)($character['status'] ?? '');
@@ -166,7 +166,7 @@ $nextEvent = hg_timeline_fetch_neighbor($link, $eventId, $anchorDate, 'next', $e
         <?php foreach ($chapters as $chapter): ?>
             <?php
                 $chapterId = (int)($chapter['id'] ?? 0);
-                $href = hg_mobile_event_pretty_href($link, 'dim_chapters', '/chapters', $chapterId);
+                $href = hg_mobile_event_pretty_href($link, 'public_dim_chapters', '/chapters', $chapterId);
                 $seasonKind = (string)($chapter['season_kind'] ?? 'temporada');
                 $seasonNumber = (int)($chapter['season_number'] ?? 0);
                 $chapterNumber = (int)($chapter['chapter_number'] ?? 0);

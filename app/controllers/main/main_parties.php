@@ -108,7 +108,7 @@ foreach ($changes as $chg) {
       ?>
       <div class="char-hud">
         <div class="char-left">
-        <?php $partyCharHref = pretty_url($link, 'fact_characters', '/characters', (int)$ch['base_char_id']); ?>
+        <?php $partyCharHref = pretty_url($link, 'public_fact_characters', '/characters', (int)$ch['base_char_id']); ?>
         <a href="<?php echo htmlspecialchars($partyCharHref); ?>" target="_new">
 <img src="<?= htmlspecialchars($ch['avatar'] ?: '/img/player/sinfoto.webp') ?>"
                alt="<?= htmlspecialchars($ch['nombre']) ?>" class="char-avatar">

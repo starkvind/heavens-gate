@@ -15,7 +15,7 @@ if (!function_exists('hg_character_avatar_fallback_by_gender')) {
 }
 
 if (!function_exists('hg_character_kind_select')) {
-    function hg_character_kind_select(mysqli $link, string $alias = '', string $table = 'fact_characters'): string
+    function hg_character_kind_select(mysqli $link, string $alias = '', string $table = 'public_fact_characters'): string
     {
         $alias = preg_replace('/[^a-zA-Z0-9_]/', '', $alias);
         if ($alias !== '') {
@@ -170,7 +170,6 @@ if (!function_exists('hg_character_avatar_variants_ensure_schema')) {
 if (!function_exists('hg_character_avatar_variant_image_url')) {
     function hg_character_avatar_variant_image_url(mysqli $link, int $characterId, string $variantCode = ''): string
     {
-        static $cache = [];
 
         $characterId = (int)$characterId;
         $variantCode = hg_character_avatar_variant_code($variantCode);
@@ -178,16 +177,11 @@ if (!function_exists('hg_character_avatar_variant_image_url')) {
             return '';
         }
 
-        $cacheKey = $characterId . '|' . $variantCode;
-        if (array_key_exists($cacheKey, $cache)) {
-            return $cache[$cacheKey];
-        }
-
-        $cache[$cacheKey] = '';
+        $image = '';
 
         if ($st = $link->prepare("
             SELECT image_url
-            FROM fact_character_avatar_variants
+            FROM public_fact_character_avatar_variants
             WHERE character_id = ?
               AND variant_code = ?
               AND is_active = 1
@@ -196,13 +190,13 @@ if (!function_exists('hg_character_avatar_variant_image_url')) {
             $st->bind_param('is', $characterId, $variantCode);
             if ($st->execute() && ($rs = $st->get_result())) {
                 if ($row = $rs->fetch_assoc()) {
-                    $cache[$cacheKey] = trim((string)($row['image_url'] ?? ''));
+                    $image = trim((string)($row['image_url'] ?? ''));
                 }
             }
             $st->close();
         }
 
-        return $cache[$cacheKey];
+        return $image;
     }
 }
 

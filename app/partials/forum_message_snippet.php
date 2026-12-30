@@ -62,7 +62,7 @@
 	} else {
 		$row = hg_characters_fetch_lookup(
 			$link,
-			'fact_characters',
+			'public_fact_characters',
 			$char_id,
 			['name', 'alias', 'image_url', 'gender', 'text_color', 'pretty_id']
 		);

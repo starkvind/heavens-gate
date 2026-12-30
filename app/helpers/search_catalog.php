@@ -5,9 +5,9 @@ if (!function_exists('hg_search_catalog_column_exists')) {
     {
         static $schema = [
             'fact_gifts' => ['mechanics_text'],
-            'dim_chapters' => ['synopsis'],
+            'public_dim_chapters' => ['synopsis'],
             'fact_misc_systems' => ['description'],
-            'dim_seasons' => ['chronicle_id'],
+            'public_dim_seasons' => ['chronicle_id'],
         ];
         return isset($schema[$table]) && in_array($column, $schema[$table], true);
     }
@@ -19,19 +19,19 @@ if (!function_exists('hg_search_catalog')) {
         $giftRulesField = hg_search_catalog_column_exists($link, 'fact_gifts', 'mechanics_text')
             ? 'src.mechanics_text'
             : 'src.system_name';
-        $chapterTextField = hg_search_catalog_column_exists($link, 'dim_chapters', 'synopsis')
+        $chapterTextField = hg_search_catalog_column_exists($link, 'public_dim_chapters', 'synopsis')
             ? 'src.synopsis'
             : 'src.name';
         $miscExcerptField = hg_search_catalog_column_exists($link, 'fact_misc_systems', 'description')
             ? 'src.description'
             : 'src.kind';
-        $hasSeasonChronicleId = hg_search_catalog_column_exists($link, 'dim_seasons', 'chronicle_id');
+        $hasSeasonChronicleId = hg_search_catalog_column_exists($link, 'public_dim_seasons', 'chronicle_id');
 
         $chronicleFrom = 'dim_chronicles src';
         $chronicleSecondary = "''";
         $chronicleGroup = '';
         if ($hasSeasonChronicleId) {
-            $chronicleFrom .= ' LEFT JOIN dim_seasons s ON s.chronicle_id = src.id';
+            $chronicleFrom .= ' LEFT JOIN public_dim_seasons s ON s.chronicle_id = src.id';
             $chronicleSecondary = "CASE
                 WHEN COUNT(DISTINCT s.id) <= 0 THEN 'Sin temporadas vinculadas'
                 WHEN COUNT(DISTINCT s.id) = 1 THEN '1 temporada vinculada'
@@ -74,7 +74,7 @@ if (!function_exists('hg_search_catalog')) {
             'biografias' => [
                 'label_html' => 'Biograf&iacute;as',
                 'label_text' => 'Biografías',
-                'from_sql' => 'fact_characters src LEFT JOIN dim_chronicles ch ON ch.id = src.chronicle_id',
+                'from_sql' => 'public_fact_characters src LEFT JOIN dim_chronicles ch ON ch.id = src.chronicle_id',
                 'id_expr' => 'src.id',
                 'title_expr' => 'src.name',
                 'excerpt_expr' => 'src.info_text',
@@ -103,7 +103,7 @@ if (!function_exists('hg_search_catalog')) {
             'temporadas' => [
                 'label_html' => 'Temporadas',
                 'label_text' => 'Temporadas',
-                'from_sql' => 'dim_seasons src',
+                'from_sql' => 'public_dim_seasons src',
                 'id_expr' => 'src.id',
                 'title_expr' => 'src.name',
                 'excerpt_expr' => 'src.description',
@@ -117,7 +117,7 @@ if (!function_exists('hg_search_catalog')) {
             'episodios' => [
                 'label_html' => 'Episodios',
                 'label_text' => 'Episodios',
-                'from_sql' => 'dim_chapters src LEFT JOIN dim_seasons s ON s.id = src.season_id',
+                'from_sql' => 'public_dim_chapters src LEFT JOIN public_dim_seasons s ON s.id = src.season_id',
                 'id_expr' => 'src.id',
                 'title_expr' => 'src.name',
                 'excerpt_expr' => $chapterTextField,

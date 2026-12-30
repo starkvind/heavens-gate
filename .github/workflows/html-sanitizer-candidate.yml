@@ -227,4 +227,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Verify admin actions at mobile and desktop widths
-        run: node .github/ci/check-admin-table-pointer.cjs
+        run: |
+          node .github/ci/check-admin-table-pointer.cjs
+          node .github/ci/check-entity-visibility.cjs

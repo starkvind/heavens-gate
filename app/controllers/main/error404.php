@@ -117,7 +117,7 @@ $suggestions = [
 if (!$isSensitiveRequest && isset($link) && $link instanceof mysqli) {
     $limit = 6;
 
-    $totalCharacters = hg_error404_count_rows($link, 'fact_characters');
+    $totalCharacters = hg_error404_count_rows($link, 'public_fact_characters');
     if ($totalCharacters > 0) {
         $offset = hg404_pick_offset($totalCharacters, $limit, $requestPath . ':characters');
         foreach (hg_error404_fetch_characters($link, $limit, $offset) as $row) {
@@ -125,13 +125,13 @@ if (!$isSensitiveRequest && isset($link) && $link instanceof mysqli) {
             $slug = (string)($row['pretty_id'] ?? $id);
             $meta = trim((string)($row['alias'] ?? ''));
             $href = function_exists('pretty_url')
-                ? pretty_url($link, 'fact_characters', '/characters', $id)
+                ? pretty_url($link, 'public_fact_characters', '/characters', $id)
                 : '/characters/' . rawurlencode($slug);
             hg404_add_group_item($suggestions, 'Personajes', (string)($row['name'] ?? ''), $href, $meta);
         }
     }
 
-    $totalChapters = hg_error404_count_rows($link, 'dim_chapters');
+    $totalChapters = hg_error404_count_rows($link, 'public_dim_chapters');
     if ($totalChapters > 0) {
         $offset = hg404_pick_offset($totalChapters, $limit, $requestPath . ':chapters');
         foreach (hg_error404_fetch_chapters($link, $limit, $offset) as $row) {
@@ -143,7 +143,7 @@ if (!$isSensitiveRequest && isset($link) && $link instanceof mysqli) {
                 $meta .= ($meta !== '' ? ' · ' : '') . '#' . $chapterNo;
             }
             $href = function_exists('pretty_url')
-                ? pretty_url($link, 'dim_chapters', '/chapters', $id)
+                ? pretty_url($link, 'public_dim_chapters', '/chapters', $id)
                 : '/chapters/' . rawurlencode($slug);
             hg404_add_group_item($suggestions, 'Capítulos', (string)($row['name'] ?? ''), $href, $meta);
         }
@@ -222,7 +222,7 @@ foreach ($suggestions as $groupName => $rows) {
                 </div>
                 <div class="power-stat">
                     <div class="power-stat__label">Petición</div>
-                    <div class="power-stat__value"><?= hg404_h($requestPath) ?></div>
+                    <div class="power-stat__value">Ruta no disponible</div>
                 </div>
                 <div class="power-stat">
                     <div class="power-stat__label">Tipo</div>

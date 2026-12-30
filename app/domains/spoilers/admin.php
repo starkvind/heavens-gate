@@ -144,11 +144,15 @@ if (!function_exists('hg_spoilers_admin_schema_ready')) {
             $b = @$link->query('SELECT id, layer_id, source_id, target_id, relation_type, tag, importance, description, arrows, is_published, published_at FROM bridge_spoiler_character_relations LIMIT 0');
             $h = @$link->query('SELECT id, layer_id, subject_type, subject_id, event, actor, created_at FROM fact_spoiler_layer_publication_history LIMIT 0');
             $t = @$link->query('SELECT id, layer_id, field_key, field_label, content_text, sort_order, is_published, published_at, created_at, updated_at FROM fact_spoiler_layer_texts LIMIT 0');
+            $p = @$link->query('SELECT entity_kind, entity_id, is_published FROM fact_spoiler_entity_publication LIMIT 0');
+            $ph = @$link->query('SELECT entity_kind, entity_id, action, actor FROM fact_spoiler_entity_publication_history LIMIT 0');
+            if ($p) $p->free();
+            if ($ph) $ph->free();
             if ($a) $a->free();
             if ($b) $b->free();
             if ($h) $h->free();
             if ($t) $t->free();
-            return (bool)($a && $b && $h && $t);
+            return (bool)($a && $b && $h && $t && $p && $ph);
         } catch (Throwable $error) {
             return false;
         }

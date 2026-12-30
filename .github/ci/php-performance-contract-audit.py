@@ -34,9 +34,9 @@ if "UNION ALL" in recent:
     errors.append("recent-content full entity UNION returned")
 for marker in [
     "CASE u.entity_type",
-    "LEFT JOIN dim_chapters ch",
-    "LEFT JOIN fact_characters c",
-    "LEFT JOIN fact_timeline_events te",
+    "LEFT JOIN public_dim_chapters ch",
+    "LEFT JOIN public_fact_characters c",
+    "LEFT JOIN public_fact_timeline_events te",
     "ORDER BY u.updated_at DESC",
 ]:
     if marker not in recent:

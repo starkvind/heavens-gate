@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../spoilers/queries.php';
 
 if (!function_exists('hg_search_query_item_slug_row')) {
     function hg_search_query_item_slug_row(mysqli $link, int $itemId): ?array
@@ -21,7 +22,7 @@ if (!function_exists('hg_search_query_item_slug_row')) {
         $row = $result ? (mysqli_fetch_assoc($result) ?: null) : null;
         if ($result) mysqli_free_result($result);
         mysqli_stmt_close($stmt);
-        return $row;
+        return hg_spoilers_public_projection($link, $row);
     }
 }
 
@@ -61,13 +62,13 @@ if (!function_exists('hg_search_query_fetch_section')) {
                     {$config['id_expr']} AS result_id,
                     {$config['title_expr']} AS result_title,
                     {$config['excerpt_expr']} AS result_excerpt,
-                    {$config['secondary_expr']} AS result_secondary
+                    {$config['secondary_expr']} AS result_secondary" . hg_spoilers_search_select($config['search_fields'] ?? []) . "
                 FROM {$config['from_sql']}
                 WHERE " . implode(' AND ', $parts);
         if (!empty($config['group_sql'])) {
             $sql .= " GROUP BY {$config['group_sql']}";
         }
-        $sql .= " ORDER BY {$config['order_sql']} LIMIT " . max(1, (int)$limit);
+        $sql .= " ORDER BY {$config['order_sql']}";
 
         $stmt = mysqli_prepare($link, $sql);
         if (!$stmt) return null;
@@ -82,10 +83,9 @@ if (!function_exists('hg_search_query_fetch_section')) {
             return null;
         }
 
-        $rows = [];
-        while ($row = mysqli_fetch_assoc($result)) $rows[] = $row;
+        $rows = hg_spoilers_search_rows($link,$result,$terms,max(1,$limit));
         mysqli_free_result($result);
         mysqli_stmt_close($stmt);
-        return $rows;
+        return hg_spoilers_public_projection($link, $rows);
     }
 }

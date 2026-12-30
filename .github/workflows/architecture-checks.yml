@@ -220,6 +220,9 @@ jobs:
       - name: Enforce spoiler-publication boundaries
         run: python3 .github/ci/php-spoiler-visibility-audit.py
 
+      - name: Audit global entity publication consumers
+        run: python3 .github/ci/php-spoiler-entity-audit.py
+
       - name: Run spoiler editorial regressions
         run: |
           node --check assets/js/admin/admin-spoilers.js
@@ -251,30 +254,13 @@ jobs:
           node --check assets/js/hg-pwa.js
           node --check service-worker.js
 
-      - name: Report architecture regression status
-        if: always()
-        env:
-          GH_TOKEN: ${{ github.token }}
-          HG_JOB_STATUS: ${{ job.status }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          state=failure
-          if [ "$HG_JOB_STATUS" = "success" ]; then state=success; fi
-          curl --fail-with-body --silent --show-error \
-            -X POST \
-            -H "Authorization: Bearer $GH_TOKEN" \
-            -H "Accept: application/vnd.github+json" \
-            -H "X-GitHub-Api-Version: 2022-11-28" \
-            "https://api.github.com/repos/${GITHUB_REPOSITORY}/statuses/${GITHUB_SHA}" \
-            -d "{\"state\":\"${state}\",\"context\":\"Architecture Regression Checks\",\"description\":\"Architecture regression CI ${state}\"}"
 
   spoiler_atomicity_functional:
     name: Spoiler atomicity functional regressions
     runs-on: ubuntu-latest
     services:
       mariadb:
-        image: mariadb:11.8
+        image: mariadb:11.8.6
         env:
           MARIADB_ROOT_PASSWORD: root
         ports:
@@ -300,5 +286,64 @@ jobs:
           HG_SPOILER_TEST_DB_PORT: 3306
           HG_SPOILER_TEST_DB_USER: root
           HG_SPOILER_TEST_DB_PASSWORD: root
-          HG_SPOILER_TEST_DB_NAME: hg_spoiler_atomicity
+          HG_SPOILER_TEST_DB_NAME: hg_staging_spoiler_atomicity
+          HG_SPOILER_TEST_ENV: staging
         run: php .github/ci/php-spoiler-atomicity-functional.php
+
+  spoiler_entity_functional:
+    name: Global entity visibility regressions
+    runs-on: ubuntu-latest
+    services:
+      mariadb:
+        image: mariadb:11.8.6
+        env:
+          MARIADB_ROOT_PASSWORD: root
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: mysqli, dom, mbstring
+          coverage: none
+      - name: Install existing HTML sanitizer dependency
+        working-directory: app/security
+        run: composer install --no-dev --no-interaction --no-plugins --no-scripts --prefer-dist
+      - name: Verify global visibility in isolated MariaDB staging
+        env:
+          HG_SPOILER_TEST_ENV: staging
+          HG_SPOILER_TEST_DB_HOST: 127.0.0.1
+          HG_SPOILER_TEST_DB_USER: root
+          HG_SPOILER_TEST_DB_PASSWORD: root
+          HG_SPOILER_TEST_DB_NAME: hg_staging_spoiler_ci
+        run: php .github/ci/php-spoiler-entity-functional.php
+
+  architecture_status:
+    name: Report complete architecture status
+    if: always()
+    needs: [characterization, spoiler_atomicity_functional, spoiler_entity_functional]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Report architecture regression status
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HG_ALL_SUCCESS: ${{ needs.characterization.result == 'success' && needs.spoiler_atomicity_functional.result == 'success' && needs.spoiler_entity_functional.result == 'success' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          state=failure
+          if [ "$HG_ALL_SUCCESS" = "true" ]; then state=success; fi
+          curl --fail-with-body --silent --show-error \
+            -X POST \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            -H "X-GitHub-Api-Version: 2022-11-28" \
+            "https://api.github.com/repos/${GITHUB_REPOSITORY}/statuses/${GITHUB_SHA}" \
+            -d "{\"state\":\"${state}\",\"context\":\"Architecture Regression Checks\",\"description\":\"Architecture regression CI ${state}\"}"

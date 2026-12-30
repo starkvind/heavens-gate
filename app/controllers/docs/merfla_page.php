@@ -78,7 +78,7 @@ if ($mafOwners) {
     echo "<div class='hg-tabs'><button class='hgTabBtn' data-tab='info'>Informaci&oacute;n</button><button class='hgTabBtn' data-tab='owners'>Portadores</button></div>";
     echo "<section class='hg-tab-panel' data-tab='info'>{$infoHtml}</section><section class='hg-tab-panel' data-tab='owners'><div class='grupoBioClan'><div class='contenidoAfiliacion'>";
     foreach ($mafOwners as $o) {
-        $oid=(int)($o['id']??0);$name=(string)($o['nombre']??'');$href=pretty_url($link,'fact_characters','/characters',$oid);
+        $oid=(int)($o['id']??0);$name=(string)($o['nombre']??'');$href=pretty_url($link,'public_fact_characters','/characters',$oid);
         hg_render_character_avatar_tile(['href'=>$href,'title'=>$name,'name'=>$name,'alias'=>(string)($o['alias']??''),'character_id'=>$oid,'image_url'=>(string)($o['image_url']??''),'gender'=>(string)($o['gender']??''),'status'=>(string)($o['status']??''),'character_kind'=>hg_character_kind_from_row($o),'target_blank'=>true]);
     }
     echo '</div></div><p align="right">Personajes: ' . count($mafOwners) . '</p></section>';

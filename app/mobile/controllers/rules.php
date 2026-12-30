@@ -47,7 +47,7 @@ if (!function_exists('hg_mobile_rules_character_card')) {
         if ($value > 0) $meta[] = $value . ($value === 1 ? ' punto' : ' puntos');
         if ($alias !== '') $meta[] = $alias;
         if ($status !== '') $meta[] = $status;
-        $href = hg_mobile_rules_url($db, 'fact_characters', '/characters', $id);
+        $href = hg_mobile_rules_url($db, 'public_fact_characters', '/characters', $id);
         ?>
         <a class="hg-mobile-character-card" href="<?= hg_mobile_rules_h($href) ?>" data-mobile-item data-mobile-search="<?= hg_mobile_rules_h($name . ' ' . $alias . ' ' . $status . ' ' . $value) ?>">
             <?php if ($image !== ''): ?><img src="<?= hg_mobile_rules_h($image) ?>" alt=""><?php else: ?><span class="hg-mobile-character-avatar" aria-hidden="true"></span><?php endif; ?>

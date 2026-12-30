@@ -71,7 +71,7 @@ foreach ($characters as $character) {
     }
 }
 
-$groups = hg_relationships_fetch_names_by_ids($link, 'dim_groups', array_keys($groupSizes));
+$groups = hg_relationships_fetch_names_by_ids($link, 'public_dim_groups', array_keys($groupSizes));
 if ($groups === null) {
     hg_public_log_error('bio_reltree_groups', 'groups query failed: ' . mysqli_error($link));
     hg_public_render_error(

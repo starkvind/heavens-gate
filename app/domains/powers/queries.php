@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../spoilers/queries.php';
 
 require_once __DIR__ . '/../../helpers/character_avatar.php';
 
@@ -108,7 +109,7 @@ function hg_powers_fetch_catalog(mysqli $link, string $kind)
     $rows = [];
     while ($row = $rs->fetch_assoc()) $rows[] = $row;
     $rs->free();
-    return $rows;
+    return hg_spoilers_public_projection($link, $rows);
 }
 
 function hg_powers_type_definition(string $kind): ?array
@@ -134,7 +135,7 @@ function hg_powers_fetch_types(mysqli $link, string $kind)
     $rows = [];
     while ($row = $rs->fetch_assoc()) $rows[] = $row;
     $rs->free();
-    return $rows;
+    return hg_spoilers_public_projection($link, $rows);
 }
 
 function hg_powers_fetch_type(mysqli $link, string $kind, int $typeId)
@@ -151,7 +152,7 @@ function hg_powers_fetch_type(mysqli $link, string $kind, int $typeId)
     $rs = $stmt->get_result();
     $row = $rs ? $rs->fetch_assoc() : null;
     $stmt->close();
-    return $row ?: null;
+    return hg_spoilers_public_projection($link, $row ?: null);
 }
 
 function hg_powers_fetch_gifts_for_type(mysqli $link, int $typeId)
@@ -165,7 +166,7 @@ function hg_powers_fetch_gifts_for_type(mysqli $link, int $typeId)
     $rows = [];
     while ($rs && ($row = $rs->fetch_assoc())) $rows[] = $row;
     $stmt->close();
-    return $rows;
+    return hg_spoilers_public_projection($link, $rows);
 }
 
 function hg_powers_fetch_rites_for_type(mysqli $link, int $typeId)
@@ -179,7 +180,7 @@ function hg_powers_fetch_rites_for_type(mysqli $link, int $typeId)
     $rows = [];
     while ($rs && ($row = $rs->fetch_assoc())) $rows[] = $row;
     $stmt->close();
-    return $rows;
+    return hg_spoilers_public_projection($link, $rows);
 }
 
 function hg_powers_fetch_totems_for_type(mysqli $link, int $typeId)
@@ -198,7 +199,7 @@ function hg_powers_fetch_totems_for_type(mysqli $link, int $typeId)
     $rows = [];
     while ($rs && ($row = $rs->fetch_assoc())) $rows[] = $row;
     $stmt->close();
-    return $rows;
+    return hg_spoilers_public_projection($link, $rows);
 }
 
 function hg_powers_fetch_disciplines_for_type(mysqli $link, int $typeId)
@@ -212,7 +213,7 @@ function hg_powers_fetch_disciplines_for_type(mysqli $link, int $typeId)
     $rows = [];
     while ($rs && ($row = $rs->fetch_assoc())) $rows[] = $row;
     $stmt->close();
-    return $rows;
+    return hg_spoilers_public_projection($link, $rows);
 }
 
 function hg_powers_fetch_gift(mysqli $link, int $giftId)
@@ -232,7 +233,7 @@ function hg_powers_fetch_gift(mysqli $link, int $giftId)
     $rs = $stmt->get_result();
     $row = $rs ? $rs->fetch_assoc() : null;
     $stmt->close();
-    return $row ?: null;
+    return hg_spoilers_public_projection($link, $row ?: null);
 }
 
 function hg_powers_fetch_rite(mysqli $link, int $riteId)
@@ -251,7 +252,7 @@ function hg_powers_fetch_rite(mysqli $link, int $riteId)
     $rs = $stmt->get_result();
     $row = $rs ? $rs->fetch_assoc() : null;
     $stmt->close();
-    return $row ?: null;
+    return hg_spoilers_public_projection($link, $row ?: null);
 }
 
 function hg_powers_fetch_totem(mysqli $link, int $totemId)
@@ -269,7 +270,7 @@ function hg_powers_fetch_totem(mysqli $link, int $totemId)
     $rs = $stmt->get_result();
     $row = $rs ? $rs->fetch_assoc() : null;
     $stmt->close();
-    return $row ?: null;
+    return hg_spoilers_public_projection($link, $row ?: null);
 }
 
 function hg_powers_fetch_discipline(mysqli $link, int $powerId)
@@ -287,7 +288,7 @@ function hg_powers_fetch_discipline(mysqli $link, int $powerId)
     $rs = $stmt->get_result();
     $row = $rs ? $rs->fetch_assoc() : null;
     $stmt->close();
-    return $row ?: null;
+    return hg_spoilers_public_projection($link, $row ?: null);
 }
 
 function hg_powers_fetch_bridge_owners(mysqli $link, string $powerKind, int $powerId, $excludedChronicles = '')
@@ -299,8 +300,8 @@ function hg_powers_fetch_bridge_owners(mysqli $link, string $powerKind, int $pow
     $kindSql = hg_character_kind_select($link, 'c');
     $sql = "SELECT DISTINCT c.id, c.name AS nombre, c.alias, c.image_url, c.gender,
                    COALESCE(dcs.label, '') AS status, c.status_id, {$kindSql} AS character_kind
-            FROM bridge_characters_powers b
-            JOIN fact_characters c ON c.id = b.character_id
+            FROM public_bridge_characters_powers b
+            JOIN public_fact_characters c ON c.id = b.character_id
             LEFT JOIN dim_character_status dcs ON dcs.id = c.status_id
             WHERE b.power_kind = ? AND b.power_id = ? $chronicleSql
             ORDER BY c.name";
@@ -312,7 +313,7 @@ function hg_powers_fetch_bridge_owners(mysqli $link, string $powerKind, int $pow
     $rows = [];
     while ($rs && ($row = $rs->fetch_assoc())) $rows[] = $row;
     $stmt->close();
-    return $rows;
+    return hg_spoilers_public_projection($link, $rows);
 }
 
 function hg_powers_fetch_totem_character_owners(mysqli $link, int $totemId, $excludedChronicles = '')
@@ -323,7 +324,7 @@ function hg_powers_fetch_totem_character_owners(mysqli $link, int $totemId, $exc
     $kindSql = hg_character_kind_select($link, 'c');
     $sql = "SELECT c.id, c.name AS nombre, c.alias, c.image_url, c.gender,
                    COALESCE(dcs.label, '') AS status, c.status_id, {$kindSql} AS character_kind
-            FROM fact_characters c
+            FROM public_fact_characters c
             LEFT JOIN dim_character_status dcs ON dcs.id = c.status_id
             WHERE c.totem_id = ? $chronicleSql
             ORDER BY c.name";
@@ -335,12 +336,12 @@ function hg_powers_fetch_totem_character_owners(mysqli $link, int $totemId, $exc
     $rows = [];
     while ($rs && ($row = $rs->fetch_assoc())) $rows[] = $row;
     $stmt->close();
-    return $rows;
+    return hg_spoilers_public_projection($link, $rows);
 }
 
 function hg_powers_fetch_totem_links(mysqli $link, int $totemId, string $table)
 {
-    if ($totemId <= 0 || !in_array($table, ['dim_groups', 'dim_organizations'], true)) return [];
+    if ($totemId <= 0 || !in_array($table, ['public_dim_groups', 'public_dim_organizations'], true)) return [];
     $stmt = $link->prepare("SELECT id, name FROM `$table` WHERE totem_id = ? ORDER BY name");
     if (!$stmt) return false;
     $stmt->bind_param('i', $totemId);
@@ -349,5 +350,5 @@ function hg_powers_fetch_totem_links(mysqli $link, int $totemId, string $table)
     $rows = [];
     while ($rs && ($row = $rs->fetch_assoc())) $rows[] = $row;
     $stmt->close();
-    return $rows;
+    return hg_spoilers_public_projection($link, $rows);
 }

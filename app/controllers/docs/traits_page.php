@@ -114,7 +114,7 @@ if ($traitOwners) {
         foreach ($owners as $o) {
             $oid = (int)($o['id'] ?? 0);
             $name = (string)($o['name'] ?? '');
-            $href = pretty_url($link, 'fact_characters', '/characters', $oid);
+            $href = pretty_url($link, 'public_fact_characters', '/characters', $oid);
             hg_render_character_avatar_tile(['href'=>$href,'title'=>$name,'name'=>$name,'alias'=>(string)($o['alias'] ?? ''),'character_id'=>$oid,'image_url'=>(string)($o['image_url'] ?? ''),'gender'=>(string)($o['gender'] ?? ''),'status'=>(string)($o['status'] ?? ''),'character_kind'=>hg_character_kind_from_row($o),'target_blank'=>true]);
         }
         echo '</div></div></div></div>';

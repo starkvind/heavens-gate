@@ -48,16 +48,16 @@ function hg_relationships_fetch_clan_map_characters(mysqli $link, array $exclude
             p.image_url,
             cbc.organization_id,
             gbc.group_id AS manada_id
-        FROM fact_characters p
+        FROM public_fact_characters p
             LEFT JOIN (
                 SELECT character_id, MIN(organization_id) AS organization_id
-                FROM bridge_characters_organizations
+                FROM public_bridge_characters_organizations
                 WHERE (is_active = 1 OR is_active IS NULL)
                 GROUP BY character_id
             ) cbc ON cbc.character_id = p.id
             LEFT JOIN (
                 SELECT character_id, MIN(group_id) AS group_id
-                FROM bridge_characters_groups
+                FROM public_bridge_characters_groups
                 WHERE (is_active = 1 OR is_active IS NULL)
                 GROUP BY character_id
             ) gbc ON gbc.character_id = p.id
@@ -88,12 +88,12 @@ function hg_relationships_fetch_clan_map_characters(mysqli $link, array $exclude
         $rows[] = $row;
     }
     $stmt->close();
-    return $rows;
+    return hg_spoilers_public_projection($link, $rows);
 }
 
 function hg_relationships_fetch_names_by_ids(mysqli $link, string $table, array $ids): ?array
 {
-    $allowed = ['dim_organizations', 'dim_groups'];
+    $allowed = ['public_dim_organizations', 'public_dim_groups'];
     if (!in_array($table, $allowed, true)) {
         return null;
     }
@@ -126,7 +126,7 @@ function hg_relationships_fetch_names_by_ids(mysqli $link, string $table, array 
         $rows[(int)$row['id']] = (string)$row['name'];
     }
     $stmt->close();
-    return $rows;
+    return hg_spoilers_public_projection($link, $rows);
 }
 
 function hg_relationships_fetch_org_group_relations(mysqli $link, array $organizationIds, array $groupIds): ?array
@@ -141,7 +141,7 @@ function hg_relationships_fetch_org_group_relations(mysqli $link, array $organiz
     $groupPlaceholders = implode(',', array_fill(0, count($groupIds), '?'));
     $sql = "
         SELECT organization_id, group_id
-        FROM bridge_organizations_groups
+        FROM public_bridge_organizations_groups
         WHERE organization_id IN ({$orgPlaceholders})
           AND group_id IN ({$groupPlaceholders})
           AND (is_active = 1 OR is_active IS NULL)
@@ -170,7 +170,7 @@ function hg_relationships_fetch_org_group_relations(mysqli $link, array $organiz
         $rows[$clanId . '-' . $groupId] = ['clan' => $clanId, 'manada' => $groupId];
     }
     $stmt->close();
-    return $rows;
+    return hg_spoilers_public_projection($link, $rows);
 }
 
 function hg_relationships_fetch_character_nodes(mysqli $link, array $excludedChronicleIds = []): ?array
@@ -183,13 +183,13 @@ function hg_relationships_fetch_character_nodes(mysqli $link, array $excludedChr
             COALESCE(dcs.label, '') AS status,
             p.status_id,
             COALESCE(nc.name, '') AS clan_name
-        FROM fact_characters p
+        FROM public_fact_characters p
             LEFT JOIN dim_character_status dcs
                 ON dcs.id = p.status_id
-            LEFT JOIN bridge_characters_organizations hccb
+            LEFT JOIN public_bridge_characters_organizations hccb
                 ON hccb.character_id = p.id
                AND (hccb.is_active = 1 OR hccb.is_active IS NULL)
-            LEFT JOIN dim_organizations nc
+            LEFT JOIN public_dim_organizations nc
                 ON nc.id = hccb.organization_id
         WHERE 1=1";
     $types = '';
@@ -213,7 +213,7 @@ function hg_relationships_fetch_character_nodes(mysqli $link, array $excludedChr
     }
     $rows = $result->fetch_all(MYSQLI_ASSOC);
     $stmt->close();
-    return $rows;
+    return hg_spoilers_public_projection($link, $rows);
 }
 
 function hg_relationships_fetch_group_map_characters(mysqli $link, array $excludedChronicleIds = []): ?array
@@ -226,10 +226,10 @@ function hg_relationships_fetch_group_map_characters(mysqli $link, array $exclud
             COALESCE(dcs.label, '') AS status,
             p.status_id,
             gbc.group_id
-        FROM fact_characters p
+        FROM public_fact_characters p
             LEFT JOIN dim_character_status dcs
                 ON dcs.id = p.status_id
-            LEFT JOIN bridge_characters_groups gbc
+            LEFT JOIN public_bridge_characters_groups gbc
                 ON gbc.character_id = p.id
                AND (gbc.is_active = 1 OR gbc.is_active IS NULL)
         WHERE 1=1";
@@ -253,12 +253,12 @@ function hg_relationships_fetch_group_map_characters(mysqli $link, array $exclud
     }
     $rows = $result->fetch_all(MYSQLI_ASSOC);
     $stmt->close();
-    return $rows;
+    return hg_spoilers_public_projection($link, $rows);
 }
 
 function hg_relationships_fetch_character_relations(mysqli $link): ?array
 {
-    $result = $link->query('SELECT * FROM bridge_characters_relations');
+    $result = $link->query('SELECT * FROM public_bridge_characters_relations');
     if (!($result instanceof mysqli_result)) {
         return null;
     }

@@ -247,7 +247,7 @@ if ($table !== '') {
         echo "<table id='tabla-miembros' class='display syst-members-table'>";
         echo "<thead><tr><th>Nombre</th><th>Grupo</th><th>Organizaci&oacute;n</th></tr></thead><tbody>";
         foreach ($members as $m) {
-            $charHref = pretty_url($link, 'fact_characters', '/characters', (int)$m['id']);
+            $charHref = pretty_url($link, 'public_fact_characters', '/characters', (int)$m['id']);
             $charName = htmlspecialchars((string)$m['name']);
             $charGroup = htmlspecialchars((string)(($m['grupos'] ?? '') !== '' ? $m['grupos'] : '-'));
             $charOrg = htmlspecialchars((string)(($m['organizaciones'] ?? '') !== '' ? $m['organizaciones'] : '-'));

@@ -307,6 +307,7 @@ admin_panel_open('Organizaciones', $actions);
     <?php admin_panel_close(); return; ?>
 <?php endif; ?>
 
+<?= hg_admin_entity_visibility_switch('organization',(int)$selectedOrg['id']) ?>
 <div class="aorg-badges">
     <span class="aorg-badge">Categorias: <?= (int)count($activeDepartments) ?></span>
     <span class="aorg-badge">Posiciones: <?= (int)count($activePositions) ?></span>

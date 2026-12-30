@@ -59,7 +59,7 @@
     if (!function_exists('hg_mobile_view_url')) {
         function hg_mobile_view_url(string $view): string
         {
-            $uri = (string)($_SERVER['REQUEST_URI'] ?? '/');
+            $uri = http_response_code() === 404 ? '/404' : (string)($_SERVER['REQUEST_URI'] ?? '/');
             $path = (string)(parse_url($uri, PHP_URL_PATH) ?? '/');
             $rawQuery = (string)(parse_url($uri, PHP_URL_QUERY) ?? '');
             $query = [];

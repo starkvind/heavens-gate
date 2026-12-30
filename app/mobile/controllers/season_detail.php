@@ -46,7 +46,7 @@ if (!function_exists('hg_mobile_sd_youtube_id')) {
 if (!function_exists('hg_mobile_sd_character_card')) {
     function hg_mobile_sd_character_card(mysqli $link, array $character, ?int $played = null, ?int $total = null): void {
         $id = (int)($character['id'] ?? $character['pj_id'] ?? 0);
-        $href = hg_mobile_sd_url($link, 'fact_characters', '/characters', $id);
+        $href = hg_mobile_sd_url($link, 'public_fact_characters', '/characters', $id);
         $avatar = hg_character_avatar_url((string)($character['image_url'] ?? ''), (string)($character['gender'] ?? ''));
         ?>
         <a class="hg-mobile-character-card" href="<?= hg_mobile_sd_h($href) ?>">
@@ -67,7 +67,7 @@ if (!isset($link) || !($link instanceof mysqli)) {
 }
 
 $raw = hg_request_param($hgRequest, 'season');
-$seasonId = $raw !== '' ? (int)(resolve_pretty_id($link, 'dim_seasons', $raw) ?? 0) : 0;
+$seasonId = $raw !== '' ? (int)(resolve_pretty_id($link, 'public_dim_seasons', $raw) ?? 0) : 0;
 if ($seasonId <= 0) {
     hg_public_render_not_found('Temporada no encontrada', 'No se pudo localizar la temporada solicitada.');
     return;
@@ -124,7 +124,7 @@ if ($kind === 'temporada' && $number > 0) {
     $prevRow = hg_chapters_fetch_neighbor_season($link, $number, 'prev');
     if ($prevRow) {
         $seasonPrev = [
-            'href' => hg_mobile_sd_url($link, 'dim_seasons', '/seasons', (int)$prevRow['id']),
+            'href' => hg_mobile_sd_url($link, 'public_dim_seasons', '/seasons', (int)$prevRow['id']),
             'label' => 'Temporada ' . (int)$prevRow['season_number'],
             'title' => (string)($prevRow['name'] ?? ''),
         ];
@@ -133,7 +133,7 @@ if ($kind === 'temporada' && $number > 0) {
     $nextRow = hg_chapters_fetch_neighbor_season($link, $number, 'next');
     if ($nextRow) {
         $seasonNext = [
-            'href' => hg_mobile_sd_url($link, 'dim_seasons', '/seasons', (int)$nextRow['id']),
+            'href' => hg_mobile_sd_url($link, 'public_dim_seasons', '/seasons', (int)$nextRow['id']),
             'label' => 'Temporada ' . (int)$nextRow['season_number'],
             'title' => (string)($nextRow['name'] ?? ''),
         ];
@@ -199,7 +199,7 @@ if ($kind === 'temporada' && $number > 0) {
             <?php foreach ($chapters as $chapter): ?>
                 <?php
                     $chapterId = (int)($chapter['id'] ?? 0);
-                    $href = hg_mobile_sd_url($link, 'dim_chapters', '/chapters', $chapterId);
+                    $href = hg_mobile_sd_url($link, 'public_dim_chapters', '/chapters', $chapterId);
                     $code = $kind === 'temporada' ? sprintf('%dx%02d', $number, (int)$chapter['chapter_number']) : sprintf('%02d', (int)$chapter['chapter_number']);
                     $date = hg_mobile_sd_date($chapter['played_date'] ?? '');
                 ?>

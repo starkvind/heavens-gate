@@ -115,7 +115,7 @@ function hg_request_router_group_path(mysqli $link, array $query): ?string
     }
 
     if ($type === '2') {
-        $segment = hg_request_router_current_pretty_or_raw($link, 'dim_organizations', $item);
+        $segment = hg_request_router_current_pretty_or_raw($link, 'public_dim_organizations', $item);
         return '/organizations/' . rawurlencode($segment);
     }
 
@@ -123,13 +123,13 @@ function hg_request_router_group_path(mysqli $link, array $query): ?string
         return null;
     }
 
-    $groupSegment = hg_request_router_current_pretty_or_raw($link, 'dim_groups', $item);
+    $groupSegment = hg_request_router_current_pretty_or_raw($link, 'public_dim_groups', $item);
     $org = trim((string)($query['org'] ?? ''));
     if ($org === '') {
         return '/groups/' . rawurlencode($groupSegment);
     }
 
-    $orgSegment = hg_request_router_current_pretty_or_raw($link, 'dim_organizations', $org);
+    $orgSegment = hg_request_router_current_pretty_or_raw($link, 'public_dim_organizations', $org);
     return '/groups/' . rawurlencode($orgSegment) . '/' . rawurlencode($groupSegment);
 }
 
@@ -285,10 +285,10 @@ function hg_request_router_path_from_query(mysqli $link, array $query): ?string
             return '/talim';
         case 'temp':
             if (!isset($query['t'])) return '/seasons';
-            return '/seasons/' . rawurlencode(hg_request_router_current_pretty_or_raw($link, 'dim_seasons', (string)$query['t']));
+            return '/seasons/' . rawurlencode(hg_request_router_current_pretty_or_raw($link, 'public_dim_seasons', (string)$query['t']));
         case 'seechapter':
             if (!isset($query['t'])) return '/chapters';
-            return '/chapters/' . rawurlencode(hg_request_router_current_pretty_or_raw($link, 'dim_chapters', (string)$query['t']));
+            return '/chapters/' . rawurlencode(hg_request_router_current_pretty_or_raw($link, 'public_dim_chapters', (string)$query['t']));
         case 'biogroup':
             if (!isset($query['t'])) return '/characters/types';
             return '/characters/type/' . rawurlencode(hg_request_router_current_pretty_or_raw($link, 'dim_character_types', (string)$query['t']));
@@ -297,7 +297,7 @@ function hg_request_router_path_from_query(mysqli $link, array $query): ?string
             return '/characters/worlds/' . rawurlencode(hg_request_router_current_pretty_or_raw($link, 'dim_realities', (string)$query['t']));
         case 'org_chart':
             $orgValue = isset($query['org']) ? (string)$query['org'] : (string)($query['b'] ?? 'justicia-metalica');
-            return '/organizations/' . rawurlencode(hg_request_router_current_pretty_or_raw($link, 'dim_organizations', $orgValue)) . '/org-chart';
+            return '/organizations/' . rawurlencode(hg_request_router_current_pretty_or_raw($link, 'public_dim_organizations', $orgValue)) . '/org-chart';
         case 'chronicles':
             if (!isset($query['t'])) return '/chronicles';
             return '/chronicles/' . rawurlencode(hg_request_router_current_pretty_or_raw($link, 'dim_chronicles', (string)$query['t']));
@@ -306,7 +306,7 @@ function hg_request_router_path_from_query(mysqli $link, array $query): ?string
             return '/chronicles/' . rawurlencode(hg_request_router_current_pretty_or_raw($link, 'dim_chronicles', (string)$query['t'])) . '/image';
         case 'muestrabio':
             if (!isset($query['b'])) return '/characters';
-            return '/characters/' . rawurlencode(hg_request_router_current_pretty_or_raw($link, 'fact_characters', (string)$query['b']));
+            return '/characters/' . rawurlencode(hg_request_router_current_pretty_or_raw($link, 'public_fact_characters', (string)$query['b']));
         case 'seeplayer':
             if (!isset($query['b'])) return '/players';
             return '/players/' . rawurlencode(hg_request_router_current_pretty_or_raw($link, 'dim_players', (string)$query['b']));

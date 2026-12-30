@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../spoilers/queries.php';
 
 if (!function_exists('hg_soundtracks_fetch_for_object')) {
     function hg_soundtracks_fetch_for_object(mysqli $link, string $objectType, int $objectId): ?array
@@ -10,8 +11,8 @@ if (!function_exists('hg_soundtracks_fetch_for_object')) {
         $stmt = mysqli_prepare(
             $link,
             "SELECT bs.context_title, bs.title AS titulo_real, bs.artist, bs.youtube_url AS enlace
-             FROM bridge_soundtrack_links br
-             JOIN dim_soundtracks bs ON bs.id = br.soundtrack_id
+             FROM public_bridge_soundtrack_links br
+             JOIN public_dim_soundtracks bs ON bs.id = br.soundtrack_id
              WHERE br.object_type = ? AND br.object_id = ?
              ORDER BY bs.added_at DESC"
         );
@@ -38,7 +39,7 @@ if (!function_exists('hg_soundtracks_fetch_for_object')) {
         mysqli_free_result($result);
         mysqli_stmt_close($stmt);
 
-        return $rows;
+        return hg_spoilers_public_projection($link, $rows);
     }
 }
 
@@ -51,7 +52,7 @@ if (!function_exists('hg_soundtracks_fetch_catalog')) {
         $result = mysqli_query(
             $link,
             "SELECT id, context_title, artist, youtube_url, title, added_at
-             FROM dim_soundtracks
+             FROM public_dim_soundtracks
              ORDER BY {$order}"
         );
         if (!$result) {
@@ -63,6 +64,6 @@ if (!function_exists('hg_soundtracks_fetch_catalog')) {
             $rows[] = $row;
         }
         mysqli_free_result($result);
-        return $rows;
+        return hg_spoilers_public_projection($link, $rows);
     }
 }

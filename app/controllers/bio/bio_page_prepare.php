@@ -41,7 +41,7 @@ require_once __DIR__ . '/../../helpers/html_sanitizer.php';
 		// Datos de jugador y crónica
 			$bioPlayer	  = $dataResult["player_id"]; 	// Jugador al que pertenece el personaje.
 			$bioChronic	  = $dataResult["chronicle_id"]; // Crónica a la que pertenece el personaje.
-			$bioStatus	  = $dataResult["status"] ?? ""; 	// Estado legacy; puede no venir desde fact_characters.
+			$bioStatus	  = $dataResult["status"] ?? ""; 	// Estado legacy; puede no venir desde public_fact_characters.
 			$bioDethCaus  = $dataResult["death_description"] ?? ""; // Causa de la muerte.
 			$bioDeathDateRaw = (string)($dataResult["death_date"] ?? '');
 			$bioDeathDisplay = '';
@@ -85,7 +85,7 @@ require_once __DIR__ . '/../../helpers/html_sanitizer.php';
 
 		if ($bioHasSheet) { // <--- Inicio de comprobación si lleva hoja
 		// ================================================================== //
-		// Traits normalizados (bridge_characters_traits)
+		// Traits normalizados (public_bridge_characters_traits)
 			$traitValues = hg_characters_fetch_trait_values($link, (int)$characterId);
 
 			// Mapa trait_id por columna legacy (mismo mapping que migración)

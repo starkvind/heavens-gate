@@ -88,7 +88,7 @@ if ($characters === false) {
                             $charName = (string)($char['name'] ?? '');
                             $charAliasRaw = (string)($char['alias'] ?? '');
                             $charAlias = $charAliasRaw !== '' ? $charAliasRaw : (string)($char['name'] ?? '');
-                            $charHref = pretty_url($link, 'fact_characters', '/characters', $charId);
+                            $charHref = pretty_url($link, 'public_fact_characters', '/characters', $charId);
                         ?>
                         <?php hg_render_character_avatar_tile([
                             'href' => $charHref,

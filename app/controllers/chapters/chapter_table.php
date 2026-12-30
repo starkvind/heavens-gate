@@ -6,7 +6,7 @@ include("app/partials/main_nav_bar.php");
 header('Content-Type: text/html; charset=utf-8');
 if ($link) { mysqli_set_charset($link, "utf8mb4"); }
 
-$hasSeasonChronicle = hg_chapters_column_exists($link, 'dim_seasons', 'chronicle_id');
+$hasSeasonChronicle = hg_chapters_column_exists($link, 'public_dim_seasons', 'chronicle_id');
 $rows = hg_chapters_fetch_table_rows($link) ?? [];
 $pageSect = "Capítulos";
 ?>

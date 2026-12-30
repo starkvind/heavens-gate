@@ -71,8 +71,8 @@ if (!$organization) {
     hg_public_render_not_found('Organizacion no encontrada', 'No se encontro la organizacion solicitada.', true);
     return;
 }
-if (!hg_organizations_table_exists($link, 'dim_organization_departments') || !hg_organizations_table_exists($link, 'bridge_characters_org')) {
-    hg_public_render_error('Organigrama no preparado', 'Faltan las tablas dim_organization_departments y bridge_characters_org. Preparalas desde /talim?s=admin_org_chart_schema.', 500, true);
+if (!hg_organizations_table_exists($link, 'public_dim_organization_departments') || !hg_organizations_table_exists($link, 'public_bridge_characters_org')) {
+    hg_public_render_error('Organigrama no preparado', 'Faltan las tablas public_dim_organization_departments y public_bridge_characters_org. Preparalas desde /talim?s=admin_org_chart_schema.', 500, true);
     return;
 }
 
@@ -100,7 +100,7 @@ $rawRoles = hg_organizations_fetch_roles($link, $orgId);
 $rawRolesById = [];
 foreach ($rawRoles as &$row) {
     $row['avatar_url'] = hg_character_avatar_url($row['image_url'] ?? '', $row['gender'] ?? '');
-    $row['href'] = pretty_url($link, 'fact_characters', '/characters', (int)$row['character_id']);
+    $row['href'] = pretty_url($link, 'public_fact_characters', '/characters', (int)$row['character_id']);
     $rawRolesById[(int)$row['id']] = $row;
 }
 unset($row);

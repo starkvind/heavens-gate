@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../spoilers/queries.php';
 
 if (!function_exists('hg_parties_normalize_chronicle_ids')) {
     function hg_parties_normalize_chronicle_ids($value): array
@@ -31,7 +32,7 @@ if (!function_exists('hg_parties_fetch_active')) {
             $rows[(int)$row['id']]['characters'] = [];
         }
         mysqli_free_result($result);
-        return $rows;
+        return hg_spoilers_public_projection($link, $rows);
     }
 }
 
@@ -41,8 +42,8 @@ if (!function_exists('hg_parties_fetch_active_members')) {
         $sql = "SELECT c.id, c.party_id, c.base_char_id,
                        c.m_hp, c.m_rage, c.m_gnosis, c.m_glamour, c.m_mana, c.m_blood, c.m_wp,
                        c.alias AS nombre, p.image_url AS avatar
-                FROM fact_party_members c
-                JOIN fact_characters p ON p.id = c.base_char_id
+                FROM public_fact_party_members c
+                JOIN public_fact_characters p ON p.id = c.base_char_id
                 LEFT JOIN dim_parties hp ON c.party_id = hp.id
                 WHERE c.active = 1 AND hp.active = 1";
         $types = '';
@@ -73,7 +74,7 @@ if (!function_exists('hg_parties_fetch_active_members')) {
         while ($row = mysqli_fetch_assoc($result)) $rows[] = $row;
         mysqli_free_result($result);
         mysqli_stmt_close($stmt);
-        return $rows;
+        return hg_spoilers_public_projection($link, $rows);
     }
 }
 
@@ -82,13 +83,13 @@ if (!function_exists('hg_parties_fetch_resource_changes')) {
     {
         $result = mysqli_query(
             $link,
-            'SELECT party_member_id, resource, SUM(value) AS total FROM fact_party_members_changes GROUP BY party_member_id, resource'
+            'SELECT party_member_id, resource, SUM(value) AS total FROM public_fact_party_members_changes GROUP BY party_member_id, resource'
         );
         if (!$result) return null;
 
         $rows = [];
         while ($row = mysqli_fetch_assoc($result)) $rows[] = $row;
         mysqli_free_result($result);
-        return $rows;
+        return hg_spoilers_public_projection($link, $rows);
     }
 }

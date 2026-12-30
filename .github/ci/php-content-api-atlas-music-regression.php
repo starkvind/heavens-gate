@@ -8,14 +8,16 @@ function checkAtlas(bool $ok,string $label): void {
 }
 foreach (['maps','map_pois','map_areas','map_categories','soundtracks','soundtrack_links','timeline'] as $r) {
     [$sql,$types,$params]=hg_content_api_atlas_plan($r,0,"Arco de Corocotta' OR 1=1",2,4,[]);
-    checkAtlas(str_starts_with($sql,'SELECT ') && !str_contains($sql,"OR 1=1") && substr_count($sql,'?')===count($params) && strlen($types)===count($params) && array_slice($params,-2)===[3,4],$r.' safe search and paging');
+    checkAtlas(str_starts_with($sql,'SELECT ') && !str_contains($sql,"OR 1=1") && substr_count($sql,'?')===count($params) && strlen($types)===count($params) && !str_contains($sql,'LIMIT') && str_contains($sql,' AS _hg_search_0') && count(array_filter($params,static fn($value)=>$value!=="%Arco de Corocotta' OR 1=1%"))===0,$r.' safe search candidates before redacted paging');
+    [$sql,$types,$params]=hg_content_api_atlas_plan($r,0,'',2,4,[]);
+    checkAtlas(array_slice($params,-2)===[3,4] && str_contains($sql,'LIMIT ? OFFSET ?'),$r.' bounded unsearched paging');
     [$sql,$types,$params]=hg_content_api_atlas_plan($r,8,'',2,4,[]);
     checkAtlas($params===[8,1,0] && $types==='iii',$r.' bounded detail');
 }
 [$sql,$types,$params]=hg_content_api_atlas_plan('map_pois',0,'',25,0,['map_id'=>8,'category_id'=>2]);
 checkAtlas(str_contains($sql,'p.map_id = ?') && str_contains($sql,'p.category_id = ?') && $params===[8,2,26,0],'map filters');
 [$sql,$types,$params]=hg_content_api_atlas_plan('soundtracks',0,'',10,0,['object_type'=>'personaje','object_id'=>9]);
-checkAtlas(str_contains($sql,'JOIN fact_characters') && $params===['personaje',9,11,0],'song reverse links');
+checkAtlas(str_contains($sql,'JOIN public_fact_characters') && $params===['personaje',9,11,0],'song reverse links');
 [$sql]=hg_content_api_atlas_plan('timeline',1,'',10,0,[]);
 checkAtlas(str_contains($sql,'e.is_active=1'),'inactive event gate');
 checkAtlas(hg_content_api_atlas_filters('maps',0,['query'=>['map_id'=>'8']])===null,'incompatible filter');

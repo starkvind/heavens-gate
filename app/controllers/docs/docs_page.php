@@ -99,7 +99,7 @@ if (function_exists('hg_page_register_stylesheet')) {
                   $charId = (int)($char['id'] ?? 0);
                   $charName = (string)($char['name'] ?? '');
                   $charAlias = (string)($char['alias'] ?? '');
-                  $charHref = pretty_url($link, 'fact_characters', '/characters', $charId);
+                  $charHref = pretty_url($link, 'public_fact_characters', '/characters', $charId);
                   hg_render_character_avatar_tile([
                     'href' => $charHref,
                     'title' => $charName,

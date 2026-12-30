@@ -10,7 +10,7 @@ require_once __DIR__ . '/../helpers/pretty.php';
 function hg_pretty_request_normalize(mysqli $link, string $route, array $query, string $requestUri): array
 {
     $paramMap = [
-        'muestrabio' => ['b', 'fact_characters', '/characters'],
+        'muestrabio' => ['b', 'public_fact_characters', '/characters'],
         'biogroup' => ['t', 'dim_character_types', '/characters/type'],
         'chronicles' => ['t', 'dim_chronicles', '/chronicles'],
         'bio_chronicles' => ['t', 'dim_chronicles', '/chronicles'],
@@ -38,8 +38,8 @@ function hg_pretty_request_normalize(mysqli $link, string $route, array $query, 
         'sistemas' => ['b', 'dim_systems', '/systems'],
         'verforma' => ['b', 'dim_forms', '/systems/form'],
         'versistdetalle' => ['b', 'dim_breeds', '/systems/detail'],
-        'seechapter' => ['t', 'dim_chapters', '/chapters'],
-        'temp' => ['t', 'dim_seasons', '/seasons'],
+        'seechapter' => ['t', 'public_dim_chapters', '/chapters'],
+        'temp' => ['t', 'public_dim_seasons', '/seasons'],
         'timeline_event' => ['t', 'public_fact_timeline_events', '/timeline/event'],
         'maps_detail' => ['id', 'public_fact_map_pois', '/maps/poi'],
     ];
@@ -53,15 +53,15 @@ function hg_pretty_request_normalize(mysqli $link, string $route, array $query, 
     if ($route === 'seegroup' && isset($query['t'], $query['b'])) {
         $type = (string)$query['t'];
         if ($type === '1') {
-            $table = 'dim_groups';
+            $table = 'public_dim_groups';
             $base = '/groups';
             if (isset($query['org']) && trim((string)$query['org']) !== '') {
                 $orgRaw = trim((string)$query['org']);
-                $orgResolved = resolve_pretty_id($link, 'dim_organizations', $orgRaw);
+                $orgResolved = resolve_pretty_id($link, 'public_dim_organizations', $orgRaw);
                 $orgSegment = $orgRaw;
                 if ($orgResolved !== null) {
                     $query['org'] = (string)$orgResolved;
-                    $orgPretty = get_pretty_id($link, 'dim_organizations', (int)$orgResolved);
+                    $orgPretty = get_pretty_id($link, 'public_dim_organizations', (int)$orgResolved);
                     if ($orgPretty) {
                         $orgSegment = $orgPretty;
                     }
@@ -69,7 +69,7 @@ function hg_pretty_request_normalize(mysqli $link, string $route, array $query, 
                 $base = '/groups/' . rawurlencode($orgSegment);
             }
         } elseif ($type === '2') {
-            $table = 'dim_organizations';
+            $table = 'public_dim_organizations';
             $base = '/organizations';
         }
     }

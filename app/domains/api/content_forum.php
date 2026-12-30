@@ -24,10 +24,10 @@ function hg_content_api_forum_messages_sql(string $table, bool $search): string
     }
     return 'SELECT sm.id_msg AS id, sm.id_topic AS topic_id, sm.subject, sm.poster_name, sm.poster_time, sm.body, sm.id_member'
         . ' FROM ' . $table . ' sm'
-        . ' INNER JOIN fact_tools_topic_viewer ftv ON ftv.topic_id = sm.id_topic AND ftv.is_active = 1'
+        . ' INNER JOIN public_fact_tools_topic_viewer ftv ON ftv.topic_id = sm.id_topic AND ftv.is_active = 1'
         . ' WHERE sm.id_topic = ? AND sm.approved = 1'
         . ($search ? ' AND (sm.body LIKE ? OR sm.subject LIKE ?)' : '')
-        . ' ORDER BY sm.poster_time ASC, sm.id_msg ASC LIMIT ? OFFSET ?';
+        . ' ORDER BY sm.poster_time ASC, sm.id_msg ASC' . ($search ? '' : ' LIMIT ? OFFSET ?');
 }
 
 function hg_content_api_forum_fetch(mysqli $link, int $topicId, int $limit, int $offset, string $q): ?array
@@ -38,15 +38,15 @@ function hg_content_api_forum_fetch(mysqli $link, int $topicId, int $limit, int 
     if (!$stmt) return null;
     if ($q !== '') {
         $term = '%' . $q . '%';
-        $stmt->bind_param('issii', $topicId, $term, $term, $limit, $offset);
+        $stmt->bind_param('iss', $topicId, $term, $term);
     } else {
         $stmt->bind_param('iii', $topicId, $limit, $offset);
     }
     $stmt->execute();
     $result = $stmt->get_result();
     if (!$result) { $stmt->close(); return null; }
-    $items = [];
-    while ($row = $result->fetch_assoc()) $items[] = $row;
+    require_once __DIR__ . '/../spoilers/queries.php';
+    $items = $q !== '' ? hg_spoilers_search_rows($link,$result,[$q],$limit,$offset,['body','subject']) : hg_spoilers_public_projection($link,$result->fetch_all(MYSQLI_ASSOC));
     $result->free();
     $stmt->close();
     return $items;

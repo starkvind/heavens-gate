@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../spoilers/queries.php';
 
 if (!function_exists('hg_dice_normalize_int_csv')) {
     function hg_dice_normalize_int_csv($csv): string
@@ -62,7 +63,7 @@ if (!function_exists('hg_dice_fetch_pj_list')) {
         $excluded = hg_dice_normalize_int_csv($excludedChronicles);
         $whereChronicle = $excluded !== '' ? " AND c.chronicle_id NOT IN ({$excluded})" : '';
         $sql = "SELECT c.id, c.name, c.chronicle_id, ch.name AS chronicle_name
-                FROM fact_characters c
+                FROM public_fact_characters c
                 LEFT JOIN dim_chronicles ch ON ch.id = c.chronicle_id
                 WHERE LOWER(c.character_kind) = 'pj'{$whereChronicle}
                 ORDER BY c.name ASC";
@@ -80,7 +81,7 @@ if (!function_exists('hg_dice_fetch_pj_list')) {
             ];
         }
         mysqli_free_result($result);
-        return $rows;
+        return hg_spoilers_public_projection($link, $rows);
     }
 }
 
@@ -93,7 +94,7 @@ if (!function_exists('hg_dice_fetch_pj')) {
         $stmt = mysqli_prepare(
             $link,
             "SELECT c.id, c.name, c.chronicle_id, ch.name AS chronicle_name
-             FROM fact_characters c
+             FROM public_fact_characters c
              LEFT JOIN dim_chronicles ch ON ch.id = c.chronicle_id
              WHERE c.id = ? AND LOWER(c.character_kind) = 'pj'
              LIMIT 1"
@@ -109,7 +110,7 @@ if (!function_exists('hg_dice_fetch_pj')) {
             mysqli_free_result($result);
         }
         mysqli_stmt_close($stmt);
-        return $row ?: null;
+        return hg_spoilers_public_projection($link, $row ?: null);
     }
 }
 
@@ -148,7 +149,7 @@ if (!function_exists('hg_dice_fetch_pj_roll_profiles')) {
         $result = mysqli_query(
             $link,
             "SELECT b.character_id, t.id AS trait_id, t.name, t.kind, b.value
-             FROM bridge_characters_traits b
+             FROM public_bridge_characters_traits b
              JOIN dim_traits t ON t.id = b.trait_id
              WHERE b.character_id IN ({$idSql})
                AND t.kind IN ('Atributos','Talentos','Técnicas','Tecnicas','Conocimientos','Trasfondos')
@@ -187,7 +188,7 @@ if (!function_exists('hg_dice_fetch_pj_roll_profiles')) {
         $result = mysqli_query(
             $link,
             "SELECT r.character_id, d.id AS resource_id, d.name, r.value_permanent, r.value_temporary
-             FROM bridge_characters_system_resources r
+             FROM public_bridge_characters_system_resources r
              JOIN dim_systems_resources d ON d.id = r.resource_id
              WHERE r.character_id IN ({$idSql})
                AND LOWER(d.kind) = 'estado'
@@ -252,7 +253,7 @@ if (!function_exists('hg_dice_fetch_roll')) {
             mysqli_free_result($result);
         }
         mysqli_stmt_close($stmt);
-        return $row ?: null;
+        return hg_spoilers_public_projection($link, $row ?: null);
     }
 }
 
@@ -381,7 +382,7 @@ if (!function_exists('hg_dice_fetch_roll_history')) {
             $rows[] = $row;
         }
         mysqli_free_result($result);
-        return $rows;
+        return hg_spoilers_public_projection($link, $rows);
     }
 }
 
@@ -405,6 +406,6 @@ if (!function_exists('hg_dice_fetch_recent_rolls')) {
             $rows[] = $row;
         }
         mysqli_free_result($result);
-        return $rows;
+        return hg_spoilers_public_projection($link, $rows);
     }
 }

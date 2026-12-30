@@ -203,7 +203,7 @@ $nextHrefKey = $nextEvent ? hg_ev_event_url($nextEvent) : '';
             <div class="power-card__desc-body">
                 <div class="event-char-grid">
                     <?php foreach ($participants as $row):
-                        $href = pretty_url($link, 'fact_characters', '/characters', (int)$row['id']);
+                        $href = pretty_url($link, 'public_fact_characters', '/characters', (int)$row['id']);
                         $avatar = function_exists('hg_character_avatar_url')
                             ? hg_character_avatar_url((string)($row['image_url'] ?? ''), (string)($row['gender'] ?? ''))
                             : '/img/ui/avatar/avatar_nadie_3.webp';
@@ -248,7 +248,7 @@ $nextHrefKey = $nextEvent ? hg_ev_event_url($nextEvent) : '';
                         <div class="event-rel-group-title"><?= hg_ev_h($seasonHeader) ?></div>
                         <div class="event-rel-items event-rel-items--chapters">
                             <?php foreach ($seasonChapters as $row):
-                                $href = pretty_url($link, 'dim_chapters', '/chapters', (int)$row['id']);
+                                $href = pretty_url($link, 'public_dim_chapters', '/chapters', (int)$row['id']);
                                 $chapterKind = trim((string)($row['season_kind'] ?? 'temporada'));
                                 if ($chapterKind === 'temporada') {
                                     $chapterCode = ((int)$row['season_number']) . 'x' . str_pad((string)(int)$row['chapter_number'], 2, '0', STR_PAD_LEFT);

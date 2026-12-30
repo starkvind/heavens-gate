@@ -457,6 +457,7 @@ if ($ajaxSaveDelete) {
 			<td><?= h(type_name($types, $r['item_type_id'] ?? 0)) ?></td>
 			<td><?= h(origin_name($origins, $r['bibliography_id'] ?? 0)) ?></td>
 			<td class="adm-cell-actions"><div class="adm-actions-inline">
+                <?= hg_admin_entity_visibility_switch('item',(int)$r['id']) ?>
 				<button class="btn adm-icon-btn" type="button" data-edit="<?= (int)$r['id'] ?>" aria-label="Editar" title="Editar">✏</button>
 				<button class="btn btn-red adm-icon-btn" type="button" data-del="<?= (int)$r['id'] ?>" aria-label="Borrar" title="Borrar">🗑</button>
 				</div></td>
@@ -666,11 +667,12 @@ function renderRows(rows){
 			+ '<td>' + esc(r.name || '') + '</td>'
 			+ '<td>' + esc(typeName) + '</td>'
 			+ '<td>' + esc(originName) + '</td>'
-			+ '<td><button class="btn adm-icon-btn" type="button" data-edit="' + id + '" aria-label="Editar" title="Editar">✏</button> '
+			+ '<td>' + (window.HGEntityVisibility?.markup('item',id) || '') + '<button class="btn adm-icon-btn" type="button" data-edit="' + id + '" aria-label="Editar" title="Editar">✏</button> '
 			+ '<button class="btn btn-red adm-icon-btn" type="button" data-del="' + id + '" aria-label="Borrar" title="Borrar">🗑</button></td>'
 			+ '</tr>';
 	});
 	tbody.innerHTML = html;
+	window.HGEntityVisibility?.refresh(tbody);
 	bindRows();
 }
 

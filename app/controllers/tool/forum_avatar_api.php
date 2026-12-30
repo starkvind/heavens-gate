@@ -82,7 +82,7 @@ if (trim($msg) === '') {
 }
 
 if ($characterId > 0) {
-    $character = hg_characters_fetch_lookup($link, 'fact_characters', $characterId, ['id']);
+    $character = hg_characters_fetch_lookup($link, 'public_fact_characters', $characterId, ['id']);
     if (!$character) {
         hg_tool_api_error('Character not found.', 404);
         return;

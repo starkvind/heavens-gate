@@ -215,7 +215,7 @@ $characterLabel = hg_ch_count_label($characterCount, 'personaje', 'personajes');
                         $seasonNumber = (int)($seasonRow['season_number'] ?? 0);
                         $seasonName = (string)($seasonRow['name'] ?? '');
                         $seasonDesc = (string)($seasonRow['description'] ?? '');
-                        $seasonHref = pretty_url($link, 'dim_seasons', '/seasons', $seasonId);
+                        $seasonHref = pretty_url($link, 'public_dim_seasons', '/seasons', $seasonId);
                         $seasonBadge = hg_ch_kind_badge($seasonKind, $seasonNumber);
                         $seasonChapterCount = (int)($seasonRow['chapter_count'] ?? 0);
                         [$seasonStatusText, $seasonStatusClass] = hg_ch_status_meta((int)($seasonRow['finished'] ?? 0));
@@ -264,7 +264,7 @@ $characterLabel = hg_ch_count_label($characterCount, 'personaje', 'personajes');
                             $memberName = (string)($member['name'] ?? '');
                             $memberStatus = trim((string)($member['status'] ?? ''));
                             $memberAffiliation = hg_ch_affiliation_label((string)($member['organizations'] ?? ''), (string)($member['groups'] ?? ''));
-                            $memberHref = pretty_url($link, 'fact_characters', '/characters', $memberId);
+                            $memberHref = pretty_url($link, 'public_fact_characters', '/characters', $memberId);
                         ?>
                         <tr>
                             <td><a href="<?= hg_ch_h($memberHref) ?>"><?= hg_ch_h($memberName) ?></a></td>

@@ -29,10 +29,10 @@ if (!function_exists('hg_mobile_ogd_group_url')) {
     function hg_mobile_ogd_group_url(mysqli $link, int $organizationId, int $groupId): string
     {
         if ($organizationId <= 0) {
-            return hg_mobile_ogd_url($link, 'dim_groups', '/groups', $groupId);
+            return hg_mobile_ogd_url($link, 'public_dim_groups', '/groups', $groupId);
         }
-        $orgPath = (string)parse_url(hg_mobile_ogd_url($link, 'dim_organizations', '/organizations', $organizationId), PHP_URL_PATH);
-        $groupPath = (string)parse_url(hg_mobile_ogd_url($link, 'dim_groups', '/groups', $groupId), PHP_URL_PATH);
+        $orgPath = (string)parse_url(hg_mobile_ogd_url($link, 'public_dim_organizations', '/organizations', $organizationId), PHP_URL_PATH);
+        $groupPath = (string)parse_url(hg_mobile_ogd_url($link, 'public_dim_groups', '/groups', $groupId), PHP_URL_PATH);
         return '/groups/' . rawurlencode(basename($orgPath)) . '/' . rawurlencode(basename($groupPath));
     }
 }
@@ -51,7 +51,7 @@ if (!function_exists('hg_mobile_ogd_character_card')) {
     function hg_mobile_ogd_character_card(mysqli $link, array $character): void
     {
         $id = (int)($character['id'] ?? 0);
-        $href = hg_mobile_ogd_url($link, 'fact_characters', '/characters', $id);
+        $href = hg_mobile_ogd_url($link, 'public_fact_characters', '/characters', $id);
         $avatar = hg_character_avatar_url((string)($character['image_url'] ?? ''), (string)($character['gender'] ?? ''));
         ?>
         <a class="hg-mobile-character-card" href="<?= hg_mobile_ogd_h($href) ?>">
@@ -96,9 +96,9 @@ if ($type === 2) {
 }
 
 if ($type === 1) {
-    $id = hg_mobile_ogd_resolve($link, 'dim_groups', $rawId);
+    $id = hg_mobile_ogd_resolve($link, 'public_dim_groups', $rawId);
 } elseif ($type === 2) {
-    $id = hg_mobile_ogd_resolve($link, 'dim_organizations', $rawId);
+    $id = hg_mobile_ogd_resolve($link, 'public_dim_organizations', $rawId);
 } else {
     hg_public_render_not_found('Ficha no encontrada', 'El tipo solicitado no existe.');
     return;
@@ -120,7 +120,7 @@ if ($type === 2) {
     $metaTitle = $name . " | Organizaciones | Heaven's Gate";
     $metaDescription = trim(strip_tags((string)($item['description'] ?? '')));
     $orgChartHref = hg_relationship_archive_org_chart_available($link, $id)
-        ? rtrim(hg_mobile_ogd_url($link, 'dim_organizations', '/organizations', $id), '/') . '/org-chart'
+        ? rtrim(hg_mobile_ogd_url($link, 'public_dim_organizations', '/organizations', $id), '/') . '/org-chart'
         : '';
 
     $activeGroups = hg_relationship_mobile_fetch_organization_groups($link, $id, true) ?? [];
@@ -198,7 +198,7 @@ if ($type === 2) {
     return;
 }
 
-$preferredOrgId = hg_mobile_ogd_resolve($link, 'dim_organizations', $preferredOrgRaw);
+$preferredOrgId = hg_mobile_ogd_resolve($link, 'public_dim_organizations', $preferredOrgRaw);
 $item = hg_relationship_mobile_fetch_group($link, $id);
 if (!$item) {
     hg_public_render_not_found('Grupo no encontrado', 'No se pudo localizar el grupo solicitado.');
@@ -226,7 +226,7 @@ $oldMembers = hg_relationship_mobile_fetch_group_members($link, $id, true, $excl
         <h1><?= hg_mobile_ogd_h($name) ?></h1>
         <div class="hg-mobile-fact-grid">
             <?php if ($organizationId > 0): ?>
-                <div><span>Organizacion</span><strong><a href="<?= hg_mobile_ogd_h(hg_mobile_ogd_url($link, 'dim_organizations', '/organizations', $organizationId)) ?>"><?= hg_mobile_ogd_h($organization['name'] ?? '') ?></a></strong></div>
+                <div><span>Organizacion</span><strong><a href="<?= hg_mobile_ogd_h(hg_mobile_ogd_url($link, 'public_dim_organizations', '/organizations', $organizationId)) ?>"><?= hg_mobile_ogd_h($organization['name'] ?? '') ?></a></strong></div>
             <?php endif; ?>
             <?php if (!empty($item['chronicle_name'])): ?><div><span>Cronica</span><strong><?= hg_mobile_ogd_h($item['chronicle_name']) ?></strong></div><?php endif; ?>
             <?php if (!empty($item['totem_name'])): ?><div><span>Totem</span><strong><?= hg_mobile_ogd_h($item['totem_name']) ?></strong></div><?php endif; ?>

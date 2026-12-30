@@ -289,6 +289,7 @@ var DEFAULT_STATUS_ID = parseInt(BOOT.DEFAULT_STATUS_ID || 0, 10) || 0;
         var nextPager = doc.getElementById('charactersPager');
         if (!nextBody || !nextPager) throw new Error('No se pudo cargar el listado parcial');
         tableBody.innerHTML = nextBody.innerHTML;
+        window.HGEntityVisibility?.refresh(tableBody);
         pagerWrap.innerHTML = nextPager.innerHTML;
         var nextBoot = extractBootFromDoc(doc);
         applyBootData(nextBoot);

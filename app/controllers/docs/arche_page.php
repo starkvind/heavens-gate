@@ -42,7 +42,7 @@ if ($natureOwners || $demeanorOwners) {
         if (!$owners) continue;
         echo "<div class='owners-section-title'>{$label}</div><div class='grupoBioClan'><div class='contenidoAfiliacion'>";
         foreach ($owners as $o) {
-            $oid=(int)($o['id']??0);$name=(string)($o['name']??'');$href=pretty_url($link,'fact_characters','/characters',$oid);
+            $oid=(int)($o['id']??0);$name=(string)($o['name']??'');$href=pretty_url($link,'public_fact_characters','/characters',$oid);
             hg_render_character_avatar_tile(['href'=>$href,'title'=>$name,'name'=>$name,'alias'=>(string)($o['alias']??''),'character_id'=>$oid,'image_url'=>(string)($o['image_url']??''),'gender'=>(string)($o['gender']??''),'status'=>(string)($o['status']??''),'character_kind'=>hg_character_kind_from_row($o),'target_blank'=>true]);
         }
         echo '</div></div><p align="right">Personajes (' . $label . '): ' . count($owners) . '</p>';

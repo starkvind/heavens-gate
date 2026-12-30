@@ -118,7 +118,7 @@ if ($resultQueryRite) {
                 $oid = (int)($o['id'] ?? 0);
                 $name = (string)($o['nombre'] ?? '');
                 $alias = (string)($o['alias'] ?? '');
-                $href = pretty_url($link, 'fact_characters', '/characters', $oid);
+                $href = pretty_url($link, 'public_fact_characters', '/characters', $oid);
                 hg_render_character_avatar_tile([
                     'href' => $href,
                     'title' => $name,

@@ -1,4 +1,4 @@
-﻿<?php
+<?php
 	if (!isset($link) || !($link instanceof mysqli)) {
 		include(__DIR__ . '/../helpers/db_connection.php');
 	}
@@ -270,7 +270,7 @@
 				<div class='renglonMenu menuSeparator'>&nbsp;</div>
                 <?php
                     // ConexiÃ³n a la base de datos usando MySQLi
-                    $consulta = "SELECT id, name, season_number AS numero, finished, season_kind FROM dim_seasons WHERE season_kind IN ('temporada','inciso','especial') ORDER BY FIELD(season_kind, 'temporada','inciso','especial'), sort_order";
+                    $consulta = "SELECT id, name, season_number AS numero, finished, season_kind FROM public_dim_seasons WHERE season_kind IN ('temporada','inciso','especial') ORDER BY FIELD(season_kind, 'temporada','inciso','especial'), sort_order";
                     $stmt = mysqli_prepare($link, $consulta);
                     mysqli_stmt_execute($stmt);
                     $result = mysqli_stmt_get_result($stmt);
@@ -307,7 +307,7 @@
 						}
 						// nombreTemporada
 						$hrefTemporada = function_exists('pretty_url')
-							? pretty_url($link, 'dim_seasons', '/seasons', (int)$idTemporada)
+							? pretty_url($link, 'public_dim_seasons', '/seasons', (int)$idTemporada)
 							: ('/seasons/' . (int)$idTemporada);
 						$statusClass = ($historiaCheck === '') ? ' menu-season-row--nostatus' : '';
                         echo "<a href='" . h($hrefTemporada) . "' title='{$tituloTemp}'>

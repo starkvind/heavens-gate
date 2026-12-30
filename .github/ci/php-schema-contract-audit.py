@@ -60,9 +60,9 @@ for table in required_character_sheet_tables:
 # sheets. Omitting these current tables makes the shared chapter query return
 # [] before contacting MariaDB, hiding chapters on desktop and mobile (#16).
 required_chapter_tables = (
-    'bridge_chapters_characters',
-    'dim_chapters',
-    'dim_seasons',
+    'public_bridge_chapters_characters',
+    'public_dim_chapters',
+    'public_dim_seasons',
 )
 for table in required_chapter_tables:
     token = f"'{table}' => true"
@@ -70,8 +70,8 @@ for table in required_chapter_tables:
         errors.append(f'character chapter participation missing canonical table: {table}')
 
 required_chapter_columns = (
-    "'dim_chapters' => ['season_id']",
-    "'dim_seasons' => ['season_kind']",
+    "'public_dim_chapters' => ['season_id']",
+    "'public_dim_seasons' => ['season_kind']",
 )
 for token in required_chapter_columns:
     if token not in character_queries:

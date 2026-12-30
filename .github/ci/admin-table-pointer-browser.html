@@ -18,7 +18,7 @@ iframe { display:block; border:0; height:600px; }
 <script src="../../assets/js/hg-admin-dense-tables.js" defer></script>
 </head>
 <body id="mainBody" class="route-admin">
-<div class="adm-table-scroll">
+<div class="adm-table-scroll" style="display:none">
 <table id="tablePointerFixture"><thead><tr><th>ID</th><th>Nombre</th><th>Sistema</th><th>Origen</th><th>Acciones</th></tr></thead>
 <tbody><tr><td>1</td><td>Nombre sintético suficientemente largo</td><td>Sistema</td><td>Origen</td><td><button type="button" data-edit="1">Editar</button><button type="button">Borrar</button></td></tr></tbody>
 </table>
@@ -74,6 +74,10 @@ iframe { display:block; border:0; height:600px; }
     check('editor_explicit_color_preserved', getComputedStyle(document.querySelector('.jodit-wysiwyg span')).color === 'rgb(255, 0, 0)');
     const wrapper = document.querySelector('.adm-table-scroll');
     const button = document.querySelector('[data-edit]');
+    wrapper.style.display = '';
+    window.HGAdminDenseTables.refresh();
+    await tick();
+    check('revealed_table_pointer', hit(button));
     check('table_initialized', document.querySelector('table').dataset.admDenseReady === '1');
     for (const fraction of [0, 0.5, 1]) {
       wrapper.scrollLeft = fraction * (wrapper.scrollWidth - wrapper.clientWidth);

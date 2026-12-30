@@ -1,13 +1,14 @@
 <?php
+require_once __DIR__ . '/../spoilers/queries.php';
 
 if (!function_exists('hg_chronicles_has_column')) {
     function hg_chronicles_has_column(mysqli $link, string $table, string $column): bool
     {
         static $schema = [
-            'dim_chapters' => ['season_id'],
+            'public_dim_chapters' => ['season_id'],
             'dim_chronicles' => ['description', 'image_url', 'pretty_id', 'sort_order'],
-            'dim_seasons' => ['chronicle_id', 'description', 'finished', 'pretty_id', 'season_kind', 'sort_order'],
-            'fact_characters' => ['chronicle_id', 'gender', 'image_url', 'status_id'],
+            'public_dim_seasons' => ['chronicle_id', 'description', 'finished', 'pretty_id', 'season_kind', 'sort_order'],
+            'public_fact_characters' => ['chronicle_id', 'gender', 'image_url', 'status_id'],
         ];
         return isset($schema[$table]) && in_array($column, $schema[$table], true);
     }
@@ -42,8 +43,8 @@ if (!function_exists('hg_chronicles_schema')) {
             'chronicle_description' => hg_chronicles_has_column($link, 'dim_chronicles', 'description'),
             'chronicle_sort' => hg_chronicles_has_column($link, 'dim_chronicles', 'sort_order'),
             'chronicle_image' => hg_chronicles_has_column($link, 'dim_chronicles', 'image_url'),
-            'season_chronicle' => hg_chronicles_has_column($link, 'dim_seasons', 'chronicle_id'),
-            'character_chronicle' => hg_chronicles_has_column($link, 'fact_characters', 'chronicle_id'),
+            'season_chronicle' => hg_chronicles_has_column($link, 'public_dim_seasons', 'chronicle_id'),
+            'character_chronicle' => hg_chronicles_has_column($link, 'public_fact_characters', 'chronicle_id'),
         ];
     }
 }
@@ -55,9 +56,9 @@ if (!function_exists('hg_chronicles_fetch_catalog')) {
         $descExpr = !empty($schema['chronicle_description']) ? "COALESCE(ch.description, '')" : "''";
         $sortExpr = !empty($schema['chronicle_sort']) ? 'COALESCE(ch.sort_order, 999999)' : '999999';
         $imageExpr = !empty($schema['chronicle_image']) ? "COALESCE(ch.image_url, '')" : "''";
-        $seasonJoin = !empty($schema['season_chronicle']) ? 'LEFT JOIN dim_seasons s ON s.chronicle_id = ch.id' : '';
+        $seasonJoin = !empty($schema['season_chronicle']) ? 'LEFT JOIN public_dim_seasons s ON s.chronicle_id = ch.id' : '';
         $seasonCount = !empty($schema['season_chronicle']) ? 'COUNT(DISTINCT s.id)' : '0';
-        $characterJoin = !empty($schema['character_chronicle']) ? 'LEFT JOIN fact_characters fc ON fc.chronicle_id = ch.id' : '';
+        $characterJoin = !empty($schema['character_chronicle']) ? 'LEFT JOIN public_fact_characters fc ON fc.chronicle_id = ch.id' : '';
         $characterCount = !empty($schema['character_chronicle']) ? 'COUNT(DISTINCT fc.id)' : '0';
 
         $sql = "SELECT ch.id, {$prettyExpr} AS pretty_id, ch.name, {$descExpr} AS description,
@@ -98,7 +99,7 @@ if (!function_exists('hg_chronicles_fetch_catalog')) {
         while ($row = mysqli_fetch_assoc($result)) $rows[] = $row;
         mysqli_free_result($result);
         mysqli_stmt_close($stmt);
-        return $rows;
+        return hg_spoilers_public_projection($link, $rows);
     }
 }
 
@@ -121,22 +122,22 @@ if (!function_exists('hg_chronicles_fetch_one')) {
         $row = $result ? (mysqli_fetch_assoc($result) ?: null) : null;
         if ($result) mysqli_free_result($result);
         mysqli_stmt_close($stmt);
-        return $row;
+        return hg_spoilers_public_projection($link, $row);
     }
 }
 
 if (!function_exists('hg_chronicles_fetch_seasons')) {
     function hg_chronicles_fetch_seasons(mysqli $link, int $chronicleId): array
     {
-        if ($chronicleId <= 0 || !hg_chronicles_has_column($link, 'dim_seasons', 'chronicle_id')) return [];
+        if ($chronicleId <= 0 || !hg_chronicles_has_column($link, 'public_dim_seasons', 'chronicle_id')) return [];
 
-        $prettyExpr = hg_chronicles_has_column($link, 'dim_seasons', 'pretty_id') ? "COALESCE(s.pretty_id, '')" : "''";
-        $descExpr = hg_chronicles_has_column($link, 'dim_seasons', 'description') ? "COALESCE(s.description, '')" : "''";
-        $kindExpr = hg_chronicles_has_column($link, 'dim_seasons', 'season_kind') ? "COALESCE(s.season_kind, 'temporada')" : "'temporada'";
-        $finishedExpr = hg_chronicles_has_column($link, 'dim_seasons', 'finished') ? 'COALESCE(s.finished, 0)' : '0';
-        $sortExpr = hg_chronicles_has_column($link, 'dim_seasons', 'sort_order') ? 'COALESCE(s.sort_order, 999999)' : '999999';
-        $chapterCountExpr = hg_chronicles_has_column($link, 'dim_chapters', 'season_id')
-            ? '(SELECT COUNT(*) FROM dim_chapters c WHERE c.season_id = s.id)'
+        $prettyExpr = hg_chronicles_has_column($link, 'public_dim_seasons', 'pretty_id') ? "COALESCE(s.pretty_id, '')" : "''";
+        $descExpr = hg_chronicles_has_column($link, 'public_dim_seasons', 'description') ? "COALESCE(s.description, '')" : "''";
+        $kindExpr = hg_chronicles_has_column($link, 'public_dim_seasons', 'season_kind') ? "COALESCE(s.season_kind, 'temporada')" : "'temporada'";
+        $finishedExpr = hg_chronicles_has_column($link, 'public_dim_seasons', 'finished') ? 'COALESCE(s.finished, 0)' : '0';
+        $sortExpr = hg_chronicles_has_column($link, 'public_dim_seasons', 'sort_order') ? 'COALESCE(s.sort_order, 999999)' : '999999';
+        $chapterCountExpr = hg_chronicles_has_column($link, 'public_dim_chapters', 'season_id')
+            ? '(SELECT COUNT(*) FROM public_dim_chapters c WHERE c.season_id = s.id)'
             : '0';
 
         $stmt = mysqli_prepare(
@@ -144,7 +145,7 @@ if (!function_exists('hg_chronicles_fetch_seasons')) {
             "SELECT s.id, {$prettyExpr} AS pretty_id, s.name, {$descExpr} AS description,
                     s.season_number, {$kindExpr} AS season_kind, {$finishedExpr} AS finished,
                     {$sortExpr} AS sort_order, {$chapterCountExpr} AS chapter_count
-             FROM dim_seasons s
+             FROM public_dim_seasons s
              WHERE s.chronicle_id = ?
              ORDER BY
                 CASE {$kindExpr}
@@ -166,27 +167,27 @@ if (!function_exists('hg_chronicles_fetch_seasons')) {
             mysqli_free_result($result);
         }
         mysqli_stmt_close($stmt);
-        return $rows;
+        return hg_spoilers_public_projection($link, $rows);
     }
 }
 
 if (!function_exists('hg_chronicles_fetch_members')) {
     function hg_chronicles_fetch_members(mysqli $link, int $chronicleId): array
     {
-        if ($chronicleId <= 0 || !hg_chronicles_has_column($link, 'fact_characters', 'chronicle_id')) return [];
+        if ($chronicleId <= 0 || !hg_chronicles_has_column($link, 'public_fact_characters', 'chronicle_id')) return [];
         $stmt = mysqli_prepare(
             $link,
             "SELECT p.id, p.name, COALESCE(dcs.label, '') AS status,
                     GROUP_CONCAT(DISTINCT o.name ORDER BY o.name SEPARATOR ', ') AS organizations,
                     GROUP_CONCAT(DISTINCT g.name ORDER BY g.name SEPARATOR ', ') AS groups
-             FROM fact_characters p
+             FROM public_fact_characters p
              LEFT JOIN dim_character_status dcs ON dcs.id = p.status_id
-             LEFT JOIN bridge_characters_organizations bco
+             LEFT JOIN public_bridge_characters_organizations bco
                 ON bco.character_id = p.id AND (bco.is_active = 1 OR bco.is_active IS NULL)
-             LEFT JOIN dim_organizations o ON o.id = bco.organization_id
-             LEFT JOIN bridge_characters_groups bcg
+             LEFT JOIN public_dim_organizations o ON o.id = bco.organization_id
+             LEFT JOIN public_bridge_characters_groups bcg
                 ON bcg.character_id = p.id AND (bcg.is_active = 1 OR bcg.is_active IS NULL)
-             LEFT JOIN dim_groups g ON g.id = bcg.group_id
+             LEFT JOIN public_dim_groups g ON g.id = bcg.group_id
              WHERE p.chronicle_id = ?
              GROUP BY p.id, p.name, COALESCE(dcs.label, '')
              ORDER BY p.name ASC"
@@ -201,24 +202,24 @@ if (!function_exists('hg_chronicles_fetch_members')) {
             mysqli_free_result($result);
         }
         mysqli_stmt_close($stmt);
-        return $rows;
+        return hg_spoilers_public_projection($link, $rows);
     }
 }
 
 if (!function_exists('hg_chronicles_fetch_mobile_members')) {
     function hg_chronicles_fetch_mobile_members(mysqli $link, int $chronicleId): array
     {
-        if ($chronicleId <= 0 || !hg_chronicles_has_column($link, 'fact_characters', 'chronicle_id')) return [];
-        $imageExpr = hg_chronicles_has_column($link, 'fact_characters', 'image_url') ? "COALESCE(p.image_url, '')" : "''";
-        $genderExpr = hg_chronicles_has_column($link, 'fact_characters', 'gender') ? "COALESCE(p.gender, '')" : "''";
-        $hasStatus = hg_chronicles_has_column($link, 'fact_characters', 'status_id') && hg_chronicles_has_table($link, 'dim_character_status');
+        if ($chronicleId <= 0 || !hg_chronicles_has_column($link, 'public_fact_characters', 'chronicle_id')) return [];
+        $imageExpr = hg_chronicles_has_column($link, 'public_fact_characters', 'image_url') ? "COALESCE(p.image_url, '')" : "''";
+        $genderExpr = hg_chronicles_has_column($link, 'public_fact_characters', 'gender') ? "COALESCE(p.gender, '')" : "''";
+        $hasStatus = hg_chronicles_has_column($link, 'public_fact_characters', 'status_id') && hg_chronicles_has_table($link, 'dim_character_status');
         $statusJoin = $hasStatus ? 'LEFT JOIN dim_character_status dcs ON dcs.id = p.status_id' : '';
         $statusExpr = $hasStatus ? "COALESCE(dcs.label, '')" : "''";
 
         $stmt = mysqli_prepare(
             $link,
             "SELECT p.id, p.name, {$imageExpr} AS image_url, {$genderExpr} AS gender, {$statusExpr} AS status
-             FROM fact_characters p
+             FROM public_fact_characters p
              {$statusJoin}
              WHERE p.chronicle_id = ?
              ORDER BY p.name ASC, p.id ASC"
@@ -236,7 +237,7 @@ if (!function_exists('hg_chronicles_fetch_mobile_members')) {
             mysqli_free_result($result);
         }
         mysqli_stmt_close($stmt);
-        return $rows;
+        return hg_spoilers_public_projection($link, $rows);
     }
 }
 
@@ -286,6 +287,6 @@ if (!function_exists('hg_chronicles_fetch_image_row')) {
         $row = $result ? (mysqli_fetch_assoc($result) ?: null) : null;
         if ($result) mysqli_free_result($result);
         mysqli_stmt_close($stmt);
-        return $row;
+        return hg_spoilers_public_projection($link, $row);
     }
 }

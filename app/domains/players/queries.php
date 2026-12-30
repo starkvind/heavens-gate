@@ -38,7 +38,7 @@ if (!function_exists('hg_players_fetch_catalog')) {
                 COALESCE(p.description, '') AS player_description,
                 COUNT(DISTINCT c.id) AS player_characters
             FROM dim_players p
-            LEFT JOIN fact_characters c ON c.player_id = p.id {$chronicleJoin}
+            LEFT JOIN public_fact_characters c ON c.player_id = p.id {$chronicleJoin}
             WHERE p.show_in_catalog = 1
             GROUP BY p.id, p.pretty_id, p.name, p.surname, p.picture, p.description
             ORDER BY {$order}
@@ -117,7 +117,7 @@ if (!function_exists('hg_players_fetch_characters')) {
                 COALESCE(dcs.label, '') AS status,
                 c.status_id,
                 {$characterKindSql} AS character_kind
-            FROM fact_characters c
+            FROM public_fact_characters c
             LEFT JOIN dim_character_status dcs ON dcs.id = c.status_id
             WHERE c.player_id = ? {$chronicleWhere}
             ORDER BY {$order}

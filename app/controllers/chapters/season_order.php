@@ -60,7 +60,7 @@ if (!hg_runtime_require_db($link, 'season_order', 'public', [
 
 include_once(__DIR__ . '/../../partials/main_nav_bar.php');
 
-$schemaReady = hg_chapters_table_exists($link, 'bridge_season_order_nodes');
+$schemaReady = hg_chapters_table_exists($link, 'public_bridge_season_order_nodes');
 $orders = [];
 $selectedOrder = hg_request_query_param($hgRequest, 'order');
 $nodes = [];
@@ -102,7 +102,7 @@ if ($schemaReady) {
                 'label' => trim((string)($row['label'] ?? '')) !== '' ? (string)$row['label'] : (string)($row['season_name'] ?? ('Nodo ' . $nodeId)),
                 'description' => (string)($row['description'] ?? ''),
                 'season_name' => (string)($row['season_name'] ?? ''),
-                'href' => $seasonId > 0 ? pretty_url($link, 'dim_seasons', '/seasons', $seasonId) : '',
+                'href' => $seasonId > 0 ? pretty_url($link, 'public_dim_seasons', '/seasons', $seasonId) : '',
             ];
         }
     }

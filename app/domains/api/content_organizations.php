@@ -57,7 +57,7 @@ function hg_content_api_structure_handle(
         if ($resource === 'organizations') {
             $sql = "SELECT o.id, o.name AS title, o.description,
                            COALESCE(t.name, '') AS secondary
-                    FROM dim_organizations o
+                    FROM public_dim_organizations o
                     LEFT JOIN dim_totems t ON t.id = o.totem_id";
             $filter = 'o.name';
             $order = 'o.name ASC, o.id DESC';
@@ -65,7 +65,7 @@ function hg_content_api_structure_handle(
         } else {
             $sql = "SELECT g.id, g.name AS title, g.description,
                            COALESCE(ch.name, '') AS secondary
-                    FROM dim_groups g
+                    FROM public_dim_groups g
                     LEFT JOIN dim_chronicles ch ON ch.id = g.chronicle_id";
             $filter = 'g.name';
             $order = 'g.name ASC, g.id DESC';
