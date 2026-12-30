@@ -145,3 +145,33 @@ function hg_spoilers_entity_mutate(mysqli $link, string $action, array $input): 
     }
     return $result;
 }
+
+/** Administrative projections belong to this domain, never to the controller. */
+function hg_spoilers_entity_admin_hidden(mysqli $link, string $kind): array
+{
+    $spec = hg_spoilers_entity_spec($kind);
+    if (!$spec) return [];
+    $stmt = $link->prepare("SELECT p.entity_id, t.`{$spec[1]}` AS label
+        FROM fact_spoiler_entity_publication p
+        INNER JOIN `{$spec[0]}` t ON t.id=p.entity_id
+        WHERE p.entity_kind=? AND p.is_published=0 ORDER BY label LIMIT 200");
+    if (!$stmt) return [];
+    $stmt->bind_param('s', $kind);
+    $rows = $stmt->execute() ? ($stmt->get_result()?->fetch_all(MYSQLI_ASSOC) ?? []) : [];
+    $stmt->close();
+    return $rows;
+}
+
+function hg_spoilers_entity_admin_layers(mysqli $link, string $kind): array
+{
+    $spec = hg_spoilers_entity_spec($kind);
+    if (!$spec) return [];
+    $stmt = $link->prepare("SELECT l.id,l.entity_id,l.title,l.is_published,t.`{$spec[1]}` AS entity_label
+        FROM fact_spoiler_layers l INNER JOIN `{$spec[0]}` t ON t.id=l.entity_id
+        WHERE l.entity_kind=? ORDER BY l.id DESC LIMIT 200");
+    if (!$stmt) return [];
+    $stmt->bind_param('s', $kind);
+    $rows = $stmt->execute() ? ($stmt->get_result()?->fetch_all(MYSQLI_ASSOC) ?? []) : [];
+    $stmt->close();
+    return $rows;
+}

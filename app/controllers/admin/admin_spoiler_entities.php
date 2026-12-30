@@ -69,31 +69,10 @@ $entityId = (int)($editing['entity_id'] ?? 0);
 $spec = $specs[$kind];
 $options = hg_spoilers_entity_options($link, $kind);
 $canHideEntity = in_array($kind, hg_spoilers_entity_publication_kinds(), true);
-$hiddenEntities = [];
-if ($canHideEntity) {
-    $hiddenSql = "SELECT p.entity_id, t.`{$spec[1]}` AS label
-                    FROM fact_spoiler_entity_publication p
-                    INNER JOIN `{$spec[0]}` t ON t.id=p.entity_id
-                   WHERE p.entity_kind=? AND p.is_published=0 ORDER BY label LIMIT 200";
-    $hiddenStmt = $link->prepare($hiddenSql);
-    if ($hiddenStmt) {
-        $hiddenStmt->bind_param('s', $kind);
-        if ($hiddenStmt->execute()) $hiddenEntities = $hiddenStmt->get_result()?->fetch_all(MYSQLI_ASSOC) ?? [];
-        $hiddenStmt->close();
-    }
-}
+$hiddenEntities = $canHideEntity ? hg_spoilers_entity_admin_hidden($link, $kind) : [];
 $optionLabels = [];
 foreach ($options as $option) $optionLabels[(int)$option['id']] = (string)$option['label'];
-$sql = "SELECT l.id,l.entity_id,l.title,l.is_published,t.`{$spec[1]}` AS entity_label
-          FROM fact_spoiler_layers l INNER JOIN `{$spec[0]}` t ON t.id=l.entity_id
-         WHERE l.entity_kind=? ORDER BY l.id DESC LIMIT 200";
-$stmt = $link->prepare($sql);
-$layers = [];
-if ($stmt) {
-    $stmt->bind_param('s', $kind);
-    if ($stmt->execute()) $layers = $stmt->get_result()?->fetch_all(MYSQLI_ASSOC) ?? [];
-    $stmt->close();
-}
+$layers = hg_spoilers_entity_admin_layers($link, $kind);
 $fields = $editing ? hg_spoilers_admin_list_text_fields($link, $editId) : [];
 $history = $editing ? hg_spoilers_admin_history($link, $editId) : [];
 $url = '/talim?s=admin_spoilers&amp;kind=' . rawurlencode($kind);
