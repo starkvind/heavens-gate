@@ -39,6 +39,20 @@ $scalar = static function (mysqli $link, string $sql) use ($fail): string {
 $query($server, "DROP DATABASE IF EXISTS `{$dbName}`");
 $query($server, "CREATE DATABASE `{$dbName}` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci");
 $server->select_db($dbName);
+$server->set_charset('utf8mb4');
+
+// The global publication gate is part of the migrated schema, including for
+// legacy published layers without an explicit editorial decision.
+$query($server, <<<'SQL'
+CREATE TABLE fact_spoiler_entity_publication (
+    entity_kind VARCHAR(40) NOT NULL,
+    entity_id BIGINT UNSIGNED NOT NULL,
+    is_published TINYINT(1) NOT NULL DEFAULT 0,
+    changed_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (entity_kind, entity_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+SQL);
+
 
 $query($server, <<<'SQL'
 CREATE TABLE fact_characters (

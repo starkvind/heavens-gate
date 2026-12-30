@@ -7,16 +7,6 @@ function hg_spoilers_entity_publication_kinds(): array
     return ['map_poi', 'item', 'timeline_event', 'document'];
 }
 
-/** Absence of an editorial decision preserves legacy public visibility. */
-function hg_spoilers_entity_public_predicate(string $kind, string $idSql): string
-{
-    if (!hg_spoilers_entity_spec($kind) || !preg_match('/^[a-z][a-z0-9_]*\.id$/', $idSql)) {
-        throw new InvalidArgumentException('Invalid publication predicate');
-    }
-    return "NOT EXISTS (SELECT 1 FROM fact_spoiler_entity_publication ep WHERE ep.entity_kind='" . $kind
-        . "' AND ep.entity_id={$idSql} AND ep.is_published=0)";
-}
-
 function hg_spoilers_entity_is_public(mysqli $link, string $kind, int $id): bool
 {
     if (!hg_spoilers_entity_spec($kind) || $id <= 0) return false;
