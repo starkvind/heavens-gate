@@ -50,8 +50,15 @@
           entity_id:node.dataset.entityId,is_published:node.state.editorial_public?'0':'1'});
         paint(node,states.find(state=>state.id===Number(node.dataset.entityId)));
       } catch (error) {
-        // Retain the last confirmed state; never pretend a failed write succeeded.
-        button.disabled = false; status.textContent = error.message; status.dataset.error = 'true';
+        // A lost response can follow a committed write. Re-read rather than
+        // claiming the previous state still applies or blindly retrying a flip.
+        node.state = null; button.disabled = true; button.textContent = 'Verificando…';
+        try {
+          const states = await request({entity_visibility_action:'read',entity_kind:node.dataset.entityVisibility,entity_ids:node.dataset.entityId});
+          paint(node,states.find(state=>state.id===Number(node.dataset.entityId)));
+          status.textContent += ' · '+error.message;
+        } catch (readError) { paint(node,null); status.textContent = 'Estado no disponible. Recarga la página.'; }
+        status.dataset.error = 'true';
       }
     });
   }

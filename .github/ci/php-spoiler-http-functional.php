@@ -162,6 +162,10 @@ function hg_spoiler_test_http(mysqli $link, array $markers, callable $assert, st
             [$status]=$admin($setup['endpoint'],'POST',http_build_query($values),['Content-Type: application/x-www-form-urlencoded']);
             $assert($status===200 && hg_spoilers_entity_is_public($link,$kind,900001),"$kind native switch republishes");
         }
+        $link->query("CREATE TRIGGER hg_test_native_failure BEFORE INSERT ON fact_spoiler_entity_publication_history FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='synthetic native write failure'");
+        [$status]=$admin('/talim?s=admin_timelines&ajax=1','POST',http_build_query(['entity_visibility_action'=>'set','entity_kind'=>'timeline_event','entity_id'=>'900001','is_published'=>'0','csrf'=>$nativeCsrf]),['Content-Type: application/x-www-form-urlencoded']);
+        $assert($status===503 && hg_spoilers_entity_is_public($link,'timeline_event',900001),'native switch reports atomic storage failure without changing publication');
+        $link->query('DROP TRIGGER hg_test_native_failure');
         [$status]=$public('/talim?s=admin_characters&ajax=1','POST',http_build_query(['entity_visibility_action'=>'read','entity_kind'=>'character','entity_ids'=>'900002']),['Content-Type: application/x-www-form-urlencoded']);
         $assert($status===403,'anonymous native switch endpoint cannot disclose states');
         foreach(glob($temporary.'/audit/*.jsonl')?:[] as $log) {

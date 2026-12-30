@@ -8,7 +8,7 @@
 'use strict';
 const kinds=['character','group','organization','chapter','season','item','document','map_poi','timeline_event'];
 const states=Object.fromEntries(kinds.map(kind=>[kind,{id:1,editorial_public:true,effective_public:kind!=='chapter',inherited_hidden:kind==='chapter'}]));
-window.syntheticRequests=[];window.rejectNextWrite=false;
+window.syntheticRequests=[];window.rejectNextWrite=false;window.loseNextResponseAfterWrite=false;
 window.fetch=async function(url,options){
  const values=Object.fromEntries(new URLSearchParams(options.body));window.syntheticRequests.push(values);
  if(options.method!=='POST'||options.cache!=='no-store'||values.csrf!=='synthetic-only')throw Error('Unsafe request');
@@ -17,6 +17,7 @@ window.fetch=async function(url,options){
   if(window.rejectNextWrite){window.rejectNextWrite=false;return {ok:false,json:async()=>({ok:false,message:'Fallo sintético de almacenamiento'})};}
   states[values.entity_kind].editorial_public=values.is_published==='1';
   states[values.entity_kind].effective_public=states[values.entity_kind].editorial_public&&!states[values.entity_kind].inherited_hidden;
+  if(window.loseNextResponseAfterWrite){window.loseNextResponseAfterWrite=false;throw Error('Respuesta sintética perdida después del commit');}
  }
  return {ok:true,json:async()=>({ok:true,data:[{...states[values.entity_kind]}]})};
 };

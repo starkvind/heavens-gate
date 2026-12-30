@@ -70,6 +70,10 @@ const delay=ms=>new Promise(r=>setTimeout(r,ms));
   await evaluate('window.rejectNextWrite=true;document.querySelector(\'[data-entity-visibility="character"] button\').click()');
   await wait('document.querySelector(\'[data-entity-visibility="character"] [role=status]\').dataset.error==="true"');
   if(!await evaluate('document.querySelector(\'[data-entity-visibility="character"]\').state.editorial_public'))throw Error('Failed write falsely changed state');
+  await evaluate('window.loseNextResponseAfterWrite=true;document.querySelector(\'[data-entity-visibility="character"] button\').click()');
+  await wait('document.querySelector(\'[data-entity-visibility="character"]\').state?.editorial_public===false');
+  await evaluate('document.querySelector(\'[data-entity-visibility="character"] button\').click()');
+  await wait('document.querySelector(\'[data-entity-visibility="character"]\').state?.editorial_public===true');
   // Refreshes and dynamic row replacement must not duplicate controls/listeners.
   await evaluate('Promise.all([HGEntityVisibility.refresh(document),HGEntityVisibility.refresh(document)])');
   if(await evaluate('document.querySelectorAll("[role=switch]").length')!==9)throw Error('Duplicate switches');
@@ -79,7 +83,7 @@ const delay=ms=>new Promise(r=>setTimeout(r,ms));
    await send('Emulation.setDeviceMetricsOverride',{width,height:900,deviceScaleFactor:1,mobile:width<500},sessionId);
    if(!await evaluate('Array.from(document.querySelectorAll("[role=switch]")).every(b=>b.getBoundingClientRect().height>=36)'))throw Error('Unusable switch target');
   }
-  console.log(JSON.stringify({ok:true,cases,inheritance:true,writeFailure:true,dynamicRows:true,widths:[1280,390]}));
+  console.log(JSON.stringify({ok:true,cases,inheritance:true,writeFailure:true,lostResponseReconciled:true,dynamicRows:true,widths:[1280,390]}));
   ok=true;
  }catch(error){console.error(error.message);process.exitCode=1;}
  finally{
