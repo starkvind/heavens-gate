@@ -1,18 +1,19 @@
 <?php
+require_once __DIR__ . '/../spoilers/queries.php';
 
 if (!function_exists('hg_home_query_counts')) {
     function hg_home_query_counts(mysqli $link): array
     {
         $sql = "
             SELECT
-                (SELECT COUNT(*) FROM fact_characters) AS characters,
-                (SELECT COUNT(*) FROM dim_chapters) AS chapters,
+                (SELECT COUNT(*) FROM public_fact_characters) AS characters,
+                (SELECT COUNT(*) FROM public_dim_chapters) AS chapters,
                 (SELECT COUNT(*) FROM public_fact_timeline_events) AS events,
                 (SELECT COUNT(*) FROM public_fact_docs) AS documents,
                 (SELECT COUNT(*) FROM dim_chronicles) AS chronicles,
-                (SELECT COUNT(*) FROM dim_seasons) AS seasons,
+                (SELECT COUNT(*) FROM public_dim_seasons) AS seasons,
                 (SELECT COUNT(*) FROM fact_gifts) AS powers,
-                (SELECT COUNT(*) FROM dim_organizations) AS organizations,
+                (SELECT COUNT(*) FROM public_dim_organizations) AS organizations,
                 (
                     (SELECT COUNT(*) FROM dim_traits)
                     + (SELECT COUNT(*) FROM dim_merits_flaws)
@@ -81,6 +82,6 @@ if (!function_exists('hg_home_query_latest_news')) {
             mysqli_free_result($result);
         }
         mysqli_stmt_close($stmt);
-        return $row;
+        return hg_spoilers_public_projection($link, $row);
     }
 }

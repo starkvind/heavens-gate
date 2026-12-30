@@ -27,10 +27,10 @@ if (!function_exists('hg_mobile_og_group_url')) {
     function hg_mobile_og_group_url(mysqli $link, int $organizationId, int $groupId): string
     {
         if ($organizationId <= 0) {
-            return hg_mobile_og_url($link, 'dim_groups', '/groups', $groupId);
+            return hg_mobile_og_url($link, 'public_dim_groups', '/groups', $groupId);
         }
-        $orgPath = (string)parse_url(hg_mobile_og_url($link, 'dim_organizations', '/organizations', $organizationId), PHP_URL_PATH);
-        $groupPath = (string)parse_url(hg_mobile_og_url($link, 'dim_groups', '/groups', $groupId), PHP_URL_PATH);
+        $orgPath = (string)parse_url(hg_mobile_og_url($link, 'public_dim_organizations', '/organizations', $organizationId), PHP_URL_PATH);
+        $groupPath = (string)parse_url(hg_mobile_og_url($link, 'public_dim_groups', '/groups', $groupId), PHP_URL_PATH);
         return '/groups/' . rawurlencode(basename($orgPath)) . '/' . rawurlencode(basename($groupPath));
     }
 }
@@ -115,7 +115,7 @@ unset($organization);
             <?php foreach ($organizations as $organization): ?>
                 <?php
                     $orgId = (int)($organization['id'] ?? 0);
-                    $href = hg_mobile_og_url($link, 'dim_organizations', '/organizations', $orgId);
+                    $href = hg_mobile_og_url($link, 'public_dim_organizations', '/organizations', $orgId);
                     $orgGroups = $groupsByOrg[(string)$orgId] ?? [];
                 ?>
                 <a class="hg-mobile-card" href="<?= hg_mobile_og_h($href) ?>">

@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../spoilers/queries.php';
 
 if (!function_exists('hg_character_worlds_schema_ready')) {
     function hg_character_worlds_schema_ready(mysqli $link): bool
@@ -31,7 +32,7 @@ if (!function_exists('hg_character_worlds_fetch')) {
         $sql = "SELECT p.id, p.name, p.alias, COALESCE(dcs.label, '') AS status,
                        p.status_id, p.image_url, p.gender, {$kindSql} AS character_kind,
                        p.reality_id, COALESCE(r.name, 'Sin realidad') AS reality_name
-                FROM fact_characters p
+                FROM public_fact_characters p
                 LEFT JOIN dim_character_status dcs ON dcs.id = p.status_id
                 LEFT JOIN dim_realities r ON r.id = p.reality_id
                 WHERE 1=1";
@@ -68,6 +69,6 @@ if (!function_exists('hg_character_worlds_fetch')) {
         while ($row = mysqli_fetch_assoc($result)) $rows[] = $row;
         mysqli_free_result($result);
         mysqli_stmt_close($stmt);
-        return $rows;
+        return hg_spoilers_public_projection($link, $rows);
     }
 }

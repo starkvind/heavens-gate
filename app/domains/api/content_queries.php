@@ -1,6 +1,12 @@
 <?php
+require_once __DIR__ . '/../spoilers/queries.php';
 /** Data retrieval logic for the read-only content API; never called before authentication. */
 function hg_content_api_handle(mysqli $link,array $hgRequest,callable $send): void {
+$transport = $send;
+$send = static function (array $data, int $status=200) use ($link,$transport): void {
+    $transport(hg_spoilers_public_projection($link,$data),$status);
+};
+try {
 $resource=strtolower(trim((string)hg_request_query_value($hgRequest,'resource','catalog')));
 $requestedResource=$resource;
 $q=trim((string)hg_request_query_value($hgRequest,'q',''));
@@ -112,11 +118,11 @@ if ($resource==='forum') {
  $topicId=($topicId!==false && $topicId>0)?$topicId:0;
  $meta=null;
  if ($topicId===0) {
-   $stmt=mysqli_prepare($link,'SELECT topic_id, topic_name, topic_description, topic_url FROM fact_tools_topic_viewer WHERE is_active = 1 ORDER BY sort_order, topic_name LIMIT ? OFFSET ?');
+   $stmt=mysqli_prepare($link,'SELECT topic_id, topic_name, topic_description, topic_url FROM public_fact_tools_topic_viewer WHERE is_active = 1 ORDER BY sort_order, topic_name LIMIT ? OFFSET ?');
    if (!$stmt) { $send(['ok'=>false,'error'=>'query_unavailable'],503); return; }
    mysqli_stmt_bind_param($stmt,'ii',$limit,$offset);
  } else {
-   $gate=mysqli_prepare($link,'SELECT topic_id, topic_name, topic_url FROM fact_tools_topic_viewer WHERE topic_id = ? AND is_active = 1 LIMIT 1');
+   $gate=mysqli_prepare($link,'SELECT topic_id, topic_name, topic_url FROM public_fact_tools_topic_viewer WHERE topic_id = ? AND is_active = 1 LIMIT 1');
    if (!$gate) { $send(['ok'=>false,'error'=>'query_unavailable'],503); return; }
    mysqli_stmt_bind_param($gate,'i',$topicId); mysqli_stmt_execute($gate);
    $meta=mysqli_fetch_assoc(mysqli_stmt_get_result($gate)); mysqli_stmt_close($gate);
@@ -153,12 +159,12 @@ if ($cfg) {
     }
     // Explicit active membership bridges only; EXISTS avoids duplicate biographies.
     if ($organizationId>0) {
-        $where[]='EXISTS (SELECT 1 FROM bridge_characters_organizations bco WHERE bco.character_id = src.id AND bco.organization_id = ? AND (bco.is_active = 1 OR bco.is_active IS NULL))';
+        $where[]='EXISTS (SELECT 1 FROM public_bridge_characters_organizations bco WHERE bco.character_id = src.id AND bco.organization_id = ? AND (bco.is_active = 1 OR bco.is_active IS NULL))';
         $params[]=$organizationId;
         $types.='i';
     }
     if ($groupId>0) {
-        $where[]='EXISTS (SELECT 1 FROM bridge_characters_groups bcg INNER JOIN dim_groups dg ON dg.id = bcg.group_id AND dg.is_active = 1 WHERE bcg.character_id = src.id AND bcg.group_id = ? AND (bcg.is_active = 1 OR bcg.is_active IS NULL))';
+        $where[]='EXISTS (SELECT 1 FROM public_bridge_characters_groups bcg INNER JOIN public_dim_groups dg ON dg.id = bcg.group_id AND dg.is_active = 1 WHERE bcg.character_id = src.id AND bcg.group_id = ? AND (bcg.is_active = 1 OR bcg.is_active IS NULL))';
         $params[]=$groupId;
         $types.='i';
     }
@@ -191,5 +197,10 @@ while ($row=mysqli_fetch_assoc($res)) $items[]=$row;
 mysqli_stmt_close($stmt);
 if ($id && !$items) { $send(['ok'=>false,'error'=>'not_found'],404);return; }
 $send(['ok'=>true,'resource'=>$resource,'items'=>$items,'page'=>$page,'limit'=>$id?1:$limit,'has_more'=>!$id && count($items)===$limit]);
+
+} catch (Throwable $error) {
+    error_log('HG content read unavailable: ' . get_class($error));
+    $send(['ok'=>false,'error'=>'query_unavailable'],503);
+}
 
 }

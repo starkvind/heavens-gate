@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../spoilers/queries.php';
 
 /*
  * Canonical Maneuver availability for System/Form public surfaces.
@@ -55,7 +56,7 @@ if (!function_exists('hg_systems_fetch_system_maneuvers_normalized')) {
         while ($result && ($row = $result->fetch_assoc())) $rows[] = $row;
         if ($result) $result->free();
         $stmt->close();
-        return $rows;
+        return hg_spoilers_public_projection($link, $rows);
     }
 }
 
@@ -102,6 +103,6 @@ if (!function_exists('hg_systems_fetch_form_maneuvers_normalized')) {
         while ($result && ($row = $result->fetch_assoc())) $rows[] = $row;
         if ($result) $result->free();
         $stmt->close();
-        return $rows;
+        return hg_spoilers_public_projection($link, $rows);
     }
 }

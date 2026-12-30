@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../spoilers/queries.php';
 
 require_once __DIR__ . '/../../helpers/pretty.php';
 require_once __DIR__ . '/../../helpers/system_energy_resource.php';
@@ -36,7 +37,7 @@ function hg_systems_table_exists(mysqli $link, string $table): bool
     return in_array($table, [
         'bridge_systems_detail_labels',
         'bridge_systems_resources_to_system',
-        'bridge_characters_misc_systems',
+        'public_bridge_characters_misc_systems',
     ], true);
 }
 
@@ -48,7 +49,7 @@ function hg_systems_column_exists(mysqli $link, string $table, string $column): 
             'label_misc', 'label_pack', 'label_clan', 'label_pk_name', 'label_social',
         ],
         'bridge_systems_resources_to_system' => ['is_active', 'sort_order'],
-        'bridge_characters_misc_systems' => ['is_active', 'sort_order'],
+        'public_bridge_characters_misc_systems' => ['is_active', 'sort_order'],
     ];
     return isset($schema[$table]) && in_array($column, $schema[$table], true);
 }
@@ -85,7 +86,7 @@ function hg_systems_fetch_catalog(mysqli $link)
     $rows = [];
     while ($row = $rs->fetch_assoc()) $rows[] = $row;
     $rs->free();
-    return $rows;
+    return hg_spoilers_public_projection($link, $rows);
 }
 
 function hg_systems_fetch_system(mysqli $link, int $systemId)
@@ -101,7 +102,7 @@ function hg_systems_fetch_system(mysqli $link, int $systemId)
     $row = $rs ? $rs->fetch_assoc() : null;
     $stmt->close();
 
-    return $row ?: null;
+    return hg_spoilers_public_projection($link, $row ?: null);
 }
 
 function hg_systems_fetch_detail_labels(mysqli $link, int $systemId): array
@@ -184,7 +185,7 @@ function hg_systems_fetch_forms(mysqli $link, int $systemId)
     $rows = [];
     while ($rs && ($row = $rs->fetch_assoc())) $rows[] = $row;
     $stmt->close();
-    return $rows;
+    return hg_spoilers_public_projection($link, $rows);
 }
 
 function hg_systems_fetch_detail_rows(mysqli $link, string $table, int $systemId)
@@ -201,7 +202,7 @@ function hg_systems_fetch_detail_rows(mysqli $link, string $table, int $systemId
     $rows = [];
     while ($rs && ($row = $rs->fetch_assoc())) $rows[] = $row;
     $stmt->close();
-    return $rows;
+    return hg_spoilers_public_projection($link, $rows);
 }
 
 function hg_systems_fetch_misc(mysqli $link, string $systemName, ?string $alternateName = null)
@@ -216,7 +217,7 @@ function hg_systems_fetch_misc(mysqli $link, string $systemName, ?string $altern
     $rows = [];
     while ($rs && ($row = $rs->fetch_assoc())) $rows[] = $row;
     $stmt->close();
-    return $rows;
+    return hg_spoilers_public_projection($link, $rows);
 }
 
 function hg_systems_fetch_resources(mysqli $link, int $systemId): array
@@ -249,7 +250,7 @@ function hg_systems_fetch_resources(mysqli $link, int $systemId): array
     }
     $stmt->close();
 
-    return $rows;
+    return hg_spoilers_public_projection($link, $rows);
 }
 
 if (!function_exists('hg_systems_fetch_resource')) {
@@ -264,7 +265,7 @@ if (!function_exists('hg_systems_fetch_resource')) {
         $row = $result ? mysqli_fetch_assoc($result) : null;
         if ($result) mysqli_free_result($result);
         mysqli_stmt_close($stmt);
-        return $row ?: null;
+        return hg_spoilers_public_projection($link, $row ?: null);
     }
 }
 
@@ -287,7 +288,7 @@ function hg_systems_fetch_mobile_resources(mysqli $link, int $systemId)
     $rows = [];
     while ($rs && ($row = $rs->fetch_assoc())) $rows[] = $row;
     $stmt->close();
-    return $rows;
+    return hg_spoilers_public_projection($link, $rows);
 }
 
 function hg_systems_fetch_form_identity(mysqli $link, int $formId): ?array
@@ -301,7 +302,7 @@ function hg_systems_fetch_form_identity(mysqli $link, int $formId): ?array
     $row = $rs ? $rs->fetch_assoc() : null;
     if ($rs) $rs->free();
     $stmt->close();
-    return $row ?: null;
+    return hg_spoilers_public_projection($link, $row ?: null);
 }
 
 function hg_systems_fetch_detail(mysqli $link, int $type, int $detailId)
@@ -318,7 +319,7 @@ function hg_systems_fetch_detail(mysqli $link, int $type, int $detailId)
     $rs = $stmt->get_result();
     $row = $rs ? $rs->fetch_assoc() : null;
     $stmt->close();
-    return $row ?: null;
+    return hg_spoilers_public_projection($link, $row ?: null);
 }
 
 function hg_systems_gift_availability_table_exists(mysqli $link): bool
@@ -386,7 +387,7 @@ function hg_systems_fetch_gift_availability_rows(mysqli $link, int $systemId, st
     $rows = [];
     while ($rs && ($row = $rs->fetch_assoc())) $rows[] = $row;
     $stmt->close();
-    return $rows;
+    return hg_spoilers_public_projection($link, $rows);
 }
 
 function hg_systems_fetch_legacy_gifts(mysqli $link, string $groupName, int $systemId)
@@ -400,7 +401,7 @@ function hg_systems_fetch_legacy_gifts(mysqli $link, string $groupName, int $sys
     $rows = [];
     while ($rs && ($row = $rs->fetch_assoc())) $rows[] = $row;
     $stmt->close();
-    return $rows;
+    return hg_spoilers_public_projection($link, $rows);
 }
 
 function hg_systems_merge_gift_row(array &$giftMap, array $row, bool $isDirect, string $source): void
@@ -506,7 +507,7 @@ function hg_systems_fetch_gifts(mysqli $link, string $groupName, int $systemId)
 
     $rows = array_values($giftMap);
     hg_systems_sort_gift_rows($rows);
-    return $rows;
+    return hg_spoilers_public_projection($link, $rows);
 }
 
 function hg_systems_fetch_members(mysqli $link, int $type, int $detailId, $excludedChronicles = '2,7', bool $mobile = false)
@@ -527,17 +528,17 @@ function hg_systems_fetch_members(mysqli $link, int $type, int $detailId, $exclu
         $select = "p.id, p.name,
             GROUP_CONCAT(DISTINCT g.name ORDER BY g.name SEPARATOR ', ') AS grupos,
             GROUP_CONCAT(DISTINCT o.name ORDER BY o.name SEPARATOR ', ') AS organizaciones";
-        $joins = "LEFT JOIN bridge_characters_groups bcg ON bcg.character_id = p.id
-            LEFT JOIN dim_groups g ON g.id = bcg.group_id
-            LEFT JOIN bridge_characters_organizations bco ON bco.character_id = p.id
-            LEFT JOIN dim_organizations o ON o.id = bco.organization_id";
+        $joins = "LEFT JOIN public_bridge_characters_groups bcg ON bcg.character_id = p.id
+            LEFT JOIN public_dim_groups g ON g.id = bcg.group_id
+            LEFT JOIN public_bridge_characters_organizations bco ON bco.character_id = p.id
+            LEFT JOIN public_dim_organizations o ON o.id = bco.organization_id";
         $groupBy = 'GROUP BY p.id';
         $order = 'p.name ASC';
     }
 
     if ($charField !== '') {
         $sql = "SELECT $select
-                FROM fact_characters p
+                FROM public_fact_characters p
                 $joins
                 WHERE p.`$charField` = ?
                   $whereChron
@@ -549,8 +550,8 @@ function hg_systems_fetch_members(mysqli $link, int $type, int $detailId, $exclu
             $order = 'misc_sort_order ASC, p.name ASC';
         }
         $sql = "SELECT $select
-                FROM bridge_characters_misc_systems bcms
-                INNER JOIN fact_characters p ON p.id = bcms.character_id
+                FROM public_bridge_characters_misc_systems bcms
+                INNER JOIN public_fact_characters p ON p.id = bcms.character_id
                 $joins
                 WHERE bcms.misc_system_id = ?
                   AND (bcms.is_active = 1 OR bcms.is_active IS NULL)
@@ -569,7 +570,7 @@ function hg_systems_fetch_members(mysqli $link, int $type, int $detailId, $exclu
     $rows = [];
     while ($rs && ($row = $rs->fetch_assoc())) $rows[] = $row;
     $stmt->close();
-    return $rows;
+    return hg_spoilers_public_projection($link, $rows);
 }
 
 function hg_systems_fetch_form_modifiers(mysqli $link, int $formId): array
@@ -618,7 +619,7 @@ function hg_systems_fetch_form_modifiers(mysqli $link, int $formId): array
     if ($rs) $rs->free();
     $stmt->close();
 
-    return $rows;
+    return hg_spoilers_public_projection($link, $rows);
 }
 
 function hg_systems_fetch_form(mysqli $link, int $formId)
@@ -684,7 +685,7 @@ function hg_systems_fetch_form(mysqli $link, int $formId)
     $rs = $stmt->get_result();
     $row = $rs ? $rs->fetch_assoc() : null;
     $stmt->close();
-    return $row ?: null;
+    return hg_spoilers_public_projection($link, $row ?: null);
 }
 
 /**

@@ -2,6 +2,8 @@
 // Editorial spoiler layers: authenticated Admin only, hidden by default.
 require_once __DIR__ . '/../../helpers/admin_ajax.php';
 require_once __DIR__ . '/../../domains/spoilers/admin.php';
+require_once __DIR__ . '/../../domains/spoilers/entity_admin.php';
+require_once __DIR__ . '/../../domains/spoilers/publication.php';
 if (!hg_admin_require_session(false)) {
     hg_admin_render_error('Acceso restringido', 'Se requiere una sesión de administración.', 403);
     return;
@@ -427,7 +429,11 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
         $action = hg_request_body_value($hgRequest, 'action');
         $postedAction = $action;
         $layerId = max(0, (int)hg_request_body_param($hgRequest, 'layer_id'));
-        if ($action === 'save_layer') {
+        if ($action === 'hide_entity' || $action === 'publish_entity') {
+            $targetId = max(0, (int)hg_request_body_param($hgRequest, 'entity_id'));
+            $ok = hg_spoilers_entity_set_public($link, 'character', $targetId, $action === 'publish_entity', hg_spoilers_admin_actor());
+            $result = ['ok'=>$ok, 'message'=>$ok ? 'Visibilidad del personaje actualizada.' : 'No se pudo actualizar la visibilidad.'];
+        } elseif ($action === 'save_layer') {
             $result = hg_spoilers_admin_save_layer(
                 $link,
                 $layerId,
@@ -592,6 +598,11 @@ admin_panel_open('Revelaciones / Spoilers', '<a class="btn" data-spoiler-reset="
     </div>
 <?php endforeach; ?>
 
+<?php
+$publicationKind = 'character';
+$publicationActionField = 'action';
+require __DIR__ . '/../../partials/admin/spoiler_entity_publication.php';
+?>
 <form method="get" action="/talim" id="spoiler-filter-form" class="spoiler-s2-scope">
     <input type="hidden" name="s" value="admin_spoilers">
     <label for="spoiler-character-filter">Filtrar por personaje</label>

@@ -163,7 +163,7 @@ if ($characters === false) {
                     $charAlias = trim((string)($char['alias'] ?? ''));
                     $status = trim((string)($char['status'] ?? ''));
                     $avatar = function_exists('hg_character_avatar_url') ? hg_character_avatar_url((string)($char['image_url'] ?? ''), (string)($char['gender'] ?? '')) : (string)($char['image_url'] ?? '');
-                    $href = function_exists('pretty_url') ? pretty_url($link, 'fact_characters', '/characters', $charId) : ('/characters/' . $charId);
+                    $href = function_exists('pretty_url') ? pretty_url($link, 'public_fact_characters', '/characters', $charId) : ('/characters/' . $charId);
                 ?>
                 <a class="hg-mobile-character-card" href="<?= hg_mobile_player_h($href) ?>" data-mobile-item data-mobile-search="<?= hg_mobile_player_h($charName . ' ' . $charAlias . ' ' . $status) ?>">
                     <?php if ($avatar !== ''): ?><img src="<?= hg_mobile_player_h($avatar) ?>" alt=""><?php else: ?><span class="hg-mobile-character-avatar" aria-hidden="true"></span><?php endif; ?>

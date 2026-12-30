@@ -32,7 +32,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
         if (in_array($action, ['hide_entity', 'publish_entity'], true)) {
             $targetId = max(0, (int)hg_request_body_param($hgRequest, 'entity_id'));
             $isPublic = $action === 'publish_entity';
-            $flash = hg_spoilers_entity_set_public($link, $kind, $targetId, $isPublic)
+            $flash = hg_spoilers_entity_set_public($link, $kind, $targetId, $isPublic, hg_spoilers_admin_actor())
                 ? ($isPublic ? 'Entidad publicada.' : 'Entidad oculta para jugadores.')
                 : 'No se pudo cambiar la visibilidad de la entidad.';
         } else {
@@ -69,7 +69,6 @@ $entityId = (int)($editing['entity_id'] ?? 0);
 $spec = $specs[$kind];
 $options = hg_spoilers_entity_options($link, $kind);
 $canHideEntity = in_array($kind, hg_spoilers_entity_publication_kinds(), true);
-$hiddenEntities = $canHideEntity ? hg_spoilers_entity_admin_hidden($link, $kind) : [];
 $optionLabels = [];
 foreach ($options as $option) $optionLabels[(int)$option['id']] = (string)$option['label'];
 $layers = hg_spoilers_entity_admin_layers($link, $kind);
@@ -88,33 +87,11 @@ admin_panel_open('Revelaciones / ' . $spec[2], '<a class="btn" href="/talim?s=ad
 </form>
 <p>Las capas y los campos nacen ocultos. Cada campo necesita publicación propia; después se publica la capa.</p>
 <?php if ($flash !== ''): ?><p class="flash"><?= $escape($flash) ?></p><?php endif; ?>
-<?php if ($canHideEntity): ?>
-<h3>Visibilidad de la entidad completa</h3>
-<p>Al ocultarla desaparece de fichas, listados, búsqueda, mapa y API. Sus capas se conservan para cuando la publiques.</p>
-<form method="post" action="<?= $url ?>">
-  <input type="hidden" name="csrf" value="<?= $escape($csrf) ?>">
-  <input type="hidden" name="entity_action" value="hide_entity">
-  <label>Entidad <select class="select" name="entity_id" required>
-    <option value="">Selecciona una entidad</option>
-    <?php foreach ($options as $option): ?>
-      <option value="<?= (int)$option['id'] ?>"><?= $escape($option['label']) ?> (#<?= (int)$option['id'] ?>)</option>
-    <?php endforeach; ?>
-  </select></label>
-  <button class="btn" type="submit">Ocultar entidad</button>
-</form>
-<?php if ($hiddenEntities): ?>
-<h4>Entidades ocultas</h4>
-<?php foreach ($hiddenEntities as $hidden): ?>
-  <form method="post" action="<?= $url ?>">
-    <input type="hidden" name="csrf" value="<?= $escape($csrf) ?>">
-    <input type="hidden" name="entity_action" value="publish_entity">
-    <input type="hidden" name="entity_id" value="<?= (int)$hidden['entity_id'] ?>">
-    <?= $escape($hidden['label']) ?> (#<?= (int)$hidden['entity_id'] ?>)
-    <button class="btn btn-green" type="submit">Publicar entidad</button>
-  </form>
-<?php endforeach; ?>
-<?php endif; ?>
-<?php endif; ?>
+<?php
+$publicationKind = $kind;
+$publicationActionField = 'entity_action';
+require __DIR__ . '/spoiler_entity_publication.php';
+?>
 <h3><?= $editing ? 'Editar capa #' . $editId : 'Nueva capa' ?></h3>
 <form method="post" action="<?= $url ?>">
   <input type="hidden" name="csrf" value="<?= $escape($csrf) ?>">

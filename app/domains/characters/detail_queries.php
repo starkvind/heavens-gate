@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../spoilers/queries.php';
 
 require_once(__DIR__ . '/queries.php');
 require_once(__DIR__ . '/../spoilers/queries.php');
@@ -6,7 +7,7 @@ require_once(__DIR__ . '/../spoilers/queries.php');
 if (!function_exists('hg_characters_detect_death_table')) {
     function hg_characters_detect_death_table(mysqli $link): ?string
     {
-        foreach (['fact_characters_deaths', 'fact_characters_death'] as $candidate) {
+        foreach (['public_fact_characters_deaths', 'public_fact_characters_death'] as $candidate) {
             if (hg_characters_table_exists($link, $candidate)) {
                 return $candidate;
             }
@@ -51,7 +52,7 @@ if (!function_exists('hg_characters_fetch_detail_context_row')) {
                 COALESCE(de.name, '') AS demeanor_name,
                 COALESCE(st.label, '') AS status_label,
                 {$deathSelect}
-             FROM fact_characters p
+             FROM public_fact_characters p
              LEFT JOIN dim_systems sys ON sys.id = p.system_id
              LEFT JOIN dim_character_types ct ON ct.id = p.character_type_id
              LEFT JOIN dim_chronicles ch ON ch.id = p.chronicle_id
@@ -80,7 +81,7 @@ if (!function_exists('hg_characters_fetch_detail_context_row')) {
         }
         mysqli_stmt_close($stmt);
 
-        return ['row' => $row ?: null, 'death_table' => $deathTable];
+        return hg_spoilers_public_projection($link, ['row' => $row ?: null, 'death_table' => $deathTable]);
     }
 }
 
@@ -100,7 +101,7 @@ if (!function_exists('hg_characters_fetch_trait_values')) {
 
         $stmt = mysqli_prepare(
             $link,
-            'SELECT trait_id, value FROM bridge_characters_traits WHERE character_id = ?'
+            'SELECT trait_id, value FROM public_bridge_characters_traits WHERE character_id = ?'
         );
         if (!$stmt) {
             return [];
@@ -137,7 +138,7 @@ if (!function_exists('hg_characters_fetch_traits_by_type')) {
         $stmt = mysqli_prepare(
             $link,
             "SELECT t.id, t.name, f.value
-             FROM bridge_characters_traits f
+             FROM public_bridge_characters_traits f
              INNER JOIN dim_traits t ON t.id = f.trait_id
              WHERE f.character_id = ? AND t.kind = ?
              {$nonZero}
@@ -163,7 +164,7 @@ if (!function_exists('hg_characters_fetch_traits_by_type')) {
         }
         mysqli_stmt_close($stmt);
 
-        return $rows;
+        return hg_spoilers_public_projection($link, $rows);
     }
 }
 
@@ -184,7 +185,7 @@ if (!function_exists('hg_characters_fetch_traits_for_system_type')) {
                 $stmt = mysqli_prepare(
                     $link,
                     "SELECT t.id, t.name, f.value, s.sort_order, t.classification
-                     FROM bridge_characters_traits f
+                     FROM public_bridge_characters_traits f
                      JOIN dim_traits t ON t.id = f.trait_id AND t.kind = ?
                      LEFT JOIN fact_trait_sets s
                        ON s.trait_id = t.id
@@ -214,7 +215,7 @@ if (!function_exists('hg_characters_fetch_traits_for_system_type')) {
                     }
                     mysqli_stmt_close($stmt);
                     if (!empty($rows)) {
-                        return $rows;
+                        return hg_spoilers_public_projection($link, $rows);
                     }
                 }
             }
@@ -222,7 +223,7 @@ if (!function_exists('hg_characters_fetch_traits_for_system_type')) {
             $stmt = mysqli_prepare(
                 $link,
                 "SELECT t.id, t.name, f.value
-                 FROM bridge_characters_traits f
+                 FROM public_bridge_characters_traits f
                  JOIN dim_traits t ON t.id = f.trait_id
                  WHERE f.character_id = ? AND t.kind = ?
                  ORDER BY t.name"
@@ -245,7 +246,7 @@ if (!function_exists('hg_characters_fetch_traits_for_system_type')) {
                 mysqli_free_result($result);
             }
             mysqli_stmt_close($stmt);
-            return $rows;
+            return hg_spoilers_public_projection($link, $rows);
         }
 
         $rows = [];
@@ -256,7 +257,7 @@ if (!function_exists('hg_characters_fetch_traits_for_system_type')) {
                 "SELECT t.id, t.name, COALESCE(f.value,0) AS value, s.sort_order, t.classification
                  FROM fact_trait_sets s
                  JOIN dim_traits t ON t.id = s.trait_id AND t.kind = ?
-                 LEFT JOIN bridge_characters_traits f ON f.trait_id = t.id AND f.character_id = ?
+                 LEFT JOIN public_bridge_characters_traits f ON f.trait_id = t.id AND f.character_id = ?
                  WHERE s.system_id = ? AND s.is_active = 1
                  ORDER BY
                    COALESCE(NULLIF(CAST(SUBSTRING_INDEX(TRIM(t.classification), ' ', 1) AS UNSIGNED), 0), 9999),
@@ -286,7 +287,7 @@ if (!function_exists('hg_characters_fetch_traits_for_system_type')) {
             $stmt = mysqli_prepare(
                 $link,
                 "SELECT t.id, t.name, f.value
-                 FROM bridge_characters_traits f
+                 FROM public_bridge_characters_traits f
                  JOIN dim_traits t ON t.id = f.trait_id AND t.kind = ?
                  WHERE f.character_id = ? AND f.value > 0
                    AND t.id NOT IN (
@@ -310,7 +311,7 @@ if (!function_exists('hg_characters_fetch_traits_for_system_type')) {
                 }
                 mysqli_stmt_close($stmt);
             }
-            return $rows;
+            return hg_spoilers_public_projection($link, $rows);
         }
 
         return hg_characters_fetch_traits_by_type($link, $characterId, $kind, false);
@@ -378,7 +379,7 @@ if (!function_exists('hg_characters_fetch_participation_events')) {
     function hg_characters_fetch_participation_events(mysqli $link, int $characterId, int $limit = 24): array
     {
         if ($characterId <= 0
-            || !hg_characters_table_exists($link, 'bridge_timeline_events_characters')
+            || !hg_characters_table_exists($link, 'public_bridge_timeline_events_characters')
             || !hg_characters_table_exists($link, 'public_fact_timeline_events')) {
             return [];
         }
@@ -397,7 +398,7 @@ if (!function_exists('hg_characters_fetch_participation_events')) {
         $stmt = mysqli_prepare(
             $link,
             "SELECT e.id, {$prettyExpr} AS pretty_id, e.title, e.event_date, {$typeExpr} AS type_name
-             FROM bridge_timeline_events_characters bec
+             FROM public_bridge_timeline_events_characters bec
              INNER JOIN public_fact_timeline_events e ON e.id = bec.event_id
              {$typeJoin}
              WHERE bec.character_id = ?
@@ -423,7 +424,7 @@ if (!function_exists('hg_characters_fetch_participation_events')) {
         }
         mysqli_stmt_close($stmt);
 
-        return $rows;
+        return hg_spoilers_public_projection($link, $rows);
     }
 }
 
@@ -440,15 +441,15 @@ if (!function_exists('hg_characters_fetch_relations')) {
             "SELECT cr.*, p2.id AS other_id, p2.name, p2.name AS other_name,
                     p2.alias, p2.alias AS other_alias, p2.image_url, p2.gender,
                     'outgoing' AS direction
-             FROM bridge_characters_relations cr
-             LEFT JOIN fact_characters p2 ON cr.target_id = p2.id
+             FROM public_bridge_characters_relations cr
+             LEFT JOIN public_fact_characters p2 ON cr.target_id = p2.id
              WHERE cr.source_id = ?{$chronicleSql}
              ORDER BY cr.relation_type, p2.name",
             "SELECT cr.*, p2.id AS other_id, p2.name, p2.name AS other_name,
                     p2.alias, p2.alias AS other_alias, p2.image_url, p2.gender,
                     'incoming' AS direction
-             FROM bridge_characters_relations cr
-             LEFT JOIN fact_characters p2 ON cr.source_id = p2.id
+             FROM public_bridge_characters_relations cr
+             LEFT JOIN public_fact_characters p2 ON cr.source_id = p2.id
              WHERE cr.target_id = ?{$chronicleSql}
              ORDER BY cr.relation_type, p2.name",
         ];
@@ -481,7 +482,7 @@ if (!function_exists('hg_characters_fetch_relations')) {
             return strcasecmp((string)($left['other_name'] ?? $left['name'] ?? ''), (string)($right['other_name'] ?? $right['name'] ?? ''));
         });
 
-        return $rows;
+        return hg_spoilers_public_projection($link, $rows);
     }
 }
 
@@ -493,7 +494,7 @@ if (!function_exists('hg_characters_fetch_kills')) {
         }
 
         $deathTable = preg_replace('/[^a-zA-Z0-9_]/', '', $deathTable);
-        if (!in_array($deathTable, ['fact_characters_deaths', 'fact_characters_death'], true)) {
+        if (!in_array($deathTable, ['public_fact_characters_deaths', 'public_fact_characters_death'], true)) {
             return [];
         }
 
@@ -513,7 +514,7 @@ if (!function_exists('hg_characters_fetch_kills')) {
                  e.title AS event_title,
                  e.event_date AS event_date
              FROM `{$deathTable}` fd
-             INNER JOIN fact_characters v ON v.id = fd.character_id
+             INNER JOIN public_fact_characters v ON v.id = fd.character_id
              LEFT JOIN public_fact_timeline_events e ON e.id = fd.death_timeline_event_id
              WHERE fd.killer_character_id = ?
                AND fd.character_id <> ?
@@ -535,7 +536,7 @@ if (!function_exists('hg_characters_fetch_kills')) {
         }
         mysqli_stmt_close($stmt);
 
-        return $rows;
+        return hg_spoilers_public_projection($link, $rows);
     }
 }
 
@@ -543,15 +544,15 @@ if (!function_exists('hg_characters_fetch_chapter_participation')) {
     function hg_characters_fetch_chapter_participation(mysqli $link, int $characterId, string $orderMode = 'played'): array
     {
         if ($characterId <= 0
-            || !hg_characters_table_exists($link, 'bridge_chapters_characters')
-            || !hg_characters_table_exists($link, 'dim_chapters')) {
+            || !hg_characters_table_exists($link, 'public_bridge_chapters_characters')
+            || !hg_characters_table_exists($link, 'public_dim_chapters')) {
             return [];
         }
 
-        $hasSeasonId = hg_characters_has_column($link, 'dim_chapters', 'season_id');
-        $hasChapterSeasonNumber = hg_characters_has_column($link, 'dim_chapters', 'season_number');
-        $hasSeasons = hg_characters_table_exists($link, 'dim_seasons');
-        $hasSeasonKind = $hasSeasons && hg_characters_has_column($link, 'dim_seasons', 'season_kind');
+        $hasSeasonId = hg_characters_has_column($link, 'public_dim_chapters', 'season_id');
+        $hasChapterSeasonNumber = hg_characters_has_column($link, 'public_dim_chapters', 'season_number');
+        $hasSeasons = hg_characters_table_exists($link, 'public_dim_seasons');
+        $hasSeasonKind = $hasSeasons && hg_characters_has_column($link, 'public_dim_seasons', 'season_kind');
         $seasonKindExpr = $hasSeasonKind ? "COALESCE(s.season_kind, 'temporada')" : "'temporada'";
         $seasonJoin = '';
         $chapterSeasonExpr = $hasChapterSeasonNumber ? 'ac.season_number' : '0';
@@ -560,9 +561,9 @@ if (!function_exists('hg_characters_fetch_chapter_participation')) {
 
         if ($hasSeasons) {
             if ($hasSeasonId) {
-                $seasonJoin = 'LEFT JOIN dim_seasons s ON s.id = ac.season_id';
+                $seasonJoin = 'LEFT JOIN public_dim_seasons s ON s.id = ac.season_id';
             } elseif ($hasChapterSeasonNumber) {
-                $seasonJoin = 'LEFT JOIN dim_seasons s ON s.season_number = ac.season_number';
+                $seasonJoin = 'LEFT JOIN public_dim_seasons s ON s.season_number = ac.season_number';
             }
             if ($seasonJoin !== '') {
                 $seasonNumberExpr = $hasChapterSeasonNumber
@@ -582,8 +583,8 @@ if (!function_exists('hg_characters_fetch_chapter_participation')) {
         $stmt = mysqli_prepare(
             $link,
             "SELECT ac.id, ac.name, ac.chapter_number, ac.played_date, {$seasonSelect}
-             FROM dim_chapters ac
-             INNER JOIN bridge_chapters_characters bcc ON bcc.chapter_id = ac.id
+             FROM public_dim_chapters ac
+             INNER JOIN public_bridge_chapters_characters bcc ON bcc.chapter_id = ac.id
              {$seasonJoin}
              WHERE bcc.character_id = ?
              ORDER BY {$orderBy}"
@@ -604,7 +605,7 @@ if (!function_exists('hg_characters_fetch_chapter_participation')) {
         }
         mysqli_stmt_close($stmt);
 
-        return $rows;
+        return hg_spoilers_public_projection($link, $rows);
     }
 }
 
@@ -617,7 +618,7 @@ if (!function_exists('hg_characters_count_timeline_events')) {
 
         $stmt = mysqli_prepare(
             $link,
-            'SELECT COUNT(*) AS c FROM bridge_timeline_events_characters WHERE character_id = ?'
+            'SELECT COUNT(*) AS c FROM public_bridge_timeline_events_characters WHERE character_id = ?'
         );
         if (!$stmt) {
             return 0;
@@ -639,13 +640,13 @@ if (!function_exists('hg_characters_fetch_docs')) {
     function hg_characters_fetch_docs(mysqli $link, int $characterId): array
     {
         if ($characterId <= 0
-            || !hg_characters_table_exists($link, 'bridge_characters_docs')
+            || !hg_characters_table_exists($link, 'public_bridge_characters_docs')
             || !hg_characters_table_exists($link, 'public_fact_docs')) {
             return [];
         }
 
-        $hasRelationLabel = hg_characters_has_column($link, 'bridge_characters_docs', 'relation_label');
-        $hasSortOrder = hg_characters_has_column($link, 'bridge_characters_docs', 'sort_order');
+        $hasRelationLabel = hg_characters_has_column($link, 'public_bridge_characters_docs', 'relation_label');
+        $hasSortOrder = hg_characters_has_column($link, 'public_bridge_characters_docs', 'sort_order');
         $hasCategories = hg_characters_table_exists($link, 'dim_doc_categories');
         $relationExpr = $hasRelationLabel ? 'COALESCE(b.relation_label, "")' : '""';
         $sortExpr = $hasSortOrder ? 'COALESCE(b.sort_order, 0)' : '0';
@@ -662,7 +663,7 @@ if (!function_exists('hg_characters_fetch_docs')) {
                     d.title,
                     d.pretty_id,
                     {$categoryExpr} AS section_name
-             FROM bridge_characters_docs b
+             FROM public_bridge_characters_docs b
              INNER JOIN public_fact_docs d ON d.id = b.doc_id
              {$categoryJoin}
              WHERE b.character_id = ?
@@ -684,7 +685,7 @@ if (!function_exists('hg_characters_fetch_docs')) {
         }
         mysqli_stmt_close($stmt);
 
-        return $rows;
+        return hg_spoilers_public_projection($link, $rows);
     }
 }
 
@@ -692,13 +693,13 @@ if (!function_exists('hg_characters_fetch_external_links')) {
     function hg_characters_fetch_external_links(mysqli $link, int $characterId): array
     {
         if ($characterId <= 0
-            || !hg_characters_table_exists($link, 'bridge_characters_external_links')
+            || !hg_characters_table_exists($link, 'public_bridge_characters_external_links')
             || !hg_characters_table_exists($link, 'fact_external_links')) {
             return [];
         }
 
-        $hasRelationLabel = hg_characters_has_column($link, 'bridge_characters_external_links', 'relation_label');
-        $hasSortOrder = hg_characters_has_column($link, 'bridge_characters_external_links', 'sort_order');
+        $hasRelationLabel = hg_characters_has_column($link, 'public_bridge_characters_external_links', 'relation_label');
+        $hasSortOrder = hg_characters_has_column($link, 'public_bridge_characters_external_links', 'sort_order');
         $hasExternalActive = hg_characters_has_column($link, 'fact_external_links', 'is_active');
         $hasKind = hg_characters_has_column($link, 'fact_external_links', 'kind');
         $hasSource = hg_characters_has_column($link, 'fact_external_links', 'source_label');
@@ -723,7 +724,7 @@ if (!function_exists('hg_characters_fetch_external_links')) {
                     {$sourceExpr} AS source_label,
                     {$descriptionExpr} AS description,
                     {$activeExpr} AS is_active
-             FROM bridge_characters_external_links b
+             FROM public_bridge_characters_external_links b
              INNER JOIN fact_external_links l ON l.id = b.external_link_id
              WHERE b.character_id = ?
              ORDER BY {$order}"
@@ -744,7 +745,7 @@ if (!function_exists('hg_characters_fetch_external_links')) {
         }
         mysqli_stmt_close($stmt);
 
-        return $rows;
+        return hg_spoilers_public_projection($link, $rows);
     }
 }
 
@@ -757,7 +758,7 @@ if (!function_exists('hg_characters_fetch_comments')) {
         $stmt = mysqli_prepare(
             $link,
             'SELECT id, nick, comment_time, commented_at, message, ip, created_at
-             FROM fact_characters_comments
+             FROM public_fact_characters_comments
              WHERE character_id = ?
              ORDER BY commented_at DESC, comment_time DESC, id DESC'
         );
@@ -777,7 +778,7 @@ if (!function_exists('hg_characters_fetch_comments')) {
         }
         mysqli_stmt_close($stmt);
 
-        return $rows;
+        return hg_spoilers_public_projection($link, $rows);
     }
 }
 
@@ -790,7 +791,7 @@ if (!function_exists('hg_characters_has_soundtrack')) {
         $stmt = mysqli_prepare(
             $link,
             "SELECT 1
-             FROM bridge_soundtrack_links
+             FROM public_bridge_soundtrack_links
              WHERE object_type = 'personaje' AND object_id = ?
              LIMIT 1"
         );

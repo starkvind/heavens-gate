@@ -108,7 +108,7 @@ usort($groupKeys, static function (string $a, string $b) use ($groups): int {
                 <?php foreach (($group['items'] ?? []) as $character): ?>
                     <?php
                         $characterId = (int)($character['id'] ?? 0);
-                        $href = hg_mobile_type_url($link, 'fact_characters', '/characters', $characterId);
+                        $href = hg_mobile_type_url($link, 'public_fact_characters', '/characters', $characterId);
                         $avatar = hg_character_avatar_url((string)($character['image_url'] ?? ''), (string)($character['gender'] ?? ''));
                     ?>
                     <a class="hg-mobile-character-card" href="<?= hg_mobile_type_h($href) ?>">

@@ -77,7 +77,7 @@ if (!isset($link) || !($link instanceof mysqli)) {
 $rawId = hg_request_param($hgRequest, 'character');
 $characterId = 0;
 if ($rawId !== '') {
-    $resolved = resolve_pretty_id($link, 'fact_characters', $rawId);
+    $resolved = resolve_pretty_id($link, 'public_fact_characters', $rawId);
     $characterId = (int)($resolved ?? 0);
 }
 
@@ -187,7 +187,7 @@ if (!empty($groups)) {
     foreach ($groups as $group) {
         $gid = (int)($group['id'] ?? 0);
         $links[] = hg_mobile_bio_link(
-            hg_mobile_bio_pretty_href($link, 'dim_groups', '/groups', $gid),
+            hg_mobile_bio_pretty_href($link, 'public_dim_groups', '/groups', $gid),
             (string)($group['name'] ?? '')
         );
     }
@@ -198,7 +198,7 @@ if (!empty($organizations)) {
     foreach ($organizations as $organization) {
         $oid = (int)($organization['id'] ?? 0);
         $links[] = hg_mobile_bio_link(
-            hg_mobile_bio_pretty_href($link, 'dim_organizations', '/organizations', $oid),
+            hg_mobile_bio_pretty_href($link, 'public_dim_organizations', '/organizations', $oid),
             (string)($organization['name'] ?? '')
         );
     }

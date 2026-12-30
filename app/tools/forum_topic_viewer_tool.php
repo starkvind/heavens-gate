@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../domains/spoilers/queries.php';
 
 $hgfvEmbedded = defined('HG_FORUM_TOPIC_VIEWER_EMBED') && HG_FORUM_TOPIC_VIEWER_EMBED;
 
@@ -269,6 +270,7 @@ function parse_bbcode_inline($rawText, $convertBreaks = true)
 function get_character_embed_data($link, $charId, $avatarVariant = '')
 {
     static $cache = [];
+    if ($charId > 0 && !hg_spoilers_entity_is_public($link, 'character', (int)$charId)) return [];
     $avatarVariant = hg_character_avatar_variant_code($avatarVariant);
     $cacheKey = (int)$charId . '|' . $avatarVariant;
     if (isset($cache[$cacheKey])) {
@@ -302,7 +304,7 @@ function get_character_embed_data($link, $charId, $avatarVariant = '')
     ];
 
     if ($charId > 0) {
-        $sql = 'SELECT name, alias, image_url, gender, text_color, pretty_id FROM fact_characters WHERE id = ? LIMIT 1';
+        $sql = 'SELECT name, alias, image_url, gender, text_color, pretty_id FROM public_fact_characters WHERE id = ? LIMIT 1';
         $stmt = mysqli_prepare($link, $sql);
         if ($stmt) {
             mysqli_stmt_bind_param($stmt, 'i', $charId);
@@ -350,6 +352,7 @@ function get_character_embed_data($link, $charId, $avatarVariant = '')
 function render_hg_avatar_inline($link, $charId, $paletteRaw, $msgRaw, $avatarVariant = '')
 {
     $char = get_character_embed_data($link, (int)$charId, (string)$avatarVariant);
+    if (!$char) return '';
     $palette = hg_normalize_palette_value($paletteRaw, 'SkyBlue');
     if ($char['text_color'] !== '' && $palette === 'SkyBlue') {
         $palette = $char['text_color'];
@@ -541,7 +544,7 @@ function hgfv_pick_smf_table($link, $tableBaseName)
 
 function hgfv_column_exists($link, $tableName, $columnName)
 {
-    return $tableName === 'fact_tools_topic_viewer'
+    return $tableName === 'public_fact_tools_topic_viewer'
         && in_array($columnName, ['chapter_id', 'link_scope_type', 'link_scope_id'], true);
 }
 
@@ -654,11 +657,11 @@ $hasChapterIdCol = false;
 $hasScopeTypeCol = false;
 $hasScopeIdCol = false;
 
-if (hgfv_table_exists($link, 'fact_tools_topic_viewer')) {
+if (hgfv_table_exists($link, 'public_fact_tools_topic_viewer')) {
     $hasSavedTopicsTable = true;
-    $hasChapterIdCol = hgfv_column_exists($link, 'fact_tools_topic_viewer', 'chapter_id');
-    $hasScopeTypeCol = hgfv_column_exists($link, 'fact_tools_topic_viewer', 'link_scope_type');
-    $hasScopeIdCol = hgfv_column_exists($link, 'fact_tools_topic_viewer', 'link_scope_id');
+    $hasChapterIdCol = hgfv_column_exists($link, 'public_fact_tools_topic_viewer', 'chapter_id');
+    $hasScopeTypeCol = hgfv_column_exists($link, 'public_fact_tools_topic_viewer', 'link_scope_type');
+    $hasScopeIdCol = hgfv_column_exists($link, 'public_fact_tools_topic_viewer', 'link_scope_id');
     $supportsEpisodeAndScope = $hasChapterIdCol && $hasScopeTypeCol && $hasScopeIdCol;
 
     if ($supportsEpisodeAndScope) {
@@ -689,16 +692,16 @@ if (hgfv_table_exists($link, 'fact_tools_topic_viewer')) {
             dg.pretty_id AS scope_group_pretty_id,
             do2.name AS scope_organization_name,
             do2.pretty_id AS scope_organization_pretty_id
-         FROM fact_tools_topic_viewer ftv
-         LEFT JOIN dim_chapters dc ON dc.id = ftv.chapter_id
-         LEFT JOIN dim_seasons ds ON ds.id = dc.season_id
-         LEFT JOIN fact_characters fc
+         FROM public_fact_tools_topic_viewer ftv
+         LEFT JOIN public_dim_chapters dc ON dc.id = ftv.chapter_id
+         LEFT JOIN public_dim_seasons ds ON ds.id = dc.season_id
+         LEFT JOIN public_fact_characters fc
             ON ftv.link_scope_type = 'character'
            AND ftv.link_scope_id = fc.id
-         LEFT JOIN dim_groups dg
+         LEFT JOIN public_dim_groups dg
             ON ftv.link_scope_type = 'group'
            AND ftv.link_scope_id = dg.id
-         LEFT JOIN dim_organizations do2
+         LEFT JOIN public_dim_organizations do2
             ON ftv.link_scope_type = 'organization'
            AND ftv.link_scope_id = do2.id
          WHERE ftv.is_active = 1
@@ -768,7 +771,7 @@ if (hgfv_table_exists($link, 'fact_tools_topic_viewer')) {
         $rsSaved = mysqli_query(
             $link,
             "SELECT id, topic_name, topic_id, topic_url, topic_description, sort_order, is_active
-             FROM fact_tools_topic_viewer
+             FROM public_fact_tools_topic_viewer
              WHERE is_active = 1
              ORDER BY sort_order ASC, topic_name ASC, id ASC"
         );
@@ -1008,7 +1011,7 @@ if (!$hgfvEmbedded) {
                     </div>
                 </div>
             <?php elseif ($hasSavedTopicsTable): ?>
-                <div class="hgfv-thread-head">No hay temas activos en `fact_tools_topic_viewer`.</div>
+                <div class="hgfv-thread-head">No hay temas activos en `public_fact_tools_topic_viewer`.</div>
             <?php endif; ?>
 
             <?php if (is_array($selectedSavedTopic)): ?>

@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../spoilers/queries.php';
 
 if (!function_exists('hg_forum_normalize_int_csv')) {
     function hg_forum_normalize_int_csv($csv): string
@@ -23,7 +24,7 @@ if (!function_exists('hg_forum_avatar_fetch_characters')) {
         $result = mysqli_query(
             $link,
             "SELECT id, name
-             FROM fact_characters
+             FROM public_fact_characters
              WHERE {$where}
              ORDER BY name ASC"
         );
@@ -39,7 +40,7 @@ if (!function_exists('hg_forum_avatar_fetch_characters')) {
             ];
         }
         mysqli_free_result($result);
-        return $rows;
+        return hg_spoilers_public_projection($link, $rows);
     }
 }
 
@@ -54,7 +55,7 @@ if (!function_exists('hg_forum_avatar_fetch_variants')) {
         $result = mysqli_query(
             $link,
             "SELECT character_id, variant_code
-             FROM fact_character_avatar_variants
+             FROM public_fact_character_avatar_variants
              WHERE is_active = 1
              ORDER BY character_id ASC, variant_code ASC"
         );
@@ -92,7 +93,7 @@ if (!function_exists('hg_forum_avatar_fetch_text_colors')) {
         $result = mysqli_query(
             $link,
             "SELECT text_color
-             FROM fact_characters
+             FROM public_fact_characters
              WHERE text_color <> ''
                AND {$where}
              GROUP BY text_color
@@ -127,9 +128,9 @@ if (!function_exists('hg_forum_topic_fetch_metadata')) {
                     dc.name AS chapter_name,
                     dc.chapter_number,
                     ds.name AS season_name
-                FROM fact_tools_topic_viewer ftv
-                LEFT JOIN dim_chapters dc ON dc.id = ftv.chapter_id
-                LEFT JOIN dim_seasons ds ON ds.id = dc.season_id
+                FROM public_fact_tools_topic_viewer ftv
+                LEFT JOIN public_dim_chapters dc ON dc.id = ftv.chapter_id
+                LEFT JOIN public_dim_seasons ds ON ds.id = dc.season_id
                 WHERE ftv.topic_id = ?
                   AND ftv.is_active = 1
                 LIMIT 1";
@@ -144,7 +145,7 @@ if (!function_exists('hg_forum_topic_fetch_metadata')) {
             }
             mysqli_stmt_close($stmt);
             if ($row) {
-                return $row;
+                return hg_spoilers_public_projection($link, $row);
             }
         }
 
@@ -152,7 +153,7 @@ if (!function_exists('hg_forum_topic_fetch_metadata')) {
         $fallback = mysqli_prepare(
             $link,
             "SELECT topic_name, topic_description
-             FROM fact_tools_topic_viewer
+             FROM public_fact_tools_topic_viewer
              WHERE topic_id = ?
                AND is_active = 1
              LIMIT 1"
@@ -168,6 +169,6 @@ if (!function_exists('hg_forum_topic_fetch_metadata')) {
             mysqli_free_result($result);
         }
         mysqli_stmt_close($fallback);
-        return $row;
+        return hg_spoilers_public_projection($link, $row);
     }
 }

@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../spoilers/queries.php';
 
 if (!function_exists('hg_search_query_item_slug_row')) {
     function hg_search_query_item_slug_row(mysqli $link, int $itemId): ?array
@@ -21,7 +22,7 @@ if (!function_exists('hg_search_query_item_slug_row')) {
         $row = $result ? (mysqli_fetch_assoc($result) ?: null) : null;
         if ($result) mysqli_free_result($result);
         mysqli_stmt_close($stmt);
-        return $row;
+        return hg_spoilers_public_projection($link, $row);
     }
 }
 
@@ -86,6 +87,6 @@ if (!function_exists('hg_search_query_fetch_section')) {
         while ($row = mysqli_fetch_assoc($result)) $rows[] = $row;
         mysqli_free_result($result);
         mysqli_stmt_close($stmt);
-        return $rows;
+        return hg_spoilers_public_projection($link, $rows);
     }
 }

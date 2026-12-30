@@ -35,7 +35,7 @@ foreach ($killsAsKiller as $kill) {
 
     $meta = $typeLabel . ($dateLabel !== '' ? (' · ' . $dateLabel) : '');
     $hrefVictim = function_exists('pretty_url')
-        ? pretty_url($link, 'fact_characters', '/characters/', $victimId)
+        ? pretty_url($link, 'public_fact_characters', '/characters/', $victimId)
         : ('/characters/?b=' . $victimId);
 
     echo "<a class='bio-kill-link hg-tooltip' href='" . htmlspecialchars((string)$hrefVictim, ENT_QUOTES, 'UTF-8') . "' target='_blank' data-tip='character' data-id='" . (int)$victimId . "'>";

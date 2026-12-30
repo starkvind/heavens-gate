@@ -22,7 +22,7 @@ include("app/partials/main_nav_bar.php");
 echo "<h2>Biografías por realidad</h2>";
 
 if (!hg_character_worlds_schema_ready($link)) {
-    echo "<p class='texti'>No existe el esquema de realidades en BDD (dim_realities / fact_characters.reality_id).</p>";
+    echo "<p class='texti'>No existe el esquema de realidades en BDD (dim_realities / public_fact_characters.reality_id).</p>";
     return;
 }
 
@@ -78,7 +78,7 @@ foreach ($keys as $k) {
 
         if ($aliasPJ === '') $aliasPJ = $nombrePJ;
 
-        $hrefPJ = pretty_url($link, 'fact_characters', '/characters', $idPJ);
+        $hrefPJ = pretty_url($link, 'public_fact_characters', '/characters', $idPJ);
         hg_render_character_avatar_tile([
             'href' => $hrefPJ,
             'title' => html_entity_decode($nombrePJ, ENT_QUOTES, 'UTF-8'),

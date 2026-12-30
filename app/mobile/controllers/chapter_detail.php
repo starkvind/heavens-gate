@@ -29,7 +29,7 @@ if (!function_exists('hg_mobile_cd_date')) {
 if (!function_exists('hg_mobile_cd_character_card')) {
     function hg_mobile_cd_character_card(mysqli $link, array $character): void {
         $id = (int)($character['id'] ?? 0);
-        $href = hg_mobile_cd_url($link, 'fact_characters', '/characters', $id);
+        $href = hg_mobile_cd_url($link, 'public_fact_characters', '/characters', $id);
         $avatar = hg_character_avatar_url((string)($character['image_url'] ?? ''), (string)($character['gender'] ?? ''));
         ?>
         <a class="hg-mobile-character-card" href="<?= hg_mobile_cd_h($href) ?>">
@@ -122,7 +122,7 @@ if ($chapterSeasonId > 0 && $chapterNumber > 0) {
     if (isset($neighbors[$prevNumber])) {
         $row = $neighbors[$prevNumber];
         $chapterPrev = [
-            'href' => hg_mobile_cd_url($link, 'dim_chapters', '/chapters', (int)$row['id']),
+            'href' => hg_mobile_cd_url($link, 'public_dim_chapters', '/chapters', (int)$row['id']),
             'label' => $kind === 'temporada' ? sprintf('%dx%02d', $seasonNumber, $prevNumber) : sprintf('%02d', $prevNumber),
             'title' => (string)($row['name'] ?? ''),
         ];
@@ -130,7 +130,7 @@ if ($chapterSeasonId > 0 && $chapterNumber > 0) {
     if (isset($neighbors[$nextNumber])) {
         $row = $neighbors[$nextNumber];
         $chapterNext = [
-            'href' => hg_mobile_cd_url($link, 'dim_chapters', '/chapters', (int)$row['id']),
+            'href' => hg_mobile_cd_url($link, 'public_dim_chapters', '/chapters', (int)$row['id']),
             'label' => $kind === 'temporada' ? sprintf('%dx%02d', $seasonNumber, $nextNumber) : sprintf('%02d', $nextNumber),
             'title' => (string)($row['name'] ?? ''),
         ];
@@ -142,7 +142,7 @@ if ($chapterSeasonId > 0 && $chapterNumber > 0) {
             $row = hg_chapters_fetch_neighbor_season($link, $seasonNumber, 'prev');
             if ($row) {
                 $chapterPrev = [
-                    'href' => hg_mobile_cd_url($link, 'dim_seasons', '/seasons', (int)$row['id']),
+                    'href' => hg_mobile_cd_url($link, 'public_dim_seasons', '/seasons', (int)$row['id']),
                     'label' => 'Temporada ' . (int)$row['season_number'],
                     'title' => (string)($row['name'] ?? ''),
                 ];
@@ -152,7 +152,7 @@ if ($chapterSeasonId > 0 && $chapterNumber > 0) {
             $row = hg_chapters_fetch_neighbor_season($link, $seasonNumber, 'next');
             if ($row) {
                 $chapterNext = [
-                    'href' => hg_mobile_cd_url($link, 'dim_seasons', '/seasons', (int)$row['id']),
+                    'href' => hg_mobile_cd_url($link, 'public_dim_seasons', '/seasons', (int)$row['id']),
                     'label' => 'Temporada ' . (int)$row['season_number'],
                     'title' => (string)($row['name'] ?? ''),
                 ];
@@ -178,7 +178,7 @@ if ($events === null) {
         <div class="hg-mobile-fact-grid">
             <div><span>Codigo</span><strong><?= hg_mobile_cd_h($code) ?></strong></div>
             <?php if (!empty($chapter['season_id'])): ?>
-                <div><span>Temporada</span><strong><a href="<?= hg_mobile_cd_h(hg_mobile_cd_url($link, 'dim_seasons', '/seasons', (int)$chapter['season_id'])) ?>"><?= hg_mobile_cd_h($chapter['season_name'] ?? '') ?></a></strong></div>
+                <div><span>Temporada</span><strong><a href="<?= hg_mobile_cd_h(hg_mobile_cd_url($link, 'public_dim_seasons', '/seasons', (int)$chapter['season_id'])) ?>"><?= hg_mobile_cd_h($chapter['season_name'] ?? '') ?></a></strong></div>
             <?php endif; ?>
             <?php $played = hg_mobile_cd_date($chapter['played_date'] ?? ''); if ($played !== ''): ?><div><span>Fecha jugada</span><strong><?= hg_mobile_cd_h($played) ?></strong></div><?php endif; ?>
             <?php $ingame = hg_mobile_cd_date($chapter['in_game_date'] ?? ''); if ($ingame !== ''): ?><div><span>Fecha en juego</span><strong><?= hg_mobile_cd_h($ingame) ?></strong></div><?php endif; ?>

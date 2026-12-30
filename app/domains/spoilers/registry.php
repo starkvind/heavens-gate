@@ -100,3 +100,15 @@ function hg_spoilers_api_kind(string $resource): ?string
     ];
     return $kinds[$resource] ?? null;
 }
+
+/** Fixed public SQL names for dynamic readers (pretty IDs and lookups).
+ * Missing views must fail in SQL; callers must never retry the storage table.
+ */
+function hg_spoilers_public_table(string $table): string
+{
+    static $tables = [
+        'fact_characters', 'dim_groups', 'dim_organizations', 'dim_chapters',
+        'dim_seasons', 'fact_map_pois', 'fact_items', 'fact_timeline_events', 'fact_docs',
+    ];
+    return in_array($table, $tables, true) ? 'public_' . $table : $table;
+}

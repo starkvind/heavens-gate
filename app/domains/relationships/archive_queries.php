@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../spoilers/queries.php';
 
 if (!function_exists('hg_relationship_archive_normalize_ids')) {
     function hg_relationship_archive_normalize_ids($value): array
@@ -17,21 +18,21 @@ if (!function_exists('hg_relationship_archive_normalize_ids')) {
 if (!function_exists('hg_relationship_archive_table_exists')) {
     function hg_relationship_archive_table_exists(mysqli $link, string $table): bool
     {
-        return in_array($table, ['dim_organization_departments', 'bridge_characters_org'], true);
+        return in_array($table, ['public_dim_organization_departments', 'public_bridge_characters_org'], true);
     }
 }
 
 if (!function_exists('hg_relationship_archive_fetch_organizations')) {
     function hg_relationship_archive_fetch_organizations(mysqli $link): ?array
     {
-        $result = mysqli_query($link, 'SELECT id, name FROM dim_organizations ORDER BY sort_order');
+        $result = mysqli_query($link, 'SELECT id, name FROM public_dim_organizations ORDER BY sort_order');
         if (!$result) return null;
         $rows = [];
         while ($row = mysqli_fetch_assoc($result)) {
             $rows[] = ['id' => (int)$row['id'], 'name' => (string)$row['name']];
         }
         mysqli_free_result($result);
-        return $rows;
+        return hg_spoilers_public_projection($link, $rows);
     }
 }
 
@@ -41,8 +42,8 @@ if (!function_exists('hg_relationship_archive_fetch_groups')) {
         if ($organizationId <= 0) return [];
         $excludedIds = hg_relationship_archive_normalize_ids($excludedChronicles);
         $sql = "SELECT m.id, m.name, m.is_active
-                FROM bridge_organizations_groups b
-                INNER JOIN dim_groups m ON m.id = b.group_id
+                FROM public_bridge_organizations_groups b
+                INNER JOIN public_dim_groups m ON m.id = b.group_id
                 WHERE b.organization_id = ?
                   AND (b.is_active = 1 OR b.is_active IS NULL)";
         $types = 'i';
@@ -75,7 +76,7 @@ if (!function_exists('hg_relationship_archive_fetch_groups')) {
         }
         mysqli_free_result($result);
         mysqli_stmt_close($stmt);
-        return $rows;
+        return hg_spoilers_public_projection($link, $rows);
     }
 }
 
@@ -83,15 +84,15 @@ if (!function_exists('hg_relationship_archive_org_chart_available')) {
     function hg_relationship_archive_org_chart_available(mysqli $link, int $organizationId): bool
     {
         if ($organizationId <= 0) return false;
-        if (!hg_relationship_archive_table_exists($link, 'dim_organization_departments')
-            || !hg_relationship_archive_table_exists($link, 'bridge_characters_org')) {
+        if (!hg_relationship_archive_table_exists($link, 'public_dim_organization_departments')
+            || !hg_relationship_archive_table_exists($link, 'public_bridge_characters_org')) {
             return false;
         }
         $stmt = mysqli_prepare(
             $link,
             "SELECT
-                (SELECT COUNT(*) FROM dim_organization_departments WHERE organization_id = ? AND is_active = 1)
-              + (SELECT COUNT(*) FROM bridge_characters_org WHERE organization_id = ? AND is_active = 1) AS total"
+                (SELECT COUNT(*) FROM public_dim_organization_departments WHERE organization_id = ? AND is_active = 1)
+              + (SELECT COUNT(*) FROM public_bridge_characters_org WHERE organization_id = ? AND is_active = 1) AS total"
         );
         if (!$stmt) return false;
         mysqli_stmt_bind_param($stmt, 'ii', $organizationId, $organizationId);

@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../spoilers/queries.php';
 require_once __DIR__ . '/../../helpers/schema_introspection.php';
 
 function hg_player_access_schema_ready(mysqli $link): bool
@@ -15,7 +16,7 @@ function hg_player_access_fetch_characters(mysqli $link, int $playerId): array|f
     $st = $link->prepare(
         "SELECT c.id, COALESCE(c.name, '') AS name, COALESCE(c.alias, '') AS alias,
                 c.gender, c.status_id
-         FROM fact_characters c
+         FROM public_fact_characters c
          WHERE c.player_id = ?
          ORDER BY c.name ASC, c.id ASC"
     );
@@ -39,7 +40,7 @@ function hg_player_access_fetch_characters(mysqli $link, int $playerId): array|f
         ];
     }
     $st->close();
-    return $rows;
+    return hg_spoilers_public_projection($link, $rows);
 }
 
 function hg_player_access_fetch_credentials(mysqli $link, ?int $playerId = null): array|false

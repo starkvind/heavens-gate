@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../spoilers/queries.php';
 
 if (!function_exists('hg_inventory_normalize_int_csv')) {
     function hg_inventory_normalize_int_csv($csv): string
@@ -18,7 +19,7 @@ if (!function_exists('hg_inventory_normalize_int_csv')) {
 if (!function_exists('hg_inventory_has_column')) {
     function hg_inventory_has_column(mysqli $link, string $table, string $column): bool
     {
-        return $table === 'fact_characters' && $column === 'character_kind';
+        return $table === 'public_fact_characters' && $column === 'character_kind';
     }
 }
 
@@ -44,7 +45,7 @@ if (!function_exists('hg_inventory_fetch_catalog')) {
         $rows = [];
         while ($row = mysqli_fetch_assoc($result)) $rows[] = $row;
         mysqli_free_result($result);
-        return $rows;
+        return hg_spoilers_public_projection($link, $rows);
     }
 }
 
@@ -60,7 +61,7 @@ if (!function_exists('hg_inventory_fetch_type')) {
         $row = $result ? mysqli_fetch_assoc($result) : null;
         if ($result) mysqli_free_result($result);
         mysqli_stmt_close($stmt);
-        return $row ?: null;
+        return hg_spoilers_public_projection($link, $row ?: null);
     }
 }
 
@@ -90,7 +91,7 @@ if (!function_exists('hg_inventory_fetch_items_by_type')) {
             mysqli_free_result($result);
         }
         mysqli_stmt_close($stmt);
-        return $rows;
+        return hg_spoilers_public_projection($link, $rows);
     }
 }
 
@@ -115,7 +116,7 @@ if (!function_exists('hg_inventory_fetch_item')) {
         $row = $result ? mysqli_fetch_assoc($result) : null;
         if ($result) mysqli_free_result($result);
         mysqli_stmt_close($stmt);
-        return $row ?: null;
+        return hg_spoilers_public_projection($link, $row ?: null);
     }
 }
 
@@ -128,7 +129,7 @@ if (!function_exists('hg_inventory_fetch_owners')) {
         $chronicleWhere = $excluded !== '' ? "AND p.chronicle_id NOT IN ({$excluded})" : '';
         $kindExpr = "''";
         foreach (['character_kind', 'kind'] as $column) {
-            if (hg_inventory_has_column($link, 'fact_characters', $column)) {
+            if (hg_inventory_has_column($link, 'public_fact_characters', $column)) {
                 $kindExpr = "p.`{$column}`";
                 break;
             }
@@ -144,8 +145,8 @@ if (!function_exists('hg_inventory_fetch_owners')) {
                     COALESCE(dcs.label, '') AS status,
                     p.status_id,
                     {$kindExpr} AS character_kind
-             FROM bridge_characters_items b
-             JOIN fact_characters p ON p.id = b.character_id
+             FROM public_bridge_characters_items b
+             JOIN public_fact_characters p ON p.id = b.character_id
              LEFT JOIN dim_character_status dcs ON dcs.id = p.status_id
              WHERE b.item_id = ? {$chronicleWhere}
              ORDER BY p.name"
@@ -160,7 +161,7 @@ if (!function_exists('hg_inventory_fetch_owners')) {
             mysqli_free_result($result);
         }
         mysqli_stmt_close($stmt);
-        return $rows;
+        return hg_spoilers_public_projection($link, $rows);
     }
 }
 
@@ -198,7 +199,7 @@ if (!function_exists('hg_inventory_fetch_mobile_item')) {
         $row = $result ? (mysqli_fetch_assoc($result) ?: null) : null;
         if ($result) mysqli_free_result($result);
         mysqli_stmt_close($stmt);
-        return $row;
+        return hg_spoilers_public_projection($link, $row);
     }
 }
 
@@ -210,7 +211,7 @@ if (!function_exists('hg_inventory_fetch_mobile_owners')) {
         $ids = $excluded !== '' ? array_map('intval', explode(',', $excluded)) : [];
         $kindExpr = "''";
         foreach (['character_kind', 'kind'] as $column) {
-            if (hg_inventory_has_column($link, 'fact_characters', $column)) {
+            if (hg_inventory_has_column($link, 'public_fact_characters', $column)) {
                 $kindExpr = "p.`{$column}`";
                 break;
             }
@@ -219,8 +220,8 @@ if (!function_exists('hg_inventory_fetch_mobile_owners')) {
         $sql = "SELECT p.id, p.name, p.alias, p.image_url, p.gender,
                        COALESCE(dcs.label, '') AS status, p.status_id,
                        {$kindExpr} AS character_kind
-                FROM bridge_characters_items b
-                JOIN fact_characters p ON p.id = b.character_id
+                FROM public_bridge_characters_items b
+                JOIN public_fact_characters p ON p.id = b.character_id
                 LEFT JOIN dim_character_status dcs ON dcs.id = p.status_id
                 WHERE b.item_id = ?";
         $types = 'i';
@@ -243,7 +244,7 @@ if (!function_exists('hg_inventory_fetch_mobile_owners')) {
             mysqli_free_result($result);
         }
         mysqli_stmt_close($stmt);
-        return $rows;
+        return hg_spoilers_public_projection($link, $rows);
     }
 }
 
@@ -273,7 +274,7 @@ if (!function_exists('hg_inventory_fetch_mobile_items_by_type')) {
             mysqli_free_result($result);
         }
         mysqli_stmt_close($stmt);
-        return $rows;
+        return hg_spoilers_public_projection($link, $rows);
     }
 }
 
@@ -293,7 +294,7 @@ if (!function_exists('hg_inventory_fetch_mobile_types')) {
         $rows = [];
         while ($row = mysqli_fetch_assoc($result)) $rows[] = $row;
         mysqli_free_result($result);
-        return $rows;
+        return hg_spoilers_public_projection($link, $rows);
     }
 }
 
@@ -315,6 +316,6 @@ if (!function_exists('hg_inventory_fetch_mobile_catalog')) {
         $rows = [];
         while ($row = mysqli_fetch_assoc($result)) $rows[] = $row;
         mysqli_free_result($result);
-        return $rows;
+        return hg_spoilers_public_projection($link, $rows);
     }
 }

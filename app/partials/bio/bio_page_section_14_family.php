@@ -96,7 +96,7 @@ foreach ($grupos as $categoria => $lista) {
 			$relLink   = "/characters/";
 
 			$tipoLegible = traducirRelacion($relTipo, $rel['direction'], $relGender, $bioGender);
-            $hrefRel = pretty_url($link, 'fact_characters', $relLink, (int)$relId);
+            $hrefRel = pretty_url($link, 'public_fact_characters', $relLink, (int)$relId);
 			echo "<a href='" . htmlspecialchars($hrefRel) . "' target='_blank'>
 					<div class='bioSheetPower'>
 						<img class='valign bio-inline-icon' src='$relImg'>

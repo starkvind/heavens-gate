@@ -29,7 +29,7 @@ if (function_exists('hg_page_register_stylesheet')) {
                             aria-label="Copiar estructura de la organización en Markdown">Copiar estructura</button>
                 </div>
                 <?php if ($orgChartAvailable): ?>
-                    <?php $orgChartHref = rtrim(pretty_url($link, 'dim_organizations', '/organizations', $packId), '/') . '/org-chart'; ?>
+                    <?php $orgChartHref = rtrim(pretty_url($link, 'public_dim_organizations', '/organizations', $packId), '/') . '/org-chart'; ?>
                     <br><a class="bio-pack-action-link" href="<?= hg_bio_pack_page_h($orgChartHref) ?>">Ver organigrama</a>
                 <?php endif; ?>
             <?php endif; ?>

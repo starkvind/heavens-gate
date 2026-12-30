@@ -109,10 +109,10 @@ function hg_search_item_url(mysqli $link, int $itemId): string
 function hg_search_result_url(mysqli $link, string $routeKey, int $id): string
 {
     switch ($routeKey) {
-        case 'muestrabio': return pretty_url($link, 'fact_characters', '/characters', $id);
+        case 'muestrabio': return pretty_url($link, 'public_fact_characters', '/characters', $id);
         case 'chronicles': return pretty_url($link, 'dim_chronicles', '/chronicles', $id);
-        case 'temp': return pretty_url($link, 'dim_seasons', '/seasons', $id);
-        case 'seechapter': return pretty_url($link, 'dim_chapters', '/chapters', $id);
+        case 'temp': return pretty_url($link, 'public_dim_seasons', '/seasons', $id);
+        case 'seechapter': return pretty_url($link, 'public_dim_chapters', '/chapters', $id);
         case 'verdoc': return pretty_url($link, 'public_fact_docs', '/documents', $id);
         case 'verobj': return hg_search_item_url($link, $id);
         case 'muestradon': return pretty_url($link, 'fact_gifts', '/powers/gift', $id);

@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../spoilers/queries.php';
 /** Public detail projections; reuse the web's existing domain queries. */
 function hg_content_api_pick(array $row,array $fields): array {
     return array_intersect_key($row,array_flip($fields));
@@ -36,7 +37,7 @@ function hg_content_api_detail(mysqli $link,string $resource,int $id): ?array {
         $data=hg_content_api_pick($row,['id','pretty_id','name','alias','concept','info_text','image_url','chronicle_id','chronicle_name','system_id','system_name','type_name','breed_name','auspice_name','tribe_name','totem_name','nature_name','demeanor_name','status_label','gender']);
         $data['character_kind']=hg_content_api_public_character_kind($row);
         $data['chapters']=array_slice(hg_characters_fetch_chapter_participation($link,$id),0,100);
-        $stmt=mysqli_prepare($link,'SELECT t.id,t.name,t.kind,t.description,ct.value FROM bridge_characters_traits ct INNER JOIN dim_traits t ON t.id = ct.trait_id WHERE ct.character_id = ? ORDER BY t.kind,t.name LIMIT 200');
+        $stmt=mysqli_prepare($link,'SELECT t.id,t.name,t.kind,t.description,ct.value FROM public_bridge_characters_traits ct INNER JOIN dim_traits t ON t.id = ct.trait_id WHERE ct.character_id = ? ORDER BY t.kind,t.name LIMIT 200');
         $data['traits']=[];
         if ($stmt) {
             mysqli_stmt_bind_param($stmt,'i',$id);
@@ -58,7 +59,7 @@ function hg_content_api_detail(mysqli $link,string $resource,int $id): ?array {
         $data['inventory']=array_slice(hg_characters_fetch_items($link,$id),0,100);
         $data['relationships']=array_slice(hg_characters_fetch_relations($link,$id),0,100);
         $data['documents']=array_slice(hg_characters_fetch_docs($link,$id),0,100);
-        return $data;
+        return hg_spoilers_public_projection($link, $data);
     }
     if ($resource === 'episodios' || $resource === 'temporadas') {
         require_once __DIR__.'/../chapters/queries.php';
@@ -72,7 +73,7 @@ function hg_content_api_detail(mysqli $link,string $resource,int $id): ?array {
             if (!$row) return null;
             $row['episodes']=array_slice(hg_chapters_fetch_season_chapters($link,$id)??[],0,200);
         }
-        return $row;
+        return hg_spoilers_public_projection($link, $row);
     }
     if ($resource === 'sistemas') {
         require_once __DIR__.'/../systems/queries.php';
@@ -80,7 +81,7 @@ function hg_content_api_detail(mysqli $link,string $resource,int $id): ?array {
         if (!$row) return null;
         $data=hg_content_api_pick($row,['id','pretty_id','name','description','image_url','bibliography_id']);
         $data['forms']=array_slice(hg_systems_fetch_forms($link,$id)?:[],0,100);
-        return $data;
+        return hg_spoilers_public_projection($link, $data);
     }
     if ($resource==='forms' || $resource==='resources') {
         require_once __DIR__.'/../systems/queries.php';
@@ -108,7 +109,7 @@ function hg_content_api_detail(mysqli $link,string $resource,int $id): ?array {
             'origin_name','category','max_instances','image_url','bibliography_id']);
         if ($resource==='maneuvers') $data['availability']=hg_rules_fetch_maneuver_availability($link,$id);
         if ($resource==='conditions') $data['effects']=hg_rules_fetch_condition_effects($link,$id);
-        return $data;
+        return hg_spoilers_public_projection($link, $data);
     }
     return hg_content_api_basic_detail($link,$resource,$id);
 }
@@ -131,5 +132,5 @@ function hg_content_api_basic_detail(mysqli $link,string $resource,int $id): ?ar
     $res=mysqli_stmt_get_result($stmt);
     $row=$res?mysqli_fetch_assoc($res):null;
     mysqli_stmt_close($stmt);
-    return $row?:null;
+    return hg_spoilers_public_projection($link, $row?:null);
 }

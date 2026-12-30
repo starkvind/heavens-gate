@@ -7,11 +7,11 @@ if (!function_exists('hg_public_status_count')) {
     {
         static $allowed = [
             'dim_chronicles' => true,
-            'dim_seasons' => true,
-            'dim_chapters' => true,
-            'fact_characters' => true,
-            'dim_organizations' => true,
-            'dim_groups' => true,
+            'public_dim_seasons' => true,
+            'public_dim_chapters' => true,
+            'public_fact_characters' => true,
+            'public_dim_organizations' => true,
+            'public_dim_groups' => true,
             'public_fact_timeline_events' => true,
             'public_fact_docs' => true,
             'public_fact_items' => true,
@@ -50,11 +50,11 @@ if (!function_exists('hg_public_status_metrics')) {
 
         return [
             'Crónicas' => hg_public_status_count($link, 'dim_chronicles'),
-            'Temporadas' => hg_public_status_count($link, 'dim_seasons'),
-            'Capítulos' => hg_public_status_count($link, 'dim_chapters'),
-            'Personajes' => hg_public_status_count($link, 'fact_characters'),
-            'Organizaciones' => hg_public_status_count($link, 'dim_organizations'),
-            'Grupos y manadas' => hg_public_status_count($link, 'dim_groups'),
+            'Temporadas' => hg_public_status_count($link, 'public_dim_seasons'),
+            'Capítulos' => hg_public_status_count($link, 'public_dim_chapters'),
+            'Personajes' => hg_public_status_count($link, 'public_fact_characters'),
+            'Organizaciones' => hg_public_status_count($link, 'public_dim_organizations'),
+            'Grupos y manadas' => hg_public_status_count($link, 'public_dim_groups'),
             'Eventos' => hg_public_status_count($link, 'public_fact_timeline_events', 'is_active = 1'),
             'Documentos' => hg_public_status_count($link, 'public_fact_docs'),
             'Objetos' => hg_public_status_count($link, 'public_fact_items'),

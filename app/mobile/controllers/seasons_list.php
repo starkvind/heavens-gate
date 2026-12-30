@@ -97,7 +97,7 @@ $metaTitle = $title . " | Heaven's Gate";
         <?php foreach ($rows as $row): ?>
             <?php
                 $id = (int)($row['id'] ?? 0);
-                $href = hg_mobile_season_url($link, 'dim_seasons', '/seasons', $id);
+                $href = hg_mobile_season_url($link, 'public_dim_seasons', '/seasons', $id);
                 $kind = trim((string)($row['season_kind'] ?? 'temporada')) ?: 'temporada';
                 $label = hg_mobile_season_kind_label($kind, (int)($row['season_number'] ?? 0));
                 $finished = (int)($row['finished'] ?? 0);

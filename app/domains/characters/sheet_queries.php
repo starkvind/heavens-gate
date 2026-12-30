@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../spoilers/queries.php';
 
 require_once __DIR__ . '/detail_queries.php';
 
@@ -100,7 +101,7 @@ if (!function_exists('hg_characters_fetch_forms_for_system')) {
         while ($result && ($row = $result->fetch_assoc())) $rows[] = $row;
         if ($result) $result->free();
         $stmt->close();
-        return $rows;
+        return hg_spoilers_public_projection($link, $rows);
     }
 }
 
@@ -118,7 +119,7 @@ if (!function_exists('hg_characters_fetch_form_modifiers')) {
             $rows[(int)$row['form_id']][(int)$row['trait_id']] = (int)$row['modifier'];
         }
         $result->free();
-        return $rows;
+        return hg_spoilers_public_projection($link, $rows);
     }
 }
 
@@ -141,7 +142,7 @@ if (!function_exists('hg_characters_fetch_system_maneuvers')) {
         while ($result && ($row = $result->fetch_assoc())) $rows[] = $row;
         if ($result) $result->free();
         $stmt->close();
-        return $rows;
+        return hg_spoilers_public_projection($link, $rows);
     }
 }
 
@@ -162,7 +163,7 @@ if (!function_exists('hg_characters_fetch_form_maneuvers')) {
         $rows = [];
         while ($row = $result->fetch_assoc()) $rows[(int)$row['form_id']][] = $row;
         $result->free();
-        return $rows;
+        return hg_spoilers_public_projection($link, $rows);
     }
 }
 
@@ -176,9 +177,9 @@ if (!function_exists('hg_characters_fetch_actions_for_sheet')) {
                                       attr.name AS attribute_name, skill.name AS skill_name,
                                       attribute_value.value AS attribute_value, skill_value.value AS skill_value
                                FROM fact_actions a
-                               JOIN bridge_characters_traits attribute_value
+                               JOIN public_bridge_characters_traits attribute_value
                                  ON attribute_value.character_id = ? AND attribute_value.trait_id = a.attribute_trait_id
-                               JOIN bridge_characters_traits skill_value
+                               JOIN public_bridge_characters_traits skill_value
                                  ON skill_value.character_id = ? AND skill_value.trait_id = a.skill_trait_id
                                JOIN dim_traits attr ON attr.id = a.attribute_trait_id
                                JOIN dim_traits skill ON skill.id = a.skill_trait_id
@@ -192,7 +193,7 @@ if (!function_exists('hg_characters_fetch_actions_for_sheet')) {
         while ($result && ($row = $result->fetch_assoc())) $rows[] = $row;
         if ($result) $result->free();
         $stmt->close();
-        return $rows;
+        return hg_spoilers_public_projection($link, $rows);
     }
 }
 
@@ -235,10 +236,10 @@ if (!function_exists('hg_characters_fetch_maneuver_actions_for_sheet')) {
                                 AND form_bridge.form_id IN ({$applicableFormSql})
                                LEFT JOIN dim_forms maneuver_form
                                  ON maneuver_form.id = form_bridge.form_id AND maneuver_form.system_id = ?
-                               JOIN bridge_characters_traits attribute_value
+                               JOIN public_bridge_characters_traits attribute_value
                                  ON attribute_value.character_id = ? AND attribute_value.trait_id = pr.attribute_trait_id
                                 AND attribute_value.value > 0
-                               LEFT JOIN bridge_characters_traits skill_value
+                               LEFT JOIN public_bridge_characters_traits skill_value
                                  ON skill_value.character_id = ? AND skill_value.trait_id = pr.skill_trait_id
                                JOIN dim_traits attr ON attr.id = pr.attribute_trait_id
                                JOIN dim_traits skill ON skill.id = pr.skill_trait_id
@@ -253,6 +254,6 @@ if (!function_exists('hg_characters_fetch_maneuver_actions_for_sheet')) {
         while ($result && ($row = $result->fetch_assoc())) $rows[] = $row;
         if ($result) $result->free();
         $stmt->close();
-        return $rows;
+        return hg_spoilers_public_projection($link, $rows);
     }
 }

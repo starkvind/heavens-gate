@@ -122,7 +122,7 @@ foreach ($nodeRows as $row) {
         'description' => trim(strip_tags((string)($row['description'] ?? ''))),
         'kind_label' => $kindLabel,
         'range_label' => $rangeLabel,
-        'href' => $seasonId > 0 ? pretty_url($link, 'dim_seasons', '/seasons', $seasonId) : '',
+        'href' => $seasonId > 0 ? pretty_url($link, 'public_dim_seasons', '/seasons', $seasonId) : '',
     ];
     if ($type !== 'secondary') {
         $mainNodes[] = $node;

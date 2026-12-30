@@ -12,7 +12,7 @@ if (!function_exists('hg_dice_resolve_form_context')) {
 
         $stmt = $db->prepare(
             'SELECT c.breed_id, c.tribe_id, br.form_system_id '
-            . 'FROM fact_characters c '
+            . 'FROM public_fact_characters c '
             . 'JOIN dim_breeds br ON br.id = c.breed_id '
             . 'WHERE c.id = ? LIMIT 1'
         );

@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../spoilers/queries.php';
 
 if (!function_exists('hg_navigation_fetch_parents')) {
     function hg_navigation_fetch_parents(mysqli $link): array
@@ -14,7 +15,7 @@ if (!function_exists('hg_navigation_fetch_parents')) {
             }
             mysqli_free_result($result);
         }
-        return $rows;
+        return hg_spoilers_public_projection($link, $rows);
     }
 }
 
@@ -28,7 +29,7 @@ if (!function_exists('hg_navigation_fetch_children')) {
                 ORDER BY sort_order, id";
         $stmt = mysqli_prepare($link, $sql);
         if (!$stmt) {
-            return $rows;
+            return hg_spoilers_public_projection($link, $rows);
         }
 
         mysqli_stmt_bind_param($stmt, 'i', $parentId);
@@ -42,7 +43,7 @@ if (!function_exists('hg_navigation_fetch_children')) {
             }
         }
         mysqli_stmt_close($stmt);
-        return $rows;
+        return hg_spoilers_public_projection($link, $rows);
     }
 }
 
@@ -60,7 +61,7 @@ if (!function_exists('hg_navigation_fetch_route_candidates')) {
             }
             mysqli_free_result($result);
         }
-        return $rows;
+        return hg_spoilers_public_projection($link, $rows);
     }
 }
 
@@ -70,12 +71,12 @@ if (!function_exists('hg_navigation_fetch_seasons')) {
         $rows = [];
         if ($personalStories) {
             $sql = "SELECT id, name, season_number, finished, season_kind
-                    FROM dim_seasons
+                    FROM public_dim_seasons
                     WHERE season_kind = 'historia_personal'
                     ORDER BY sort_order, season_number";
         } else {
             $sql = "SELECT id, name, season_number, finished, season_kind
-                    FROM dim_seasons
+                    FROM public_dim_seasons
                     WHERE season_kind IN ('temporada','inciso','especial')
                     ORDER BY FIELD(season_kind, 'temporada','inciso','especial'), sort_order, season_number";
         }
@@ -86,7 +87,7 @@ if (!function_exists('hg_navigation_fetch_seasons')) {
             }
             mysqli_free_result($result);
         }
-        return $rows;
+        return hg_spoilers_public_projection($link, $rows);
     }
 }
 
@@ -116,7 +117,7 @@ if (!function_exists('hg_navigation_season_href')) {
             return '/seasons';
         }
         return function_exists('pretty_url')
-            ? pretty_url($link, 'dim_seasons', '/seasons', $id)
+            ? pretty_url($link, 'public_dim_seasons', '/seasons', $id)
             : ('/seasons/' . $id);
     }
 }

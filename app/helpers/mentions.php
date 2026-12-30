@@ -6,32 +6,32 @@ require_once(__DIR__ . '/pretty.php');
 function hg_mentions_config(): array {
     return [
         'character' => [
-            'table' => 'fact_characters',
+            'table' => 'public_fact_characters',
             'label' => 'name',
             'pretty' => 'pretty_id',
             'url' => '/characters',
             'search' => ['name', 'alias', 'garou_name'],
         ],
         'season' => [
-            'table' => 'dim_seasons',
+            'table' => 'public_dim_seasons',
             'label' => 'name',
             'pretty' => 'pretty_id',
             'url' => '/seasons',
         ],
         'episode' => [
-            'table' => 'dim_chapters',
+            'table' => 'public_dim_chapters',
             'label' => 'name',
             'pretty' => 'pretty_id',
             'url' => '/chapters',
         ],
         'organization' => [
-            'table' => 'dim_organizations',
+            'table' => 'public_dim_organizations',
             'label' => 'name',
             'pretty' => 'pretty_id',
             'url' => '/organizations',
         ],
         'group' => [
-            'table' => 'dim_groups',
+            'table' => 'public_dim_groups',
             'label' => 'name',
             'pretty' => 'pretty_id',
             'url' => '/groups',

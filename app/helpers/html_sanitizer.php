@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../domains/spoilers/queries.php';
 declare(strict_types=1);
 
 /**
@@ -90,7 +91,7 @@ function hg_sanitize_rich_html(string $html, ?string $cacheDirectory = null): st
 function hg_render_rich_html(string $html): string
 {
     try {
-        return hg_sanitize_rich_html($html);
+        return hg_spoilers_public_text(hg_sanitize_rich_html($html));
     } catch (Throwable $e) {
         error_log('HG rich HTML unavailable: ' . get_class($e));
         return '<p>Contenido temporalmente no disponible.</p>';

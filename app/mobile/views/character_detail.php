@@ -83,7 +83,7 @@
                         $relationTag = trim((string)($relation['tag'] ?? ''));
                         $relationDesc = trim((string)($relation['description'] ?? ''));
                         $direction = (string)($relation['direction'] ?? '') === 'incoming' ? 'Entrante' : 'Saliente';
-                        $otherHref = hg_mobile_bio_pretty_href($link, 'fact_characters', '/characters', $otherId);
+                        $otherHref = hg_mobile_bio_pretty_href($link, 'public_fact_characters', '/characters', $otherId);
                     ?>
                     <?php
                         $otherAvatar = hg_character_avatar_url(
@@ -316,7 +316,7 @@
                         <?php foreach ($chapterParticipation as $chapter): ?>
                             <?php
                                 $chapterId = (int)($chapter['id'] ?? 0);
-                                $chapterHref = hg_mobile_bio_pretty_href($link, 'dim_chapters', '/chapters', $chapterId);
+                                $chapterHref = hg_mobile_bio_pretty_href($link, 'public_dim_chapters', '/chapters', $chapterId);
                                 $seasonName = trim((string)($chapter['temporada_name'] ?? ''));
                                 $seasonNumber = trim((string)($chapter['season_number'] ?? ''));
                                 $seasonLabel = $seasonName !== '' ? $seasonName : ($seasonNumber !== '' ? 'Temporada ' . $seasonNumber : '');

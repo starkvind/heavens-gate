@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../spoilers/queries.php';
 
 if (!function_exists('hg_help_fetch_published_pages')) {
     function hg_help_fetch_published_pages(mysqli $link): array
@@ -17,7 +18,7 @@ if (!function_exists('hg_help_fetch_published_pages')) {
             $rows[] = $row;
         }
         $result->close();
-        return $rows;
+        return hg_spoilers_public_projection($link, $rows);
     }
 }
 
@@ -47,6 +48,6 @@ if (!function_exists('hg_help_fetch_page_by_slug')) {
         $row = $result ? $result->fetch_assoc() : null;
         $stmt->close();
 
-        return $row ?: null;
+        return hg_spoilers_public_projection($link, $row ?: null);
     }
 }

@@ -17,7 +17,7 @@ $nodes[$characterId] = [
     'id' => (int)$characterId,
     'label' => $mainName,
     'image' => $mainPhoto,
-    'url' => pretty_url($link, 'fact_characters', '/characters', (int)$characterId),
+    'url' => pretty_url($link, 'public_fact_characters', '/characters', (int)$characterId),
     'size' => 24,
     'fontSize' => 16,
 ];
@@ -31,7 +31,7 @@ foreach ($relaciones as $r) {
             'id' => $relatedId,
             'label' => (string)($r['other_name'] ?? $r['name'] ?? ''),
             'image' => (string)($r['image_url'] ?? ($r['img'] ?? '/img/ui/icons/default.webp')),
-            'url' => pretty_url($link, 'fact_characters', '/characters', $relatedId),
+            'url' => pretty_url($link, 'public_fact_characters', '/characters', $relatedId),
             'size' => 20,
             'fontSize' => 12,
         ];

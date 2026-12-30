@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../domains/spoilers/queries.php';
 // Shared, route-aware feed for the public home pages.
 
 if (!function_exists('hg_recent_content_feed')) {
@@ -47,13 +48,13 @@ if (!function_exists('hg_recent_content_feed')) {
                     WHEN 'timeline_event' THEN te.description
                 END AS description
             FROM fact_content_updates u
-            LEFT JOIN dim_chapters ch
+            LEFT JOIN public_dim_chapters ch
                 ON u.entity_type = 'chapter' AND ch.id = u.entity_id
-            LEFT JOIN fact_characters c
+            LEFT JOIN public_fact_characters c
                 ON u.entity_type = 'character' AND c.id = u.entity_id
             LEFT JOIN dim_chronicles chr
                 ON u.entity_type = 'chronicle' AND chr.id = u.entity_id
-            LEFT JOIN dim_organizations org
+            LEFT JOIN public_dim_organizations org
                 ON u.entity_type = 'organization' AND org.id = u.entity_id
             LEFT JOIN public_fact_docs doc
                 ON u.entity_type = 'document' AND doc.id = u.entity_id
@@ -101,6 +102,7 @@ if (!function_exists('hg_recent_content_feed')) {
 
         $items = [];
         while ($row = mysqli_fetch_assoc($result)) {
+            $row = hg_spoilers_public_projection($link, $row);
             $type = (string)($row['entity_type'] ?? '');
             if (!isset($meta[$type])) {
                 continue;

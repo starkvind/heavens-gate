@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../spoilers/queries.php';
 
 if (!function_exists('hg_character_types_normalize_excluded_ids')) {
     function hg_character_types_normalize_excluded_ids($excludedChronicles): array
@@ -35,7 +36,7 @@ if (!function_exists('hg_character_types_fetch_one')) {
         $row = $result ? (mysqli_fetch_assoc($result) ?: null) : null;
         if ($result) mysqli_free_result($result);
         mysqli_stmt_close($stmt);
-        return $row;
+        return hg_spoilers_public_projection($link, $row);
     }
 }
 
@@ -51,7 +52,7 @@ if (!function_exists('hg_character_types_fetch_characters_for_column')) {
 
         $activePackIdExpr = "
             SELECT bcg.group_id
-            FROM bridge_characters_groups bcg
+            FROM public_bridge_characters_groups bcg
             WHERE bcg.character_id = p.id
               AND (bcg.is_active = 1 OR bcg.is_active IS NULL)
             ORDER BY bcg.updated_at DESC, bcg.created_at DESC, bcg.group_id DESC
@@ -59,7 +60,7 @@ if (!function_exists('hg_character_types_fetch_characters_for_column')) {
         ";
         $activePackOrgIdExpr = "
             SELECT bog.organization_id
-            FROM bridge_organizations_groups bog
+            FROM public_bridge_organizations_groups bog
             WHERE bog.group_id = (($activePackIdExpr))
               AND (bog.is_active = 1 OR bog.is_active IS NULL)
             ORDER BY bog.updated_at DESC, bog.created_at DESC, bog.organization_id DESC
@@ -67,7 +68,7 @@ if (!function_exists('hg_character_types_fetch_characters_for_column')) {
         ";
         $activeDirectOrgIdExpr = "
             SELECT bco.organization_id
-            FROM bridge_characters_organizations bco
+            FROM public_bridge_characters_organizations bco
             WHERE bco.character_id = p.id
               AND (bco.is_active = 1 OR bco.is_active IS NULL)
             ORDER BY bco.updated_at DESC, bco.created_at DESC, bco.organization_id DESC
@@ -75,8 +76,8 @@ if (!function_exists('hg_character_types_fetch_characters_for_column')) {
         ";
         $activePackNameExpr = "
             SELECT g.name
-            FROM bridge_characters_groups bcg
-            INNER JOIN dim_groups g ON g.id = bcg.group_id
+            FROM public_bridge_characters_groups bcg
+            INNER JOIN public_dim_groups g ON g.id = bcg.group_id
             WHERE bcg.character_id = p.id
               AND (bcg.is_active = 1 OR bcg.is_active IS NULL)
             ORDER BY bcg.updated_at DESC, bcg.created_at DESC, bcg.group_id DESC
@@ -99,25 +100,25 @@ if (!function_exists('hg_character_types_fetch_characters_for_column')) {
                     COALESCE(({$activePackNameExpr}), '') AS pack_name,
                     COALESCE(({$activePackOrgIdExpr}), ({$activeDirectOrgIdExpr}), 0) AS organization_id,
                     COALESCE(
-                        (SELECT o.pretty_id FROM dim_organizations o WHERE o.id = ({$activePackOrgIdExpr}) LIMIT 1),
-                        (SELECT o.pretty_id FROM dim_organizations o WHERE o.id = ({$activeDirectOrgIdExpr}) LIMIT 1),
+                        (SELECT o.pretty_id FROM public_dim_organizations o WHERE o.id = ({$activePackOrgIdExpr}) LIMIT 1),
+                        (SELECT o.pretty_id FROM public_dim_organizations o WHERE o.id = ({$activeDirectOrgIdExpr}) LIMIT 1),
                         ''
                     ) AS clan_pretty_id,
                     COALESCE(
-                        (SELECT o.name FROM dim_organizations o WHERE o.id = ({$activePackOrgIdExpr}) LIMIT 1),
-                        (SELECT o.name FROM dim_organizations o WHERE o.id = ({$activeDirectOrgIdExpr}) LIMIT 1),
+                        (SELECT o.name FROM public_dim_organizations o WHERE o.id = ({$activePackOrgIdExpr}) LIMIT 1),
+                        (SELECT o.name FROM public_dim_organizations o WHERE o.id = ({$activeDirectOrgIdExpr}) LIMIT 1),
                         'Sin clan'
                     ) AS clan_name,
                     COALESCE(
-                        (SELECT o.name FROM dim_organizations o WHERE o.id = ({$activePackOrgIdExpr}) LIMIT 1),
-                        (SELECT o.name FROM dim_organizations o WHERE o.id = ({$activeDirectOrgIdExpr}) LIMIT 1),
+                        (SELECT o.name FROM public_dim_organizations o WHERE o.id = ({$activePackOrgIdExpr}) LIMIT 1),
+                        (SELECT o.name FROM public_dim_organizations o WHERE o.id = ({$activeDirectOrgIdExpr}) LIMIT 1),
                         'Sin clan'
                     ) AS organization_name,
                     IFNULL(COALESCE(
-                        (SELECT o.sort_order FROM dim_organizations o WHERE o.id = ({$activePackOrgIdExpr}) LIMIT 1),
-                        (SELECT o.sort_order FROM dim_organizations o WHERE o.id = ({$activeDirectOrgIdExpr}) LIMIT 1)
+                        (SELECT o.sort_order FROM public_dim_organizations o WHERE o.id = ({$activePackOrgIdExpr}) LIMIT 1),
+                        (SELECT o.sort_order FROM public_dim_organizations o WHERE o.id = ({$activeDirectOrgIdExpr}) LIMIT 1)
                     ), 999999) AS organization_sort_order
-                FROM fact_characters p
+                FROM public_fact_characters p
                 LEFT JOIN dim_character_status dcs ON dcs.id = p.status_id
                 WHERE p.`{$typeColumn}` = ?";
         $types = 'i';
@@ -145,7 +146,7 @@ if (!function_exists('hg_character_types_fetch_characters_for_column')) {
         while ($row = mysqli_fetch_assoc($result)) $rows[] = $row;
         mysqli_free_result($result);
         mysqli_stmt_close($stmt);
-        return $rows;
+        return hg_spoilers_public_projection($link, $rows);
     }
 }
 

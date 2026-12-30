@@ -355,7 +355,7 @@ if ($route === 'versistdetalle') {
                         $alias = trim((string)($member['alias'] ?? ''));
                         $status = trim((string)($member['status'] ?? ''));
                         $avatar = function_exists('hg_character_avatar_url') ? hg_character_avatar_url((string)($member['image_url'] ?? ''), (string)($member['gender'] ?? '')) : (string)($member['image_url'] ?? '');
-                        $href = hg_mobile_sys_url($link, 'fact_characters', '/characters', $cid);
+                        $href = hg_mobile_sys_url($link, 'public_fact_characters', '/characters', $cid);
                     ?>
                     <a class="hg-mobile-character-card" href="<?= hg_mobile_sys_h($href) ?>" data-mobile-item data-mobile-search="<?= hg_mobile_sys_h($cname . ' ' . $alias . ' ' . $status) ?>">
                         <?php if ($avatar !== ''): ?><img src="<?= hg_mobile_sys_h($avatar) ?>" alt=""><?php else: ?><span class="hg-mobile-character-avatar" aria-hidden="true"></span><?php endif; ?>

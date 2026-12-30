@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../spoilers/queries.php';
 
 if (!function_exists('hg_characters_fetch_form_presentation_by_ids')) {
     function hg_characters_fetch_form_presentation_by_ids(mysqli $link, array $formIds, int $breedId = 0): array
@@ -71,7 +72,7 @@ if (!function_exists('hg_characters_fetch_form_presentation_by_ids')) {
         }
         $rs->free();
 
-        return $rows;
+        return hg_spoilers_public_projection($link, $rows);
     }
 }
 
@@ -113,6 +114,6 @@ if (!function_exists('hg_characters_fetch_form_trait_overrides')) {
         }
         $rs->free();
 
-        return $rows;
+        return hg_spoilers_public_projection($link, $rows);
     }
 }

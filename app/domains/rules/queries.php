@@ -18,7 +18,7 @@ if (!function_exists('hg_rules_column_exists')) {
     function hg_rules_column_exists(mysqli $db, string $table, string $column): bool
     {
         static $schema = [
-            'bridge_characters_conditions' => ['is_active'],
+            'public_bridge_characters_conditions' => ['is_active'],
             'dim_merits_flaws' => ['affiliation', 'cost', 'description', 'kind', 'system_name'],
             'dim_traits' => ['kind'],
         ];
@@ -119,8 +119,8 @@ if (!function_exists('hg_rules_fetch_traits_table')) {
                 COUNT(DISTINCT p.id) AS trait_holders
             FROM dim_traits nh
                 LEFT JOIN dim_bibliographies nb ON nh.bibliography_id = nb.id
-                LEFT JOIN bridge_characters_traits bt ON bt.trait_id = nh.id AND bt.value >= 1
-                LEFT JOIN fact_characters p ON p.id = bt.character_id AND {$whereChron}
+                LEFT JOIN public_bridge_characters_traits bt ON bt.trait_id = nh.id AND bt.value >= 1
+                LEFT JOIN public_fact_characters p ON p.id = bt.character_id AND {$whereChron}
             GROUP BY nh.id, nh.pretty_id, nh.name, nh.`{$kindColumn}`, nh.classification, nb.name
             ORDER BY
                 CASE
@@ -161,8 +161,8 @@ if (!function_exists('hg_rules_fetch_trait_owners')) {
             SELECT c.id, c.name, c.alias, c.image_url, c.gender,
                    COALESCE(s.label, '') AS status, c.status_id,
                    {$kindSql} AS character_kind, b.value
-            FROM bridge_characters_traits b
-            JOIN fact_characters c ON c.id = b.character_id
+            FROM public_bridge_characters_traits b
+            JOIN public_fact_characters c ON c.id = b.character_id
             LEFT JOIN dim_character_status s ON s.id = c.status_id
             WHERE b.trait_id = ? AND b.value >= 1 {$chronicleSql}
             ORDER BY b.value, c.name
@@ -183,7 +183,7 @@ if (!function_exists('hg_rules_fetch_conditions_table')) {
     {
         $exclude = hg_rules_normalize_int_csv($excludeChronicles);
         $whereChron = $exclude !== '' ? "p.chronicle_id NOT IN ({$exclude})" : '1=1';
-        $activeSql = hg_rules_column_exists($db, 'bridge_characters_conditions', 'is_active')
+        $activeSql = hg_rules_column_exists($db, 'public_bridge_characters_conditions', 'is_active')
             ? '(bcc.is_active = 1 OR bcc.is_active IS NULL)'
             : '1=1';
         return hg_rules_fetch_all($db, "
@@ -193,8 +193,8 @@ if (!function_exists('hg_rules_fetch_conditions_table')) {
                    COUNT(DISTINCT CASE WHEN p.id IS NOT NULL AND {$activeSql} THEN p.id END) AS affected_characters
             FROM dim_character_conditions c
             LEFT JOIN dim_bibliographies b ON b.id = c.bibliography_id
-            LEFT JOIN bridge_characters_conditions bcc ON bcc.condition_id = c.id
-            LEFT JOIN fact_characters p ON p.id = bcc.character_id AND {$whereChron}
+            LEFT JOIN public_bridge_characters_conditions bcc ON bcc.condition_id = c.id
+            LEFT JOIN public_fact_characters p ON p.id = bcc.character_id AND {$whereChron}
             GROUP BY c.id, c.pretty_id, c.name, c.category, b.name
             ORDER BY CASE
                 WHEN c.category = 'Deformidad Metis' THEN 0
@@ -245,15 +245,15 @@ if (!function_exists('hg_rules_fetch_condition_owners')) {
     {
         $exclude = hg_rules_normalize_int_csv($excludeChronicles);
         $chronicleSql = $exclude !== '' ? " AND c.chronicle_id NOT IN ({$exclude})" : '';
-        $activeSql = hg_rules_column_exists($db, 'bridge_characters_conditions', 'is_active')
+        $activeSql = hg_rules_column_exists($db, 'public_bridge_characters_conditions', 'is_active')
             ? ' AND (bcc.is_active = 1 OR bcc.is_active IS NULL)'
             : '';
         $kindSql = hg_rules_character_kind_sql($db, 'c');
         $stmt = $db->prepare("
             SELECT DISTINCT c.id, c.name, c.alias, c.image_url, c.gender,
                    COALESCE(s.label, '') AS status, c.status_id, {$kindSql} AS character_kind
-            FROM bridge_characters_conditions bcc
-            JOIN fact_characters c ON c.id = bcc.character_id
+            FROM public_bridge_characters_conditions bcc
+            JOIN public_fact_characters c ON c.id = bcc.character_id
             LEFT JOIN dim_character_status s ON s.id = c.status_id
             WHERE bcc.condition_id = ? {$activeSql} {$chronicleSql}
             ORDER BY c.name
@@ -430,7 +430,7 @@ if (!function_exists('hg_rules_fetch_archetypes')) {
                    COALESCE(b.name, '') AS arche_origin, COUNT(DISTINCT c.id) AS arche_holders
             FROM dim_archetypes a
             LEFT JOIN dim_bibliographies b ON a.bibliography_id = b.id
-            LEFT JOIN fact_characters c ON c.nature_id = a.id OR c.demeanor_id = a.id
+            LEFT JOIN public_fact_characters c ON c.nature_id = a.id OR c.demeanor_id = a.id
             GROUP BY a.id, a.pretty_id, a.name, b.name
             ORDER BY a.name
         ");
@@ -459,7 +459,7 @@ if (!function_exists('hg_rules_fetch_archetype_owners')) {
         $stmt = $db->prepare("
             SELECT c.id, c.name, c.alias, c.image_url, c.gender,
                    COALESCE(s.label, '') AS status, c.status_id, {$kindSql} AS character_kind
-            FROM fact_characters c
+            FROM public_fact_characters c
             LEFT JOIN dim_character_status s ON s.id = c.status_id
             WHERE c.`{$column}` = ? {$chronicleSql}
             ORDER BY c.name
@@ -532,8 +532,8 @@ if (!function_exists('hg_rules_fetch_merit_owners')) {
         $stmt = $db->prepare("
             SELECT DISTINCT c.id, c.name AS nombre, c.alias, c.image_url, c.gender,
                    COALESCE(s.label, '') AS status, c.status_id, {$kindSql} AS character_kind
-            FROM bridge_characters_merits_flaws b
-            JOIN fact_characters c ON c.id = b.character_id
+            FROM public_bridge_characters_merits_flaws b
+            JOIN public_fact_characters c ON c.id = b.character_id
             LEFT JOIN dim_character_status s ON s.id = c.status_id
             WHERE b.merit_flaw_id = ? {$chronicleSql}
             ORDER BY c.name

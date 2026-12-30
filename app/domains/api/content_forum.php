@@ -24,7 +24,7 @@ function hg_content_api_forum_messages_sql(string $table, bool $search): string
     }
     return 'SELECT sm.id_msg AS id, sm.id_topic AS topic_id, sm.subject, sm.poster_name, sm.poster_time, sm.body, sm.id_member'
         . ' FROM ' . $table . ' sm'
-        . ' INNER JOIN fact_tools_topic_viewer ftv ON ftv.topic_id = sm.id_topic AND ftv.is_active = 1'
+        . ' INNER JOIN public_fact_tools_topic_viewer ftv ON ftv.topic_id = sm.id_topic AND ftv.is_active = 1'
         . ' WHERE sm.id_topic = ? AND sm.approved = 1'
         . ($search ? ' AND (sm.body LIKE ? OR sm.subject LIKE ?)' : '')
         . ' ORDER BY sm.poster_time ASC, sm.id_msg ASC LIMIT ? OFFSET ?';

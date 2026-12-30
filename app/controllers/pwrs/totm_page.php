@@ -35,10 +35,10 @@ if ($resultQueryTotem) {
     );
     if ($totemCharOwners === false) $totemCharOwners = [];
 
-    $totemGroups = hg_powers_fetch_totem_links($link, $totemPageID, 'dim_groups');
+    $totemGroups = hg_powers_fetch_totem_links($link, $totemPageID, 'public_dim_groups');
     if ($totemGroups === false) $totemGroups = [];
 
-    $totemOrgs = hg_powers_fetch_totem_links($link, $totemPageID, 'dim_organizations');
+    $totemOrgs = hg_powers_fetch_totem_links($link, $totemPageID, 'public_dim_organizations');
     if ($totemOrgs === false) $totemOrgs = [];
 
     $hasCharOwners = count($totemCharOwners) > 0;
@@ -140,7 +140,7 @@ if ($resultQueryTotem) {
                 $oid = (int)($o['id'] ?? 0);
                 $name = (string)($o['nombre'] ?? '');
                 $alias = (string)($o['alias'] ?? '');
-                $href = pretty_url($link, 'fact_characters', '/characters', $oid);
+                $href = pretty_url($link, 'public_fact_characters', '/characters', $oid);
                 hg_render_character_avatar_tile([
                     'href' => $href,
                     'title' => $name,
@@ -165,7 +165,7 @@ if ($resultQueryTotem) {
             foreach ($totemGroups as $g) {
                 $gid = (int)($g['id'] ?? 0);
                 $gname = (string)($g['name'] ?? '');
-                $href = pretty_url($link, 'dim_groups', '/groups', $gid);
+                $href = pretty_url($link, 'public_dim_groups', '/groups', $gid);
                 echo "<a href='" . htmlspecialchars($href) . "' target='_blank'><div class='hg-powers-related-card'>" . htmlspecialchars($gname) . "</div></a>";
             }
             echo "</div></div>";
@@ -179,7 +179,7 @@ if ($resultQueryTotem) {
             foreach ($totemOrgs as $g) {
                 $gid = (int)($g['id'] ?? 0);
                 $gname = (string)($g['name'] ?? '');
-                $href = pretty_url($link, 'dim_organizations', '/organizations', $gid);
+                $href = pretty_url($link, 'public_dim_organizations', '/organizations', $gid);
                 echo "<a href='" . htmlspecialchars($href) . "' target='_blank'><div class='hg-powers-related-card'>" . htmlspecialchars($gname) . "</div></a>";
             }
             echo "</div></div>";

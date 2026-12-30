@@ -20,8 +20,8 @@ if (!function_exists('hg_bio_pack_page_h')) {
 if (!function_exists('hg_bio_pack_page_group_url')) {
     function hg_bio_pack_page_group_url(mysqli $link, int $organizationId, int $groupId): string
     {
-        $orgPath = (string)parse_url(pretty_url($link, 'dim_organizations', '/organizations', $organizationId), PHP_URL_PATH);
-        $groupPath = (string)parse_url(pretty_url($link, 'dim_groups', '/groups', $groupId), PHP_URL_PATH);
+        $orgPath = (string)parse_url(pretty_url($link, 'public_dim_organizations', '/organizations', $organizationId), PHP_URL_PATH);
+        $groupPath = (string)parse_url(pretty_url($link, 'public_dim_groups', '/groups', $groupId), PHP_URL_PATH);
         return '/groups/' . basename($orgPath) . '/' . basename($groupPath);
     }
 }
@@ -33,7 +33,7 @@ if (!function_exists('hg_bio_pack_page_render_character_tile')) {
         $characterName = (string)($row['name'] ?? '');
         $characterAlias = trim((string)($row['alias'] ?? '')) ?: $characterName;
         hg_render_character_avatar_tile([
-            'href' => pretty_url($link, 'fact_characters', '/characters', $characterId),
+            'href' => pretty_url($link, 'public_fact_characters', '/characters', $characterId),
             'title' => $characterName,
             'name' => $characterName,
             'alias' => $characterAlias,
@@ -81,14 +81,14 @@ $clanLink = '';
 if ($typePack === 1) {
     $preferredClanId = hg_organizations_resolve_id(
         $link,
-        'dim_organizations',
+        'public_dim_organizations',
         hg_request_param($hgRequest, 'organization')
     );
     $clanData = hg_organizations_fetch_group_organization($link, $packId, $preferredClanId);
     $clanDataId = (int)($clanData['id'] ?? 0);
     $clanName = (string)($clanData['name'] ?? '');
     if ($clanDataId > 0 && $clanName !== '') {
-        $clanHref = pretty_url($link, 'dim_organizations', '/organizations', $clanDataId);
+        $clanHref = pretty_url($link, 'public_dim_organizations', '/organizations', $clanDataId);
         $clanLink = "<a href='" . hg_bio_pack_page_h($clanHref) . "'>" . hg_bio_pack_page_h($clanName) . '</a>';
         $canonicalGroupPath = hg_bio_pack_page_group_url($link, $clanDataId, $packId);
         $currentPath = (string)(parse_url((string)($_SERVER['REQUEST_URI'] ?? ''), PHP_URL_PATH) ?? '');

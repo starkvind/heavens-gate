@@ -33,7 +33,7 @@ foreach ($participacion as $rel) {
 		$ultimaTemporada = $tempNumero;
 	}
 
-    $chapHref = pretty_url($link, 'dim_chapters', '/chapters', (int)$rel["id"]);
+    $chapHref = pretty_url($link, 'public_dim_chapters', '/chapters', (int)$rel["id"]);
     $playedDateRaw = trim((string)($rel["played_date"] ?? ''));
     $playedDateFmt = $playedDateRaw;
     if ($playedDateRaw !== '' && $playedDateRaw !== '0000-00-00') {

@@ -58,7 +58,7 @@ if (!function_exists('hg_mobile_chr_count_label')) {
 if (!function_exists('hg_mobile_chr_character_card')) {
     function hg_mobile_chr_character_card(mysqli $link, array $character): void {
         $id = (int)($character['id'] ?? 0);
-        $href = hg_mobile_chr_url($link, 'fact_characters', '/characters', $id);
+        $href = hg_mobile_chr_url($link, 'public_fact_characters', '/characters', $id);
         $avatar = hg_character_avatar_url((string)($character['image_url'] ?? ''), (string)($character['gender'] ?? ''));
         ?>
         <a class="hg-mobile-character-card" href="<?= hg_mobile_chr_h($href) ?>" data-mobile-item data-mobile-search="<?= hg_mobile_chr_h((string)($character['name'] ?? '') . ' ' . (string)($character['meta'] ?? '')) ?>">
@@ -160,7 +160,7 @@ $members = $hasCharacterChronicle ? hg_chronicles_fetch_mobile_members($link, $c
             <?php foreach ($seasonRows as $season): ?>
                 <?php
                     $sid = (int)($season['id'] ?? 0);
-                    $href = hg_mobile_chr_url($link, 'dim_seasons', '/seasons', $sid);
+                    $href = hg_mobile_chr_url($link, 'public_dim_seasons', '/seasons', $sid);
                     $kind = (string)($season['season_kind'] ?? 'temporada');
                     $label = hg_mobile_chr_kind_label($kind, (int)($season['season_number'] ?? 0));
                     $desc = hg_mobile_chr_excerpt((string)($season['description'] ?? ''), 110);

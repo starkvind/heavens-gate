@@ -122,10 +122,10 @@ $bioPack = (int)($affiliations['group_id'] ?? 0);
 $bioClan = (int)($affiliations['organization_id'] ?? 0);
 
 $idPack = $bioPack;
-$resultPack = $idPack > 0 ? hg_characters_fetch_lookup($link, 'dim_groups', $idPack) : null;
+$resultPack = $idPack > 0 ? hg_characters_fetch_lookup($link, 'public_dim_groups', $idPack) : null;
 $packLink = $resultPack
     ? createLink(
-        pretty_url($link, 'dim_groups', '/groups', $idPack),
+        pretty_url($link, 'public_dim_groups', '/groups', $idPack),
         htmlspecialchars((string)$resultPack['name'], ENT_QUOTES, 'UTF-8'),
         '_blank',
         '',
@@ -134,10 +134,10 @@ $packLink = $resultPack
     : htmlspecialchars((string)$idPack, ENT_QUOTES, 'UTF-8');
 
 $idClan = $bioClan;
-$resultClan = $idClan > 0 ? hg_characters_fetch_lookup($link, 'dim_organizations', $idClan) : null;
+$resultClan = $idClan > 0 ? hg_characters_fetch_lookup($link, 'public_dim_organizations', $idClan) : null;
 $clanLink = $resultClan
     ? createLink(
-        pretty_url($link, 'dim_organizations', '/organizations', $idClan),
+        pretty_url($link, 'public_dim_organizations', '/organizations', $idClan),
         htmlspecialchars((string)$resultClan['name'], ENT_QUOTES, 'UTF-8'),
         '_blank',
         '',

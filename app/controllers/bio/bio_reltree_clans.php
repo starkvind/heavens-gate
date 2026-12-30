@@ -74,7 +74,7 @@ foreach ($personajes as $personaje) {
     }
 }
 
-$clanes = hg_relationships_fetch_names_by_ids($link, 'dim_organizations', array_keys($clanesUsados));
+$clanes = hg_relationships_fetch_names_by_ids($link, 'public_dim_organizations', array_keys($clanesUsados));
 if ($clanes === null) {
     hg_public_log_error('bio_reltree_clans', 'organizations query failed: ' . mysqli_error($link));
     hg_public_render_error(
@@ -84,7 +84,7 @@ if ($clanes === null) {
     return;
 }
 
-$manadas = hg_relationships_fetch_names_by_ids($link, 'dim_groups', array_keys($manadasUsadas));
+$manadas = hg_relationships_fetch_names_by_ids($link, 'public_dim_groups', array_keys($manadasUsadas));
 if ($manadas === null) {
     hg_public_log_error('bio_reltree_clans', 'groups query failed: ' . mysqli_error($link));
     hg_public_render_error(

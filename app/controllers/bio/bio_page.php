@@ -13,6 +13,7 @@ if (session_status() === PHP_SESSION_NONE) {
 $mensajeDeError = 'No se pudo cargar el personaje solicitado.';
 $characterId = (int)hg_request_param($hgRequest, 'character');
 if ($characterId <= 0) {
+    http_response_code(404);
     echo "<p class='bio-error-msg'>{$mensajeDeError}</p>";
     return;
 }
@@ -21,6 +22,7 @@ $detail = hg_characters_fetch_detail_row($link, $characterId);
 $dataResult = $detail['row'] ?? null;
 $deathTable = $detail['death_table'] ?? null;
 if (!is_array($dataResult)) {
+    http_response_code(404);
     echo "<p class='bio-error-msg'>{$mensajeDeError}</p>";
     return;
 }

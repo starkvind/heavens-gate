@@ -30,7 +30,7 @@ if (!function_exists('hg_mobile_doc_excerpt')) {
 if (!function_exists('hg_mobile_doc_character_card')) {
     function hg_mobile_doc_character_card(mysqli $link, array $character): void {
         $id = (int)($character['id'] ?? 0);
-        $href = hg_mobile_doc_url($link, 'fact_characters', '/characters', $id);
+        $href = hg_mobile_doc_url($link, 'public_fact_characters', '/characters', $id);
         $avatar = hg_character_avatar_url((string)($character['image_url'] ?? ''), (string)($character['gender'] ?? ''));
         ?>
         <a class="hg-mobile-character-card" href="<?= hg_mobile_doc_h($href) ?>" data-mobile-item data-mobile-search="<?= hg_mobile_doc_h((string)($character['name'] ?? '') . ' ' . (string)($character['alias'] ?? '') . ' ' . (string)($character['status'] ?? '')) ?>">

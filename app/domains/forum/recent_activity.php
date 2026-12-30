@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../spoilers/queries.php';
 /**
  * Lightweight, public-only forum activity for the home page.
  *
@@ -9,6 +10,7 @@
 if (!function_exists('hg_forum_recent_excerpt')) {
     function hg_forum_recent_excerpt(string $body, int $length = 190): string
     {
+        $body = hg_spoilers_public_text($body);
         $body = str_replace(["\r\n", "\r"], "\n", $body);
 
         // Quotes repeat earlier posts; spoilers must not appear on the public home.
@@ -55,7 +57,7 @@ if (!function_exists('hg_forum_recent_activity')) {
     {
         require_once __DIR__ . '/../../helpers/schema_introspection.php';
 
-        if (!hg_table_exists($link, 'fact_tools_topic_viewer')) {
+        if (!hg_table_exists($link, 'public_fact_tools_topic_viewer')) {
             return [];
         }
 
@@ -73,7 +75,7 @@ if (!function_exists('hg_forum_recent_activity')) {
                     sm.body,
                     COALESCE(NULLIF(ftv.topic_name, ''), NULLIF(sm.subject, ''), 'Partida por foro') AS topic_title
                 FROM {$messagesTable} sm
-                INNER JOIN fact_tools_topic_viewer ftv
+                INNER JOIN public_fact_tools_topic_viewer ftv
                     ON ftv.topic_id = sm.id_topic AND ftv.is_active = 1
                 WHERE sm.approved = 1
                 ORDER BY sm.poster_time DESC, sm.id_msg DESC

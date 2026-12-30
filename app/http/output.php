@@ -4,7 +4,7 @@ function hg_output_bootstrap_html(): void
 {
     if (!headers_sent()) {
         header('Content-Type: text/html; charset=UTF-8');
-        header('Cache-Control: no-cache, max-age=0, must-revalidate');
+        header('Cache-Control: private, no-store, no-cache, max-age=0, must-revalidate');
     }
 
     ini_set('default_charset', 'UTF-8');

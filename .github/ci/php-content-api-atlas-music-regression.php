@@ -15,7 +15,7 @@ foreach (['maps','map_pois','map_areas','map_categories','soundtracks','soundtra
 [$sql,$types,$params]=hg_content_api_atlas_plan('map_pois',0,'',25,0,['map_id'=>8,'category_id'=>2]);
 checkAtlas(str_contains($sql,'p.map_id = ?') && str_contains($sql,'p.category_id = ?') && $params===[8,2,26,0],'map filters');
 [$sql,$types,$params]=hg_content_api_atlas_plan('soundtracks',0,'',10,0,['object_type'=>'personaje','object_id'=>9]);
-checkAtlas(str_contains($sql,'JOIN fact_characters') && $params===['personaje',9,11,0],'song reverse links');
+checkAtlas(str_contains($sql,'JOIN public_fact_characters') && $params===['personaje',9,11,0],'song reverse links');
 [$sql]=hg_content_api_atlas_plan('timeline',1,'',10,0,[]);
 checkAtlas(str_contains($sql,'e.is_active=1'),'inactive event gate');
 checkAtlas(hg_content_api_atlas_filters('maps',0,['query'=>['map_id'=>'8']])===null,'incompatible filter');

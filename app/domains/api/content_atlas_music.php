@@ -8,11 +8,11 @@ require_once __DIR__.'/../search/queries.php';
 /** Fixed projections only. Never accept SQL identifiers from requests. */
 function hg_content_api_atlas_config(string $resource): ?array {
     $songFields = 's.id, s.context_title, s.title, s.artist, s.youtube_url, s.added_at';
-    $linkJoins = "bridge_soundtrack_links b
-        JOIN dim_soundtracks s ON s.id=b.soundtrack_id
-        LEFT JOIN fact_characters ch ON b.object_type='personaje' AND ch.id=b.object_id
-        LEFT JOIN dim_seasons se ON b.object_type='temporada' AND se.id=b.object_id
-        LEFT JOIN dim_chapters ep ON b.object_type='episodio' AND ep.id=b.object_id";
+    $linkJoins = "public_bridge_soundtrack_links b
+        JOIN public_dim_soundtracks s ON s.id=b.soundtrack_id
+        LEFT JOIN public_fact_characters ch ON b.object_type='personaje' AND ch.id=b.object_id
+        LEFT JOIN public_dim_seasons se ON b.object_type='temporada' AND se.id=b.object_id
+        LEFT JOIN public_dim_chapters ep ON b.object_type='episodio' AND ep.id=b.object_id";
     $validLink = " (ch.id IS NOT NULL OR se.id IS NOT NULL OR ep.id IS NOT NULL)";
     $cfg = [
         'maps'=>[
@@ -34,7 +34,7 @@ function hg_content_api_atlas_config(string $resource): ?array {
             'id'=>'c.id','fields'=>['c.name'],'order'=>'c.sort_order,c.name,c.id',
             'where'=>['(EXISTS (SELECT 1 FROM public_fact_map_pois p JOIN dim_maps m ON m.id=p.map_id WHERE p.category_id=c.id) OR EXISTS (SELECT 1 FROM fact_map_areas a JOIN dim_maps m ON m.id=a.map_id WHERE a.category_id=c.id))']],
         'soundtracks'=>[
-            'select'=>$songFields,'from'=>'dim_soundtracks s','id'=>'s.id','fields'=>['s.context_title','s.title','s.artist'],'order'=>'s.context_title,s.title,s.id'],
+            'select'=>$songFields,'from'=>'public_dim_soundtracks s','id'=>'s.id','fields'=>['s.context_title','s.title','s.artist'],'order'=>'s.context_title,s.title,s.id'],
         'soundtrack_links'=>[
             'select'=>'b.id,b.soundtrack_id,b.object_type,b.object_id,COALESCE(ch.name,se.name,ep.name) AS object_name,s.context_title,s.title,s.artist,s.youtube_url',
             'from'=>$linkJoins,'id'=>'b.id','fields'=>['s.context_title','s.title','s.artist','ch.name','se.name','ep.name'],'order'=>'s.context_title,s.title,b.id',
@@ -92,8 +92,8 @@ function hg_content_api_atlas_plan(string $resource,int $id,string $q,int $limit
         $types.='ii'; $params[]=$filters['map_id']; $params[]=$filters['map_id'];
     }
     if ($resource==='soundtracks' && isset($filters['object_type'])) {
-        $table=['personaje'=>'fact_characters','temporada'=>'dim_seasons','episodio'=>'dim_chapters'][$filters['object_type']];
-        $sub="EXISTS (SELECT 1 FROM bridge_soundtrack_links b JOIN {$table} o ON o.id=b.object_id WHERE b.soundtrack_id=s.id AND b.object_type=?";
+        $table=['personaje'=>'public_fact_characters','temporada'=>'public_dim_seasons','episodio'=>'public_dim_chapters'][$filters['object_type']];
+        $sub="EXISTS (SELECT 1 FROM public_bridge_soundtrack_links b JOIN {$table} o ON o.id=b.object_id WHERE b.soundtrack_id=s.id AND b.object_type=?";
         $types.='s'; $params[]=$filters['object_type'];
         if (isset($filters['object_id'])) { $sub.=' AND b.object_id=?'; $types.='i'; $params[]=$filters['object_id']; }
         $where[]=$sub.')';

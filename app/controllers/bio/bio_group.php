@@ -162,7 +162,7 @@ foreach ($keys as $key) {
 
         if ($aliasPJ === '') $aliasPJ = $nombrePJ;
 
-        $hrefPJ = pretty_url($link, 'fact_characters', '/characters', $idPJ);
+        $hrefPJ = pretty_url($link, 'public_fact_characters', '/characters', $idPJ);
         hg_render_character_avatar_tile([
             'href' => $hrefPJ,
             'title' => $nombrePJ,

@@ -1,6 +1,7 @@
 <?php
 include_once(__DIR__ . '/content_updates.php');
 include_once(__DIR__ . '/schema_introspection.php');
+require_once __DIR__ . '/../domains/spoilers/registry.php';
 // Pretty ID helpers
 
 function hg_pretty_normalize_source(string $text): string {
@@ -106,17 +107,10 @@ function slugify_pretty_id(string $text): string {
 }
 
 function get_pretty_id(mysqli $link, string $table, int $id): ?string {
-    static $cache = [];
-    if ($id <= 0) return null;
-    if (isset($cache[$table][$id])) return $cache[$table][$id];
-    if (!hg_table_has_column($link, $table, 'pretty_id')) {
-        $cache[$table][$id] = null;
-        return null;
-    }
-
+    $table = hg_spoilers_public_table($table);
+    if ($id <= 0 || !hg_table_has_column($link, $table, 'pretty_id')) return null;
     $stmt = $link->prepare("SELECT pretty_id FROM $table WHERE id = ? LIMIT 1");
     if (!$stmt) {
-        $cache[$table][$id] = null;
         return null;
     }
     $stmt->bind_param('i', $id);
@@ -126,14 +120,23 @@ function get_pretty_id(mysqli $link, string $table, int $id): ?string {
     $stmt->close();
 
     $pretty = isset($row['pretty_id']) && $row['pretty_id'] !== '' ? (string)$row['pretty_id'] : null;
-    $cache[$table][$id] = $pretty;
     return $pretty;
 }
 
 function resolve_pretty_id(mysqli $link, string $table, string $value): ?int {
+    $table = hg_spoilers_public_table($table);
     $value = trim($value);
     if ($value === '') return null;
-    if (preg_match('/^\d+$/', $value)) return (int)$value;
+    if (preg_match('/^\d+$/', $value)) {
+        if (!str_starts_with($table, 'public_')) return (int)$value;
+        $stmt = $link->prepare("SELECT id FROM `$table` WHERE id=? LIMIT 1");
+        if (!$stmt) return null;
+        $id = (int)$value;
+        $stmt->bind_param('i', $id);
+        $row = $stmt->execute() ? $stmt->get_result()?->fetch_assoc() : null;
+        $stmt->close();
+        return $row ? (int)$row['id'] : null;
+    }
     if (!hg_table_has_column($link, $table, 'pretty_id')) return null;
 
     $stmt = $link->prepare("SELECT id FROM $table WHERE pretty_id = ? LIMIT 1");
@@ -150,14 +153,15 @@ function resolve_pretty_id(mysqli $link, string $table, string $value): ?int {
 
     if (hg_table_exists($link, 'fact_pretty_id_aliases')) {
         $aliasStmt = $link->prepare("
-            SELECT entity_id
-            FROM fact_pretty_id_aliases
-            WHERE table_name = ?
-              AND old_pretty_id = ?
+            SELECT a.entity_id
+            FROM fact_pretty_id_aliases a JOIN `$table` visible ON visible.id=a.entity_id
+            WHERE a.table_name = ?
+              AND a.old_pretty_id = ?
             LIMIT 1
         ");
         if ($aliasStmt) {
-            $aliasStmt->bind_param('ss', $table, $value);
+            $sourceTable = str_starts_with($table, 'public_') ? substr($table, 7) : $table;
+            $aliasStmt->bind_param('ss', $sourceTable, $value);
             $aliasStmt->execute();
             $aliasResult = $aliasStmt->get_result();
             $aliasRow = $aliasResult ? $aliasResult->fetch_assoc() : null;
