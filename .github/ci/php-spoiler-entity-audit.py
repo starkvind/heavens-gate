@@ -26,6 +26,9 @@ for file in (ROOT / 'app').rglob('*.php'):
     text = file.read_text(encoding='utf-8')
     # A legacy mention type is an API alias, never a table identifier.
     text = text.replace("'fact_items' => [", "'legacy_item_alias' => [").replace("'fact_items'=>'item'", "'legacy_item_alias'=>'item'")
+    # Historical tooltip input aliases are protocol values, not SQL sources.
+    if rel == 'app/controllers/tool/tooltip.php':
+        text = re.sub(r"\$type === '(fact_items|dim_chapters|fact_timeline_events)'", "$type === 'legacy_input_alias'", text)
     for table in source_tables:
         if re.search(r'\b' + re.escape(table) + r'\b', text):
             errors.append(f'{rel}: public reader references unfiltered {table}')

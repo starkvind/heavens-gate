@@ -156,6 +156,8 @@ try {
     }
     $assert(hg_spoilers_public_markup($link,'[hg_avatar=900002]' . $secretMarker . '[/hg_avatar]')==='', 'hidden forum dialogue embed removed');
     $assert(hg_spoilers_public_markup($link,'[@character:900002]')==='', 'hidden mention token removed');
+    $assert(hg_spoilers_public_markup($link,'<a data-type="character" data-id="900001" href="/characters/900002">Secret mismatch</a>')==='', 'visible declared identity cannot bypass hidden href');
+    $assert(hg_spoilers_public_markup($link,'<a href="/groups/900002/900001">Secret membership</a>')==='', 'composite href cannot disclose hidden organization');
     $assert(hg_spoilers_public_markup($link,'[hg_item]900002[/hg_item]')==='', 'hidden item forum reference removed');
     $textStmt=$link->prepare('UPDATE fact_characters SET info_text=? WHERE id=900001');
     $textStmt->bind_param('s',$markup); $textStmt->execute(); $textStmt->close();
@@ -181,7 +183,7 @@ try {
     require_once __DIR__ . '/php-spoiler-http-functional.php';
     hg_spoiler_test_http($link,$markers,$assert);
     // Inheritance is computed, never materialized into the child's editorial row.
-    $link->query("INSERT INTO fact_spoiler_entity_publication (entity_kind,entity_id,is_published) VALUES ('season',900001,0)");
+    $link->query("INSERT INTO fact_spoiler_entity_publication (entity_kind,entity_id,is_published) VALUES ('season',900001,0) ON DUPLICATE KEY UPDATE is_published=0");
     $assert($scalar('SELECT COUNT(*) FROM public_dim_chapters')==='0', 'hidden season gates all episodes');
     $assert($scalar("SELECT is_published FROM fact_spoiler_entity_publication WHERE entity_kind='chapter' AND entity_id=900002")==='0', 'season withdrawal preserves child decision');
     $assert(hg_spoilers_public_layers($link,'chapter',900001)===[], 'inherited layer gate');
@@ -206,6 +208,15 @@ try {
         $assert(hg_spoilers_entity_set_public($link,$kind,900001,true), "$kind publish mutation");
         $assert(hg_spoilers_entity_is_public($link,$kind,900001), "$kind published after withdrawal");
     }
+    $link->query("UPDATE fact_content_updates SET updated_at='2000-01-01 00:00:00'");
+    $assert(hg_spoilers_entity_set_public($link,'character',900001,false), 'dependent invalidation mutation');
+    foreach (['character'=>900002,'group'=>900001,'organization'=>900001,'chapter'=>900001,'season'=>900001,'item'=>900001,'document'=>900001,'timeline_event'=>900001] as $kind=>$relatedId) {
+        $assert($scalar("SELECT COUNT(*) FROM fact_content_updates WHERE entity_type='$kind' AND entity_id=$relatedId AND updated_at>'2000-01-01'")==='1', "$kind dependent projection invalidated");
+    }
+    $assert(hg_spoilers_entity_set_public($link,'character',900001,true), 'dependent invalidation restored');
+    $beforeDecisions=$scalar("SELECT GROUP_CONCAT(CONCAT(entity_kind,':',entity_id,':',is_published) ORDER BY entity_kind,entity_id) FROM fact_spoiler_entity_publication");
+    foreach (['spoiler-publication-schema.sql','spoiler-public-views.sql','spoiler-editorial-cleanup.sql'] as $fixture) $apply($fixtureDir.$fixture);
+    $assert($beforeDecisions===$scalar("SELECT GROUP_CONCAT(CONCAT(entity_kind,':',entity_id,':',is_published) ORDER BY entity_kind,entity_id) FROM fact_spoiler_entity_publication"), 'repeated migrations preserve every existing editorial decision');
     $link->query("CREATE TRIGGER hg_test_history_failure BEFORE INSERT ON fact_spoiler_entity_publication_history FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='synthetic history failure'");
     $assert(!hg_spoilers_entity_set_public($link,'item',900001,false), 'history failure rejects mutation');
     $assert(hg_spoilers_entity_is_public($link,'item',900001), 'history failure rolls back visibility');

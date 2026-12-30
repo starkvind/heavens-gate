@@ -91,6 +91,25 @@ function hg_spoiler_test_http(mysqli $link, array $markers, callable $assert): v
             $assert($status===200 && ($data['result']['isError']??false)===true,"$kind MCP hides global entity");
             foreach($hiddenMarkers as $marker)$assert(!str_contains($body,$marker),"$kind MCP marker excluded");
         }
+        foreach (['/home','/characters','/groups','/organizations','/seasons','/chapters','/documents','/inventory','/timeline',
+                  '/search/results?q=HG_SYN&section=all','/index.php?p=nebula_character','/index.php?p=nebula_groups','/index.php?p=season_order'] as $path) {
+            foreach (['desktop','mobile'] as $view) {
+                $url=$path.(str_contains($path,'?')?'&':'?').'view='.$view;
+                [$status,$headers,$body]=$public($url);
+                $assert($status===200,"public inventory HTTP ($url; got $status)");
+                foreach($hiddenMarkers as $marker)$assert(!str_contains($body,$marker),"catalog/graph/search HTML marker excluded ($url; $marker)");
+            }
+        }
+        foreach (['character','episode','season','organization','group','item','document'] as $kind) {
+            [$status,$headers,$body]=$public('/index.php?p=mentions&type='.$kind.'&q=HG_SYN');
+            $assert($status===200 && is_array(json_decode($body,true)),"mention JSON $kind");
+            foreach($hiddenMarkers as $marker)$assert(!str_contains($body,$marker),"mention marker excluded $kind");
+        }
+        foreach (['character','group','organization','chapter','item','fact_items','dim_chapters','fact_timeline_events'] as $kind) {
+            [$status,$headers,$body]=$public('/index.php?p=tooltip&type='.$kind.'&id=900002');
+            $assert($status<500,"tooltip $kind remains available");
+            foreach($hiddenMarkers as $marker)$assert(!str_contains($body,$marker),"tooltip marker excluded $kind");
+        }
         [$status,$headers,$body]=$public('/api/v1/player/me','GET','',['Authorization: Bearer '.$playerToken]);
         $assert($status===200 && !str_contains($body,$markers['character']['hidden']) && str_contains($body,$markers['character']['visible']),'real player identity obeys publication');
         [$status]=$public('/api/v1/content?resource=biografias&id=900002','GET','',['Authorization: Bearer '.$playerToken]);
@@ -122,6 +141,12 @@ function hg_spoiler_test_http(mysqli $link, array $markers, callable $assert): v
             $logged=file_get_contents($log);
             $assert(!str_contains($logged,$apiToken) && !str_contains($logged,$playerToken),'HTTP audit never records bearer credentials');
         }
+    } catch (Throwable $error) {
+        // Only this disposable, synthetic server's PHP diagnostics; never credentials.
+        $diagnostic = @file_get_contents($temporary.'/php-errors.log') ?: '';
+        $diagnostic = str_replace([$apiToken,$playerToken,$adminPassword], '[fixture-secret]', $diagnostic);
+        fwrite(STDERR, substr($diagnostic, -8000));
+        throw $error;
     } finally {
         proc_terminate($process);proc_close($process);
         $link->query('DELETE FROM fact_player_api_credentials WHERE id='.(int)$credential['id']);

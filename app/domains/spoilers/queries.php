@@ -177,7 +177,10 @@ function hg_spoilers_href_references(string $href): array
                 $kind = 'item'; $reference = rawurldecode($match[1]);
             } else {
                 $query = []; parse_str((string)($url['query'] ?? ''), $query);
-                $legacy = ['muestrabio'=>['character','b'],'seechapter'=>['chapter','t'],'temp'=>['season','t'],'verdoc'=>['document','b'],'verobj'=>['item','b']];
+                $legacy = ['muestrabio'=>['character','b'],'seechapter'=>['chapter','t'],'temp'=>['season','t'],'verdoc'=>['document','b'],'verobj'=>['item','b'],'maps_detail'=>['map_poi','id'],'timeline_event'=>['timeline_event','t']];
+                if (($query['p'] ?? '') === 'seegroup') {
+                    $legacy['seegroup'] = [(string)($query['t'] ?? '') === '2' ? 'organization' : 'group','b'];
+                }
                 $target = $legacy[(string)($query['p'] ?? '')] ?? null;
                 if (!$target) return [];
                 [$kind,$param] = $target; $reference = is_scalar($query[$param] ?? null) ? (string)$query[$param] : '';
