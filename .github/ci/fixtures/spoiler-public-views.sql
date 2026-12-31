@@ -70,7 +70,8 @@ WHERE (b.organization_id IS NULL OR EXISTS (SELECT 1 FROM public_dim_organizatio
 CREATE OR REPLACE SQL SECURITY INVOKER VIEW public_bridge_characters_relations AS
 SELECT b.* FROM bridge_characters_relations b
 WHERE (b.source_id IS NULL OR EXISTS (SELECT 1 FROM public_fact_characters v WHERE v.id=b.source_id))
-  AND (b.target_id IS NULL OR EXISTS (SELECT 1 FROM public_fact_characters v WHERE v.id=b.target_id));
+  AND (b.target_id IS NULL OR EXISTS (SELECT 1 FROM public_fact_characters v WHERE v.id=b.target_id))
+  AND NOT EXISTS (SELECT 1 FROM fact_spoiler_entity_publication p WHERE p.entity_kind='character_relation' AND p.entity_id=b.id AND p.is_published=0);
 
 CREATE OR REPLACE SQL SECURITY INVOKER VIEW public_bridge_chapters_characters AS
 SELECT b.* FROM bridge_chapters_characters b

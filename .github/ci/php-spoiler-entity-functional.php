@@ -44,7 +44,7 @@ $apply = static function (string $file) use ($link): void {
 $fixtureDir = __DIR__ . '/fixtures/';
 $failure = null;
 try {
-    foreach (['spoiler-schema.sql','spoiler-publication-schema.sql','spoiler-public-views.sql','spoiler-editorial-cleanup.sql','spoiler-chronicle-publication.sql'] as $fixture) $apply($fixtureDir . $fixture);
+    foreach (['spoiler-schema.sql','spoiler-publication-schema.sql','spoiler-public-views.sql','spoiler-editorial-cleanup.sql','spoiler-chronicle-publication.sql','spoiler-relation-publication.sql'] as $fixture) $apply($fixtureDir . $fixture);
     require_once __DIR__ . '/../../app/domains/spoilers/entity_admin.php';
     require_once __DIR__ . '/../../app/domains/spoilers/publication.php';
     require_once __DIR__ . '/../../app/domains/spoilers/presentation.php';
@@ -64,7 +64,7 @@ try {
     require_once __DIR__ . '/../../app/helpers/public_status.php';
     require_once __DIR__ . '/../../app/helpers/recent_content.php';
     require_once __DIR__ . '/../../app/http/request_context.php';
-    $assert(count(hg_spoilers_entity_publication_kinds()) === 10, 'exactly ten entity publication domains');
+    $assert(count(hg_spoilers_entity_publication_kinds()) === 11, 'eleven publication domains including character relationships');
     $assert($scalar('SELECT @@FOREIGN_KEY_CHECKS') === '1', 'fixtures enforce foreign keys');
     $assert(count(hg_spoilers_entity_specs()) === 32, 'layer registry must retain 32 domains');
     $assert(hg_spoilers_admin_schema_ready($link), 'administration must accept migrated schema');
@@ -113,6 +113,36 @@ try {
     $link->query("INSERT INTO fact_character_avatar_variants (character_id,variant_code,image_url) VALUES (900002,'secret','/img/synthetic-secret.webp')");
     $link->query("INSERT INTO fact_tools_topic_viewer (id,topic_name,topic_id,chapter_id) VALUES (900001,'Visible topic',900001,900001),(900002,'Hidden chapter topic',900002,900002)");
     $link->query("INSERT INTO fact_tools_topic_viewer (id,topic_name,topic_id,link_scope_type,link_scope_id) VALUES (900003,'Hidden character topic',900003,'character',900002),(900004,'Hidden group topic',900004,'group',900002),(900005,'Hidden organization topic',900005,'organization',900002)");
+    // Independently hide a legacy relationship without hiding either character.
+    require_once __DIR__ . '/../../app/domains/relationships/admin.php';
+    $relationId = (int)$scalar('SELECT MIN(id) FROM bridge_characters_relations');
+    $assert(hg_spoilers_entity_admin_states($link, 'character_relation', 0, [$relationId])[0]['inherited_from'] === 'character', 'relation inherits hidden endpoint');
+    $link->query("UPDATE fact_spoiler_entity_publication SET is_published=1 WHERE entity_kind='character' AND entity_id=900002");
+    $assert($scalar("SELECT COUNT(*) FROM public_bridge_characters_relations WHERE id=$relationId") === '1', 'legacy relation remains public by default');
+    $assert(hg_spoilers_entity_set_public($link, 'character_relation', $relationId, false, 'relation-fixture'), 'hide relationship');
+    $assert($scalar("SELECT COUNT(*) FROM public_bridge_characters_relations WHERE id=$relationId") === '0', 'hidden relationship removed from public view');
+    $assert(count(hg_relationships_fetch_character_relations($link)) === 3, 'graph retains reverse legacy and both protected edges');
+    foreach ([900001,900002] as $endpoint) {
+        $assert(count(array_filter(hg_characters_fetch_relations($link,$endpoint),static fn($r)=>(int)$r['id']===$relationId && ($r['relation_type']??'')==='synthetic' && ($r['description']??'')==='hidden edge')) === 0, 'incoming and outgoing character sheets exclude hidden edge');
+    }
+    $states = hg_spoilers_entity_admin_states($link,'character_relation',0,[$relationId]);
+    $assert(count($states)===1 && !(bool)$states[0]['editorial_public'] && !(bool)$states[0]['effective_public'], 'native switch confirms own and effective state');
+    $assert(hg_relationships_admin_update($link,$relationId,900001,900002,'synthetic','',3,'hidden edge','to'), 'edit hidden relation');
+    $assert($scalar("SELECT COUNT(*) FROM public_bridge_characters_relations WHERE id=$relationId") === '0', 'edit never republishes hidden relation');
+    $assert(hg_spoilers_entity_set_public($link,'character_relation',$relationId,true,'relation-fixture'), 'republish relationship');
+    $assert($scalar("SELECT COUNT(*) FROM public_bridge_characters_relations WHERE id=$relationId") === '1', 'republished relationship restored');
+    $history = hg_spoilers_entity_admin_publication_history($link,'character_relation',$relationId);
+    $assert(count($history)===2 && $history[0]['actor']==='relation-fixture', 'relationship history is attributed');
+    $assert($scalar("SELECT COUNT(*) FROM fact_content_updates WHERE entity_type='character' AND entity_id IN (900001,900002)") === '2', 'both endpoints activity updated');
+    $link->query("UPDATE fact_spoiler_entity_publication SET is_published=0 WHERE entity_kind='character' AND entity_id=900002");
+    $states=hg_spoilers_entity_admin_states($link,'character_relation',0,[$relationId]);
+    $assert((bool)$states[0]['editorial_public'] && !(bool)$states[0]['effective_public'] && $states[0]['inherited_from']==='character', 'endpoint hiding preserves relationship decision');
+    $newRelationId=hg_relationships_admin_create($link,900001,900002,'fixture-delete','',1,'','');
+    $assert(hg_spoilers_entity_set_public($link,'character_relation',$newRelationId,false,'relation-fixture'), 'temporary deletion fixture hidden');
+    $assert(hg_relationships_admin_delete($link,$newRelationId), 'delete relationship');
+    $assert($scalar("SELECT COUNT(*) FROM fact_spoiler_entity_publication WHERE entity_kind='character_relation' AND entity_id=$newRelationId") === '0', 'deleted relationship state cleaned');
+    $assert($scalar("SELECT COUNT(*) FROM fact_spoiler_entity_publication_history WHERE entity_kind='character_relation' AND entity_id=$newRelationId") === '0', 'deleted relationship history cleaned');
+    $assert(!hg_spoilers_entity_set_public($link,'character_relation',$newRelationId,true), 'nonexistent relationship cannot be published');
     $api = static function (array $query) use ($link): array {
         $response = []; $status = 0;
         hg_content_api_handle($link, ['query'=>$query], static function (array $data, int $code=200) use (&$response,&$status): void { $response=$data; $status=$code; });
@@ -242,7 +272,7 @@ try {
     $assert($scalar('SELECT COUNT(*) FROM public_dim_chapters')==='1', 'season republish respects individual episodes');
     // Test mutations for every enabled domain; newly adapted domains are enabled
     // only after the read-contract checks above pass in staging.
-    foreach (hg_spoilers_entity_publication_kinds() as $kind) {
+    foreach (array_intersect(hg_spoilers_entity_publication_kinds(), array_keys($defs)) as $kind) {
         $ownLayer=$layers[$kind][900001];
         $before=$scalar("SELECT CONCAT(is_published,':',content_text) FROM fact_spoiler_layers WHERE id=$ownLayer");
         $assert(hg_spoilers_entity_set_public($link,$kind,900001,false,'synthetic-admin'), "$kind hide mutation");
@@ -262,7 +292,7 @@ try {
     }
     $assert(hg_spoilers_entity_set_public($link,'character',900001,true), 'dependent invalidation restored');
     $beforeDecisions=$scalar("SELECT GROUP_CONCAT(CONCAT(entity_kind,':',entity_id,':',is_published) ORDER BY entity_kind,entity_id) FROM fact_spoiler_entity_publication");
-    foreach (['spoiler-publication-schema.sql','spoiler-public-views.sql','spoiler-editorial-cleanup.sql','spoiler-chronicle-publication.sql'] as $fixture) $apply($fixtureDir.$fixture);
+    foreach (['spoiler-publication-schema.sql','spoiler-public-views.sql','spoiler-editorial-cleanup.sql','spoiler-chronicle-publication.sql','spoiler-relation-publication.sql'] as $fixture) $apply($fixtureDir.$fixture);
     $assert($beforeDecisions===$scalar("SELECT GROUP_CONCAT(CONCAT(entity_kind,':',entity_id,':',is_published) ORDER BY entity_kind,entity_id) FROM fact_spoiler_entity_publication"), 'repeated migrations preserve every existing editorial decision');
     $link->query("CREATE TRIGGER hg_test_history_failure BEFORE INSERT ON fact_spoiler_entity_publication_history FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='synthetic history failure'");
     $assert(!hg_spoilers_entity_set_public($link,'item',900001,false), 'history failure rejects mutation');
@@ -296,6 +326,10 @@ try {
         $assert($scalar("SELECT COUNT(*) FROM fact_spoiler_layers WHERE entity_kind='$kind' AND entity_id=900002")==='0', "$kind permanent deletion removes layers");
         $assert($scalar("SELECT COUNT(*) FROM fact_spoiler_entity_publication WHERE entity_kind='$kind' AND entity_id=900002")==='0', "$kind permanent deletion removes state");
         $assert($scalar("SELECT COUNT(*) FROM fact_spoiler_entity_publication_history WHERE entity_kind='$kind' AND entity_id=900002")==='0', "$kind permanent deletion removes history");
+        if ($kind === 'character') {
+            $assert($scalar("SELECT COUNT(*) FROM fact_spoiler_entity_publication WHERE entity_kind='character_relation'")==='0', 'character deletion clears cascaded relationship states');
+            $assert($scalar("SELECT COUNT(*) FROM fact_spoiler_entity_publication_history WHERE entity_kind='character_relation'")==='0', 'character deletion clears cascaded relationship history');
+        }
         [, $label,$values]=$defs[$kind];
         $link->query("INSERT INTO `$table` SET id=900002, `$label`='Synthetic replacement', pretty_id='synthetic-replacement', $values");
         $assert(hg_spoilers_entity_is_public($link,$kind,900002), "$kind reused identity cannot inherit a hidden state");

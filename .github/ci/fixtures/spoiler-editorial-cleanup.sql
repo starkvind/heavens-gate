@@ -5,6 +5,9 @@ DELIMITER $$
 DROP TRIGGER IF EXISTS hg_spoiler_purge_character$$
 CREATE TRIGGER hg_spoiler_purge_character BEFORE DELETE ON fact_characters
 FOR EACH ROW BEGIN
+  DELETE p FROM fact_spoiler_entity_publication p JOIN bridge_characters_relations r ON p.entity_kind='character_relation' AND p.entity_id=r.id WHERE r.source_id=OLD.id OR r.target_id=OLD.id;
+  DELETE h FROM fact_spoiler_entity_publication_history h JOIN bridge_characters_relations r ON h.entity_kind='character_relation' AND h.entity_id=r.id WHERE r.source_id=OLD.id OR r.target_id=OLD.id;
+  DELETE u FROM fact_content_updates u JOIN bridge_characters_relations r ON u.entity_type='character_relation' AND u.entity_id=r.id WHERE r.source_id=OLD.id OR r.target_id=OLD.id;
   DELETE h FROM fact_spoiler_layer_publication_history h JOIN bridge_spoiler_character_relations r ON h.subject_type='relation' AND h.subject_id=r.id WHERE r.source_id=OLD.id OR r.target_id=OLD.id;
   DELETE FROM bridge_spoiler_character_relations WHERE source_id=OLD.id OR target_id=OLD.id;
   DELETE FROM fact_tools_topic_viewer WHERE link_scope_type='character' AND link_scope_id=OLD.id;
@@ -463,6 +466,14 @@ FOR EACH ROW BEGIN
   DELETE FROM fact_spoiler_entity_publication_history WHERE entity_kind='reality' AND entity_id=OLD.id;
   DELETE FROM fact_content_updates WHERE entity_type='reality' AND entity_id=OLD.id;
   DELETE FROM fact_pretty_id_aliases WHERE table_name='dim_realities' AND entity_id=OLD.id;
+END$$
+
+DROP TRIGGER IF EXISTS hg_spoiler_purge_character_relation$$
+CREATE TRIGGER hg_spoiler_purge_character_relation BEFORE DELETE ON bridge_characters_relations
+FOR EACH ROW BEGIN
+  DELETE FROM fact_spoiler_entity_publication WHERE entity_kind='character_relation' AND entity_id=OLD.id;
+  DELETE FROM fact_spoiler_entity_publication_history WHERE entity_kind='character_relation' AND entity_id=OLD.id;
+  DELETE FROM fact_content_updates WHERE entity_type='character_relation' AND entity_id=OLD.id;
 END$$
 
 DELIMITER ;

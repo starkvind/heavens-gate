@@ -5,6 +5,7 @@ if (!hg_admin_require_db($link)) { return; }
 if (method_exists($link, 'set_charset')) { $link->set_charset('utf8mb4'); } else { mysqli_set_charset($link, 'utf8mb4'); }
 include_once(__DIR__ . '/../../helpers/admin_auth.php');
 include_once(__DIR__ . '/../../domains/relationships/admin.php');
+require_once __DIR__ . '/../../helpers/admin_entity_visibility.php';
 hg_admin_session_start();
 
 function h($s){ return htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8'); }
@@ -164,7 +165,7 @@ admin_panel_open('Relaciones', '<button class="btn btn-green" type="button" oncl
 	<div class="relations-stats">
 		<div class="relations-stat">
 			<strong id="relationsVisibleCount"><?= count($relaciones) ?></strong>
-			<span>relaciones visibles</span>
+			<span>relaciones encontradas</span>
 		</div>
 		<div class="relations-stat">
 			<strong id="relationsTotalCount"><?= count($relaciones) ?></strong>
@@ -180,6 +181,7 @@ admin_panel_open('Relaciones', '<button class="btn btn-green" type="button" oncl
 			<th>Origen</th>
 			<th>Destino</th>
 			<th>Tag</th>
+			<th>Visibilidad</th>
 			<th class="adm-w-160">Acciones</th>
 		</tr>
 	</thead>
@@ -203,6 +205,7 @@ admin_panel_open('Relaciones', '<button class="btn btn-green" type="button" oncl
 			<td><?= h($srcName) ?></td>
 			<td><?= h($dstName) ?></td>
 			<td><?= h(ucfirst($relTag)) ?></td>
+			<td><?= hg_admin_entity_visibility_switch('character_relation', (int)$r['id']) ?></td>
 			<td>
 				<button
 					class="btn"
@@ -227,12 +230,35 @@ admin_panel_open('Relaciones', '<button class="btn btn-green" type="button" oncl
 		</tr>
 	<?php endforeach; ?>
 	<?php if (empty($relaciones)): ?>
-		<tr><td colspan="5" class="adm-color-muted">(Sin relaciones)</td></tr>
+		<tr><td colspan="6" class="adm-color-muted">(Sin relaciones)</td></tr>
 	<?php endif; ?>
 	</tbody>
 </table>
 
 <div class="pager" id="relPager"></div>
+
+<?php
+$historyRelationId = max(0, (int)($_GET['visibility_entity'] ?? 0));
+if ($historyRelationId > 0):
+    $relationHistory = hg_spoilers_entity_admin_publication_history($link, 'character_relation', $historyRelationId);
+?>
+<details open id="relationVisibilityHistory">
+<summary>Historial de visibilidad de la relación #<?= $historyRelationId ?></summary>
+<?php if ($relationHistory === null): ?>
+<p>No se pudo consultar el historial.</p>
+<?php elseif (!$relationHistory): ?>
+<p>Sin decisiones de visibilidad registradas.</p>
+<?php else: ?>
+<table class="table">
+<thead><tr><th>Fecha</th><th>Estado</th><th>Administrador</th></tr></thead>
+<tbody>
+<?php foreach ($relationHistory as $event): ?>
+<tr><td><?= h($event['changed_at']) ?></td><td><?= $event['action'] === 'hide' ? 'Oculta' : 'Publicada' ?></td><td><?= h($event['actor']) ?></td></tr>
+<?php endforeach; ?>
+</tbody></table>
+<?php endif; ?>
+</details>
+<?php endif; ?>
 
 <!-- Modal nueva relacion -->
 <div class="modal-back" id="relModal">
@@ -528,6 +554,7 @@ document.addEventListener('keydown', function(e){ if (e.key === 'Escape') closeR
 			collectRows();
 			bindEditButtons();
 			bindDeleteForms();
+			if (window.HGEntityVisibility) window.HGEntityVisibility.refresh(document.getElementById('relationsTableBody'));
 			applyFilter();
 		})
 		.catch(function(err){

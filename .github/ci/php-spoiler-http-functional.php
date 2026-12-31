@@ -164,6 +164,29 @@ function hg_spoiler_test_http(mysqli $link, array $markers, callable $assert, st
             [$status]=$admin($setup['endpoint'],'POST',http_build_query($values),['Content-Type: application/x-www-form-urlencoded']);
             $assert($status===200 && hg_spoilers_entity_is_public($link,$kind,900001),"$kind native switch republishes");
         }
+        // Relationship switches use the native menu, never the layer editor.
+        $relationId=(int)$link->query('SELECT MIN(id) FROM bridge_characters_relations')->fetch_row()[0];
+        foreach (['desktop','mobile'] as $view) {
+            [$status,$headers,$body]=$admin('/talim?s=admin_relations&view='.$view);
+            $assert($status===200 && str_contains($body,'data-entity-visibility="character_relation"'), "relationship switch rendered in $view Admin");
+            preg_match('~id="hgEntityVisibilityConfig">(.*?)</script>~s',$body,$match);
+            $setup=json_decode($match[1],true);
+            $values=['entity_visibility_action'=>'set','entity_kind'=>'character_relation','entity_id'=>$relationId,'is_published'=>'0','csrf'=>'invalid'];
+            [$status]=$admin($setup['endpoint'],'POST',http_build_query($values),['Content-Type: application/x-www-form-urlencoded']);
+            $assert($status===403, 'relationship switch rejects invalid CSRF');
+            $values['csrf']=$setup['csrf'];
+            [$status,$headers,$body]=$admin($setup['endpoint'],'POST',http_build_query($values),['Content-Type: application/x-www-form-urlencoded']);
+            $states=json_decode($body,true)['data']??[];
+            $assert($status===200 && count($states)===1 && !$states[0]['editorial_public'], 'relationship hide returns confirmed own state');
+            $values['is_published']='1';
+            [$status,$headers,$body]=$admin($setup['endpoint'],'POST',http_build_query($values),['Content-Type: application/x-www-form-urlencoded']);
+            $states=json_decode($body,true)['data']??[];
+            $assert($status===200 && $states[0]['editorial_public'] && !$states[0]['effective_public'] && $states[0]['inherited_from']==='character', 'relationship republish preserves hidden endpoint gate');
+        }
+        [$status,$headers,$body]=$admin('/talim?s=admin_relations&visibility_entity='.$relationId);
+        $assert($status===200 && str_contains($body,'relationVisibilityHistory'), 'relationship history remains in its native menu');
+        [$status]=$public('/talim?s=admin_relations&ajax=1','POST',http_build_query($values),['Content-Type: application/x-www-form-urlencoded']);
+        $assert($status===403, 'relationship writes require an Admin session');
         foreach (['900002',$markers['chronicle']['hidden'],'999999'] as $reference) {
             [$status,$headers,$body]=$public('/chronicles/'.$reference.'/image');
             $assert($status===404 && !str_contains($body,$markers['chronicle']['hidden']), 'hidden/missing chronicle image endpoint returns indistinguishable 404');

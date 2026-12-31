@@ -40,6 +40,8 @@ function hg_spoilers_entity_specs(): array
 
 function hg_spoilers_entity_spec(string $kind): ?array
 {
+    // Relationships have publication state, but are not revelation-layer owners.
+    if ($kind === 'character_relation') return ['bridge_characters_relations', 'relation_type', 'Relaciones'];
     return hg_spoilers_entity_specs()[$kind] ?? null;
 }
 
@@ -109,6 +111,7 @@ function hg_spoilers_public_table(string $table): string
     static $tables = [
         'fact_characters', 'dim_groups', 'dim_organizations', 'dim_chapters',
         'dim_seasons', 'dim_chronicles', 'fact_map_pois', 'fact_items', 'fact_timeline_events', 'fact_docs',
+        'bridge_characters_relations',
     ];
     return in_array($table, $tables, true) ? 'public_' . $table : $table;
 }

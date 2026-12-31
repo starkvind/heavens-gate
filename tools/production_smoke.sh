@@ -116,7 +116,7 @@ check_status '/.github/workflows/security-checks.yml' 404
 check_status '/tools/scaffold_section.py' 404
 
 printf '\n%s\n' '--- Dynamic response cache contract ---'
-check_header_contains /home 'Cache-Control: no-cache, max-age=0, must-revalidate'
+check_header_contains /home 'Cache-Control: private, no-store, no-cache, max-age=0, must-revalidate'
 
 printf '\nChecks: %d | Failures: %d\n' "$checks" "$failures"
 if (( failures > 0 )); then

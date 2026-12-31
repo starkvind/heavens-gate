@@ -7,7 +7,7 @@ require_once __DIR__.'/../domains/spoilers/publication.php';
 function hg_admin_entity_visibility_kinds(string $section): array
 {
     return [
-        'admin_characters'=>['character'], 'admin_groups'=>['group','organization'],
+        'admin_relations'=>['character_relation'], 'admin_characters'=>['character'], 'admin_groups'=>['group','organization'],
         'admin_organizations'=>['organization'], 'admin_chapters'=>['chapter'],
         'admin_chronicles'=>['chronicle'], 'admin_seasons'=>['season'], 'admin_items'=>['item'], 'admin_docs'=>['document'],
         'admin_pois'=>['map_poi'], 'admin_timelines'=>['timeline_event'],

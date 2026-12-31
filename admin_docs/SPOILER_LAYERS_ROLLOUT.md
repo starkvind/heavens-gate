@@ -55,3 +55,10 @@ sus prerrequisitos, respaldo, orden, verificación, l?mites y reversión residen
 [Continuity: visibilidad editorial](https://github.com/starkvind/heavens-gate-continuity/blob/main/system/website/editorial-visibility-2026-12-30.md),
 con SQL versionado bajo `system/website/sql/2026-12-30-editorial-visibility/`.
 No se ejecuta DDL en runtime ni se despliega producción sin autorizaci?n explícita.
+
+## Relaciones entre personajes
+
+El menú de Relaciones incorpora su propio interruptor e historial sobre el mismo
+servicio. El dominio de publicación `character_relation` no añade propietarios
+al registro de capas. La migración 006 filtra la vista pública compartida por
+fichas y grafo; véase [contrato de relaciones](RELATION_VISIBILITY.md).

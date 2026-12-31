@@ -55,9 +55,9 @@ const delay=ms=>new Promise(r=>setTimeout(r,ms));
    return answer.result.value;
   }
   async function wait(expression){for(let i=0;i<100;i++){if(await evaluate(expression))return;await delay(50);}throw new Error('Missing: '+expression);}
-  await wait('document.querySelectorAll("[role=switch]:not(:disabled)").length===10');
+  await wait('document.querySelectorAll("[role=switch]:not(:disabled)").length===11');
   const cases=[];
-  for(const kind of ['character','group','organization','chapter','season','chronicle','item','document','map_poi','timeline_event']){
+  for(const kind of ['character','group','organization','chapter','season','chronicle','item','document','map_poi','timeline_event','character_relation']){
    const node='document.querySelector(\'[data-entity-visibility="'+kind+'"]\')';
    await evaluate(node+'.querySelector("button").click()');
    await wait(node+'.state.editorial_public===false');
@@ -77,7 +77,7 @@ const delay=ms=>new Promise(r=>setTimeout(r,ms));
   await wait('document.querySelector(\'[data-entity-visibility="character"]\').state?.editorial_public===true');
   // Refreshes and dynamic row replacement must not duplicate controls/listeners.
   await evaluate('Promise.all([HGEntityVisibility.refresh(document),HGEntityVisibility.refresh(document)])');
-  if(await evaluate('document.querySelectorAll("[role=switch]").length')!==10)throw Error('Duplicate switches');
+  if(await evaluate('document.querySelectorAll("[role=switch]").length')!==11)throw Error('Duplicate switches');
   await evaluate('document.querySelector(\'[data-entity-visibility="group"]\').outerHTML=HGEntityVisibility.markup("group",1);HGEntityVisibility.refresh(document)');
   await wait('document.querySelector(\'[data-entity-visibility="group"]\').state.editorial_public===true');
   for(const width of [1280,390]){

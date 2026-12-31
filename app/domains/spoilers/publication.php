@@ -4,7 +4,7 @@ require_once __DIR__ . '/registry.php';
 /** Only domains whose every public reader has been moved to filtered views. */
 function hg_spoilers_entity_publication_kinds(): array
 {
-    return ['map_poi', 'item', 'timeline_event', 'document', 'character', 'group', 'organization', 'chapter', 'season', 'chronicle'];
+    return ['map_poi', 'item', 'timeline_event', 'document', 'character', 'group', 'organization', 'chapter', 'season', 'chronicle', 'character_relation'];
 }
 
 function hg_spoilers_entity_is_public(mysqli $link, string $kind, int $id): bool

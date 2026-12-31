@@ -174,6 +174,8 @@ function hg_spoilers_entity_admin_states(mysqli $link, string $kind, int $offset
     $inheritedFrom = "''";
     if ($kind === 'season') {
         $inheritedFrom = "CASE WHEN t.chronicle_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM public_dim_chronicles c WHERE c.id=t.chronicle_id) THEN 'chronicle' ELSE '' END";
+    } elseif ($kind === 'character_relation') {
+        $inheritedFrom = "CASE WHEN (t.source_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM public_fact_characters c WHERE c.id=t.source_id)) OR (t.target_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM public_fact_characters c WHERE c.id=t.target_id)) THEN 'character' ELSE '' END";
     } elseif ($kind === 'chapter') {
         $inheritedFrom = "CASE WHEN EXISTS (SELECT 1 FROM dim_seasons s WHERE s.id=t.season_id AND s.chronicle_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM public_dim_chronicles c WHERE c.id=s.chronicle_id)) THEN 'chronicle' WHEN t.season_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM public_dim_seasons s WHERE s.id=t.season_id) THEN 'season' ELSE '' END";
     }
@@ -236,7 +238,10 @@ function hg_spoilers_entity_touch_dependencies(mysqli $link, string $kind, int $
         if ($kind === $leftKind) $sqls[] = "SELECT '$rightKind' AS entity_type, `$rightId` AS entity_id FROM `$table` WHERE `$leftId`=?";
         if ($kind === $rightKind) $sqls[] = "SELECT '$leftKind' AS entity_type, `$leftId` AS entity_id FROM `$table` WHERE `$rightId`=?";
     }
-    if ($kind === 'chapter') {
+    if ($kind === 'character_relation') {
+        $sqls[] = "SELECT 'character' AS entity_type, source_id AS entity_id FROM bridge_characters_relations WHERE id=?";
+        $sqls[] = "SELECT 'character' AS entity_type, target_id AS entity_id FROM bridge_characters_relations WHERE id=?";
+    } elseif ($kind === 'chapter') {
         $sqls[] = "SELECT 'season' AS entity_type, season_id AS entity_id FROM dim_chapters WHERE id=? AND season_id IS NOT NULL";
     } elseif ($kind === 'season') {
         $sqls[] = "SELECT 'chapter' AS entity_type, id AS entity_id FROM dim_chapters WHERE season_id=?";

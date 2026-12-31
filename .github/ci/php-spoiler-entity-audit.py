@@ -59,6 +59,17 @@ for table in ['bridge_characters_groups','bridge_characters_organizations','brid
 if views.count('SQL SECURITY INVOKER') != len(source_tables):
     errors.append('public views must use existing invoker privileges')
 
+relation_incremental = (ROOT/'.github/ci/fixtures/spoiler-relation-publication.sql').read_text(encoding='utf-8')
+relation_view = relation_incremental.split('\n',1)[1].split('\n\nDELIMITER',1)[0].strip()
+if relation_view not in views or "p.entity_kind='character_relation'" not in relation_view:
+    errors.append('relationship: canonical view must enforce own publication')
+relation_guards = relation_incremental.split('DELIMITER $$\n',1)[1].split('DELIMITER ;',1)[0].strip()
+if relation_guards not in (ROOT/'.github/ci/fixtures/spoiler-editorial-cleanup.sql').read_text(encoding='utf-8'):
+    # The canonical file groups guards by owner, so compare each definition.
+    for guard in relation_guards.split('\n\n'):
+        if guard not in (ROOT/'.github/ci/fixtures/spoiler-editorial-cleanup.sql').read_text(encoding='utf-8'):
+            errors.append('relationship: incremental deletion guard differs from canonical cleanup')
+
 publication = (ROOT/'app/domains/spoilers/publication.php').read_text(encoding='utf-8')
 query = (ROOT/'app/domains/spoilers/queries.php').read_text(encoding='utf-8')
 admin = (ROOT/'app/domains/spoilers/entity_admin.php').read_text(encoding='utf-8')
