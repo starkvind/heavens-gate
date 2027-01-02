@@ -14,6 +14,12 @@ function hg_admin_entity_visibility_kinds(string $section): array
     ][$section] ?? [];
 }
 
+/** The spoiler editor may read recent history across its publication domains, without widening write routes. */
+function hg_admin_entity_visibility_history_kinds(string $section): array
+{
+    return $section === 'admin_spoilers' ? hg_spoilers_entity_publication_kinds() : hg_admin_entity_visibility_kinds($section);
+}
+
 function hg_admin_entity_visibility_dispatch(mysqli $link,array $request,string $section): void
 {
     $action=hg_request_body_value($request,'entity_visibility_action');
@@ -22,7 +28,22 @@ function hg_admin_entity_visibility_dispatch(mysqli $link,array $request,string 
     if (($_SERVER['REQUEST_METHOD']??'')!=='POST') hg_admin_json_error('Método no permitido.',405);
     if (!hg_admin_csrf_valid(hg_request_body_value($request,'csrf'),'csrf_admin_entity_visibility')) hg_admin_json_error('CSRF inválido. Recarga la página.',403);
     $kind=hg_request_body_value($request,'entity_kind');
-    if (!in_array($kind,hg_admin_entity_visibility_kinds($section),true)) hg_admin_json_error('Tipo no admitido.',400);
+    $kinds = $action === 'history' ? hg_admin_entity_visibility_history_kinds($section) : hg_admin_entity_visibility_kinds($section);
+    if (!in_array($kind,$kinds,true)) hg_admin_json_error('Tipo no admitido.',400);
+    if ($action === 'history') {
+        $id = filter_var(hg_request_body_value($request,'entity_id'), FILTER_VALIDATE_INT,
+            ['options'=>['min_range'=>$section === 'admin_spoilers' ? 0 : 1]]);
+        if ($id === false) hg_admin_json_error('Identificador inválido.',400);
+        $history = hg_spoilers_entity_admin_publication_history($link,$kind,$id);
+        if ($history === null) hg_admin_json_error('No se pudo consultar el historial.',503);
+        // Only the existing audit projection; not entity content or spoiler layers.
+        $events = [];
+        foreach ($history as $event) $events[] = [
+            'entity_id'=>(int)$event['entity_id'], 'label'=>(string)$event['label'],
+            'action'=>(string)$event['action'], 'actor'=>(string)$event['actor'], 'changed_at'=>(string)$event['changed_at'],
+        ];
+        hg_admin_json_success($events);
+    }
     if ($action==='read') {
         $raw=hg_request_body_value($request,'entity_ids');
         if (!preg_match('/^[1-9][0-9]*(?:,[1-9][0-9]*){0,199}$/D',$raw)) hg_admin_json_error('Identificadores inválidos.',400);
@@ -51,7 +72,7 @@ function hg_admin_entity_visibility_switch(string $kind,int $id): string
 
 function hg_admin_entity_visibility_assets(string $section): void
 {
-    if (!hg_admin_entity_visibility_kinds($section)) return;
+    if (!hg_admin_entity_visibility_history_kinds($section)) return;
     $csrf=hg_admin_ensure_csrf_token('csrf_admin_entity_visibility');
     $config=['endpoint'=>'/talim?s='.rawurlencode($section).'&ajax=1','csrf'=>$csrf];
     if (function_exists('hg_page_register_stylesheet')) hg_page_register_stylesheet('/assets/css/admin/entity-visibility.css');

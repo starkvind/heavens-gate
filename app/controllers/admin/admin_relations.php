@@ -242,7 +242,7 @@ $historyRelationId = max(0, (int)($_GET['visibility_entity'] ?? 0));
 if ($historyRelationId > 0):
     $relationHistory = hg_spoilers_entity_admin_publication_history($link, 'character_relation', $historyRelationId);
 ?>
-<details open id="relationVisibilityHistory">
+<details open id="relationVisibilityHistory" data-entity-visibility-history-fallback="character_relation" data-entity-id="<?= $historyRelationId ?>">
 <summary>Historial de visibilidad de la relación #<?= $historyRelationId ?></summary>
 <?php if ($relationHistory === null): ?>
 <p>No se pudo consultar el historial.</p>

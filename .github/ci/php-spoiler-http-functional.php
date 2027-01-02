@@ -163,6 +163,12 @@ function hg_spoiler_test_http(mysqli $link, array $markers, callable $assert, st
             $values['is_published']='1';
             [$status]=$admin($setup['endpoint'],'POST',http_build_query($values),['Content-Type: application/x-www-form-urlencoded']);
             $assert($status===200 && hg_spoilers_entity_is_public($link,$kind,900001),"$kind native switch republishes");
+            $historyValues=['entity_visibility_action'=>'history','entity_kind'=>$kind,'entity_id'=>'900001','csrf'=>$nativeCsrf];
+            [$status,$headers,$body]=$admin($setup['endpoint'],'POST',http_build_query($historyValues),['Content-Type: application/x-www-form-urlencoded']);
+            $events=json_decode($body,true)['data']??[];
+            $assert($status===200 && count($events)>=2 && $events[0]['action']==='publish' && $events[1]['action']==='hide',"$kind history returns latest editorial decisions");
+            $assert(count(array_filter($events,static fn($r)=>$r['entity_id']!==900001 || array_keys($r)!==['entity_id','label','action','actor','changed_at']))===0,"$kind history is scoped to the selected entity and the audit fields");
+            $assert(count(array_filter($headers,static fn($header)=>stripos($header,'Cache-Control:')===0 && str_contains(strtolower($header),'no-store')))>0,"$kind history response is non-cacheable");
         }
         // Relationship switches use the native menu, never the layer editor.
         $relationId=(int)$link->query('SELECT MIN(id) FROM bridge_characters_relations')->fetch_row()[0];
@@ -184,7 +190,26 @@ function hg_spoiler_test_http(mysqli $link, array $markers, callable $assert, st
             $assert($status===200 && $states[0]['editorial_public'] && !$states[0]['effective_public'] && $states[0]['inherited_from']==='character', 'relationship republish preserves hidden endpoint gate');
         }
         [$status,$headers,$body]=$admin('/talim?s=admin_relations&visibility_entity='.$relationId);
-        $assert($status===200 && str_contains($body,'relationVisibilityHistory'), 'relationship history remains in its native menu');
+        $assert($status===200 && str_contains($body,'relationVisibilityHistory') && str_contains($body,'data-entity-visibility-history-fallback="character_relation"'), 'old relationship history URL remains a progressive-enhancement fallback');
+        $historyValues=['entity_visibility_action'=>'history','entity_kind'=>'character_relation','entity_id'=>$relationId,'csrf'=>$nativeCsrf];
+        [$status,$headers,$body]=$admin('/talim?s=admin_relations&ajax=1','POST',http_build_query($historyValues),['Content-Type: application/x-www-form-urlencoded']);
+        $events=json_decode($body,true)['data']??[];
+        $assert($status===200 && count($events)>=2 && $events[0]['entity_id']===$relationId && $events[0]['action']==='publish','relationship popup history uses native route');
+        [$status,$headers,$body]=$public('/talim?s=admin_relations&ajax=1','POST',http_build_query($historyValues),['Content-Type: application/x-www-form-urlencoded']);
+        $assert($status===403 && !str_contains($body,'changed_at'),'anonymous history request cannot disclose audit data');
+        foreach ([['csrf'=>'invalid','expected'=>403],['entity_kind'=>'character','expected'=>400],['entity_id'=>'0','expected'=>400],['entity_id'=>'-1','expected'=>400],['entity_id'=>'bad','expected'=>400]] as $invalid) {
+            $expected=$invalid['expected'];unset($invalid['expected']);
+            [$status,$headers,$body]=$admin('/talim?s=admin_relations&ajax=1','POST',http_build_query(array_replace($historyValues,$invalid)),['Content-Type: application/x-www-form-urlencoded']);
+            $assert($status===$expected && !str_contains($body,'changed_at'),'history rejects invalid token, kind or ID');
+        }
+        [$status,$headers,$body]=$admin('/talim?s=admin_spoilers&kind=chapter');
+        $assert($status===200 && str_contains($body,'hgEntityVisibilityConfig') && str_contains($body,'data-entity-visibility-history="chapter"') && !str_contains($body,'data-entity-visibility-history-fallback='),'spoiler editor opens history without an inline history panel');
+        $recentValues=['entity_visibility_action'=>'history','entity_kind'=>'chapter','entity_id'=>'0','csrf'=>$nativeCsrf];
+        [$status,$headers,$body]=$admin('/talim?s=admin_spoilers&ajax=1','POST',http_build_query($recentValues),['Content-Type: application/x-www-form-urlencoded']);
+        $events=json_decode($body,true)['data']??[];
+        $assert($status===200 && count($events)>0 && count($events)<=100,'spoiler editor can read recent history through read-only route');
+        [$status]=$admin('/talim?s=admin_spoilers&ajax=1','POST',http_build_query(array_replace($recentValues,['entity_visibility_action'=>'set','entity_id'=>'900001','is_published'=>'0'])),['Content-Type: application/x-www-form-urlencoded']);
+        $assert($status===400 && hg_spoilers_entity_is_public($link,'chapter',900001),'history support does not extend native mutation privileges to the spoiler editor');
         [$status]=$public('/talim?s=admin_relations&ajax=1','POST',http_build_query($values),['Content-Type: application/x-www-form-urlencoded']);
         $assert($status===403, 'relationship writes require an Admin session');
         foreach (['900002',$markers['chronicle']['hidden'],'999999'] as $reference) {
