@@ -181,7 +181,7 @@ admin_panel_open('Relaciones', '<button class="btn btn-green" type="button" oncl
 			<th>Origen</th>
 			<th>Destino</th>
 			<th>Tag</th>
-			<th>Visibilidad</th>
+			<th class="hg-entity-visibility-cell" scope="col" title="Visibilidad pública" aria-label="Visibilidad pública">Vis.</th>
 			<th class="adm-w-160">Acciones</th>
 		</tr>
 	</thead>
@@ -205,7 +205,7 @@ admin_panel_open('Relaciones', '<button class="btn btn-green" type="button" oncl
 			<td><?= h($srcName) ?></td>
 			<td><?= h($dstName) ?></td>
 			<td><?= h(ucfirst($relTag)) ?></td>
-			<td><?= hg_admin_entity_visibility_switch('character_relation', (int)$r['id']) ?></td>
+			<td class="hg-entity-visibility-cell"><?= hg_admin_entity_visibility_switch('character_relation',(int)$r['id']) ?></td>
 			<td>
 				<button
 					class="btn"

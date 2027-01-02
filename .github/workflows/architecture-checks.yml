@@ -223,6 +223,14 @@ jobs:
       - name: Audit global entity publication consumers
         run: python3 .github/ci/php-spoiler-entity-audit.py
 
+      - name: Verify compact Admin entity visibility controls
+        run: |
+          for file in admin_relations admin_characters admin_groups admin_chapters admin_chronicles admin_seasons admin_items admin_docs admin_pois admin_timelines; do
+            php -l "app/controllers/admin/$file.php"
+          done
+          node --check assets/js/admin/entity-visibility.js
+          node .github/ci/check-entity-visibility.cjs
+
       - name: Run spoiler editorial regressions
         run: |
           node --check assets/js/admin/admin-spoilers.js

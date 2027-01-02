@@ -364,6 +364,7 @@ admin_panel_open('Capítulos', $actions);
             <th>Nombre</th>
             <th>Fecha</th>
             <?php if ($hasChapterImageUrl): ?><th>Imagen</th><?php endif; ?>
+            <th class="hg-entity-visibility-cell" scope="col" title="Visibilidad pública" aria-label="Visibilidad pública">Vis.</th>
             <th>Acciones</th>
         </tr>
     </thead>
@@ -502,8 +503,8 @@ function renderTable(){
             <td>${esc(c.name)}</td>
             <td>${esc(c.played_date || '')}</td>
             ${hasChapterImageUrl ? `<td>${esc(shortText(c.image_url || '', 70))}</td>` : ''}
+            <td class="hg-entity-visibility-cell">${window.HGEntityVisibility?.markup('chapter',c.id) || ''}</td>
             <td>
-                ${window.HGEntityVisibility?.markup('chapter',c.id) || ''}
                 <button class="btn" type="button" onclick="openChapterModal(${Number(c.id)})">Editar</button>
                 <button class="btn btn-red" type="button" onclick="deleteChapter(${Number(c.id)})">Borrar</button>
             </td>`;

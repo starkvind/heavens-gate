@@ -820,6 +820,7 @@ $AJAX_BASE = "/talim?s=admin_characters&ajax=1";
         <th>Jugador</th>
         <th>Crónica</th>
         <th>Sistema</th>
+        <th class="hg-entity-visibility-cell" scope="col" title="Visibilidad pública" aria-label="Visibilidad pública">Vis.</th>
         <th class="adm-w-170">Acciones</th>
       </tr>
     </thead>
@@ -831,8 +832,8 @@ $AJAX_BASE = "/talim?s=admin_characters&ajax=1";
           <td><?= h($r['jugador_'] ?? $r['player_id']) ?></td>
           <td><?= h($r['cronica_'] ?? $r['chronicle_id']) ?></td>
           <td><?= h($r['sistema_n'] ?? '') ?></td>
+          <td class="hg-entity-visibility-cell"><?= hg_admin_entity_visibility_switch('character',(int)$r['id']) ?></td>
           <td>
-                <?= hg_admin_entity_visibility_switch('character',(int)$r['id']) ?>
             <button class="btn btn-small" data-edit='1'
               data-id="<?= (int)$r['id'] ?>"
               data-nombre="<?= h($r['name']) ?>"
@@ -866,7 +867,7 @@ $AJAX_BASE = "/talim?s=admin_characters&ajax=1";
         </tr>
       <?php endforeach; ?>
       <?php if (empty($rows)): ?>
-        <tr><td colspan="6" class="adm-color-muted">(Sin resultados)</td></tr>
+        <tr><td colspan="7" class="adm-color-muted">(Sin resultados)</td></tr>
       <?php endif; ?>
     </tbody>
   </table>

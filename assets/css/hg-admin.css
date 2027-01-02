@@ -2838,11 +2838,11 @@ body { font-family: Verdana, Arial, sans-serif; }
 #mainBody.route-admin table.adm-wide-table th,
 #mainBody.route-admin table.worlds-table th,
 #mainBody.route-admin table.avatar-mass-list th{
-  padding:7px 8px !important;
+  padding:var(--adm-table-cell-padding,7px 8px) !important;
   background:var(--adm-panel-head) !important;
   color:var(--adm-accent) !important;
   border:1px solid var(--adm-border) !important;
-  text-align:left !important;
+  text-align:var(--adm-table-header-align,left) !important;
   vertical-align:middle !important;
   font-weight:700 !important;
 }
@@ -2851,7 +2851,7 @@ body { font-family: Verdana, Arial, sans-serif; }
 #mainBody.route-admin table.adm-wide-table td,
 #mainBody.route-admin table.worlds-table td,
 #mainBody.route-admin table.avatar-mass-list td{
-  padding:7px 8px !important;
+  padding:var(--adm-table-cell-padding,7px 8px) !important;
   border:1px solid var(--adm-border) !important;
   background:#05014E;
   vertical-align:middle !important;

@@ -354,6 +354,7 @@ window.ADMIN_CSRF_TOKEN = <?= json_encode($ADMIN_CSRF_TOKEN, JSON_HEX_TAG|JSON_H
           <th>Lng</th>
           <th>Creado</th>
           <th>Actualizado</th>
+          <th class="hg-entity-visibility-cell" scope="col" title="Visibilidad pública" aria-label="Visibilidad pública">Vis.</th>
           <th>Acciones</th>
         </tr>
       </thead>
@@ -726,8 +727,8 @@ function renderPois(){
         <td>${p.longitude}</td>
         <td>${esc(p.created_at||'')}</td>
         <td>${esc(p.updated_at||'')}</td>
+        <td class="hg-entity-visibility-cell">${window.HGEntityVisibility?.markup('map_poi',p.id) || ''}</td>
         <td>
-                ${window.HGEntityVisibility?.markup('map_poi',p.id) || ''}
           <button class="boton2" onclick="openPoi(${p.id})">✏️</button>
           <button class="boton2 adm-btn-danger" onclick="delPoi(${p.id})">🗑️</button>
         </td>`;

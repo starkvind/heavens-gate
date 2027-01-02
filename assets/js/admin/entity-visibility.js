@@ -18,16 +18,23 @@
     if (!response.ok || !data.ok) throw new Error(data.message || 'No se pudo consultar la visibilidad.');
     return data.data;
   }
-  function paint(node, state) {
+  let statusSequence = 0;
+  function setStatus(node, message, error = false) {
     const button = node.querySelector('button');
     const status = node.querySelector('[role="status"]');
+    status.textContent = message;
+    status.dataset.error = String(error);
+    button.dataset.error = String(error);
+    const editorial = node.state ? (node.state.editorial_public ? 'Publicada' : 'Oculta') + ' · ' : '';
+    node.title = button.title = editorial + message;
+  }
+  function paint(node, state) {
+    const button = node.querySelector('button');
     node.state = state;
     button.disabled = !state;
     button.setAttribute('aria-checked', String(!!state?.editorial_public));
-    button.textContent = !state ? 'No disponible' : state.editorial_public ? 'Publicada' : 'Oculta';
-    button.setAttribute('aria-label', state?.editorial_public ? 'Ocultar entidad' : 'Publicar entidad');
-    status.textContent = !state ? 'No se pudo consultar el estado.' : state.inherited_hidden ? 'Oculta por ' + (state.inherited_from === 'character' ? 'personaje' : state.inherited_from === 'chronicle' ? 'crónica' : 'temporada') : state.effective_public ? 'Visible al público' : 'Oculta al público';
-    status.dataset.error = String(!state);
+    button.dataset.inheritedHidden = String(!!state?.inherited_hidden);
+    setStatus(node, !state ? 'No se pudo consultar el estado.' : state.inherited_hidden ? 'Oculta por ' + (state.inherited_from === 'character' ? 'personaje' : state.inherited_from === 'chronicle' ? 'crónica' : 'temporada') : state.effective_public ? 'Visible al público' : 'Oculta al público', !state);
   }
   function build(node) {
     if (node.querySelector('button')) return;
@@ -35,18 +42,31 @@
     const button = document.createElement('button');
     button.type = 'button'; button.className = 'hg-entity-visibility__switch';
     button.setAttribute('role','switch'); button.setAttribute('aria-checked','false');
-    button.textContent = 'Consultando…'; button.disabled = true;
+    button.disabled = true;
+    button.setAttribute('aria-label','Visibilidad editorial de entidad');
     const status = document.createElement('span'); status.className = 'hg-entity-visibility__status'; status.setAttribute('role','status');
-    const history = document.createElement('a'); history.className = 'hg-entity-visibility__history'; history.textContent = 'Historial';
+    status.id = 'hg-entity-visibility-status-' + (++statusSequence);
+    button.setAttribute('aria-describedby', status.id);
+    // Keep history as a separate, compact action rather than widening the switch cell.
+    const actionCell = node.closest('td.hg-entity-visibility-cell')?.nextElementSibling;
+    const actions = actionCell?.querySelector('.adm-actions-inline') || actionCell;
+    const history = actions?.querySelector('.hg-entity-visibility__history--compact') || document.createElement('a');
+    history.className = 'hg-entity-visibility__history' + (actions ? ' hg-entity-visibility__history--compact' : '');
+    history.textContent = actions ? '◷' : 'Historial';
+    history.setAttribute('aria-label','Historial de visibilidad');
+    history.title = 'Historial de visibilidad';
+    history.onclick = event => event.stopPropagation();
     history.href = node.dataset.entityVisibility === 'character_relation'
       ? '/talim?s=admin_relations&visibility_entity='+Number(node.dataset.entityId)+'#relationVisibilityHistory'
       : '/talim?s=admin_spoilers&kind='+node.dataset.entityVisibility+'&visibility_entity='+Number(node.dataset.entityId);
-    node.append(button,status,history);
+    node.append(button,status);
+    (actions || node).append(history);
+    setStatus(node,'Consultando…');
     button.addEventListener('click', async function (event) {
       event.stopPropagation();
       if (!node.state || button.disabled) return;
       node.generation++;
-      button.disabled = true; status.textContent = 'Guardando…';
+      button.disabled = true; setStatus(node,'Guardando…');
       try {
         const states = await request({entity_visibility_action:'set',entity_kind:node.dataset.entityVisibility,
           entity_id:node.dataset.entityId,is_published:node.state.editorial_public?'0':'1'});
@@ -54,13 +74,12 @@
       } catch (error) {
         // A lost response can follow a committed write. Re-read rather than
         // claiming the previous state still applies or blindly retrying a flip.
-        node.state = null; button.disabled = true; button.textContent = 'Verificando…';
+        node.state = null; button.disabled = true; setStatus(node,'Verificando…');
         try {
           const states = await request({entity_visibility_action:'read',entity_kind:node.dataset.entityVisibility,entity_ids:node.dataset.entityId});
           paint(node,states.find(state=>state.id===Number(node.dataset.entityId)));
-          status.textContent += ' · '+error.message;
-        } catch (readError) { paint(node,null); status.textContent = 'Estado no disponible. Recarga la página.'; }
-        status.dataset.error = 'true';
+          setStatus(node,status.textContent + ' · '+error.message,true);
+        } catch (readError) { paint(node,null); setStatus(node,'Estado no disponible. Recarga la página.',true); }
       }
     });
   }

@@ -1,9 +1,11 @@
 <!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Interruptores editoriales — fixture sintético</title>
+<link rel="stylesheet" href="../../assets/css/hg-admin.css">
 <link rel="stylesheet" href="../../assets/css/admin/entity-visibility.css">
 <style>body{background:#050150;color:#eee;font:16px sans-serif;padding:1rem}article{padding:.75rem;border-bottom:1px solid #888}a{color:#9cf}h1{font-size:1.2rem}</style>
+<body id="mainBody" class="route-admin">
 <h1>Visibilidad editorial — prueba de interfaz con backend simulado</h1>
 <script type="application/json" id="hgEntityVisibilityConfig">{"endpoint":"/fixture","csrf":"synthetic-only"}</script>
-<div id="controls"></div><pre id="result"></pre>
+<div class="adm-table-scroll adm-sticky-actions"><table class="table adm-wide-table"><thead><tr><th>ID</th><th>Nombre</th><th>Descripción</th><th class="hg-entity-visibility-cell" scope="col" title="Visibilidad pública">Vis.</th><th class="adm-th-actions">Acc.</th></tr></thead><tbody id="controls"></tbody></table></div><pre id="result"></pre>
 <script>
 'use strict';
 const kinds=['character','group','organization','chapter','season','chronicle','item','document','map_poi','timeline_event','character_relation'];
@@ -21,6 +23,10 @@ window.fetch=async function(url,options){
  }
  return {ok:true,json:async()=>({ok:true,data:[{...states[values.entity_kind]}]})};
 };
-for(const kind of kinds){const article=document.createElement('article');article.textContent=kind;const span=document.createElement('span');span.className='hg-entity-visibility';span.dataset.entityVisibility=kind;span.dataset.entityId='1';article.append(span);document.getElementById('controls').append(article);}
+for(const kind of kinds){
+ const row=document.createElement('tr');
+ row.innerHTML='<td>1</td><td>'+kind+'</td><td>Información de prueba</td><td class="hg-entity-visibility-cell"><span class="hg-entity-visibility" data-entity-visibility="'+kind+'" data-entity-id="1"></span></td><td class="adm-cell-actions"><div class="adm-actions-inline"><button class="btn adm-icon-btn" type="button" aria-label="Editar">✏</button><button class="btn adm-icon-btn" type="button" aria-label="Borrar">×</button></div></td>';
+ document.getElementById('controls').append(row);
+}
 </script><script src="../../assets/js/admin/entity-visibility.js"></script>
-</html>
+</body></html>

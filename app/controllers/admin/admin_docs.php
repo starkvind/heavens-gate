@@ -417,6 +417,7 @@ function ui_short(string $s, int $n=120): string {
         <?php foreach ($META['list_cols'] as $c): ?>
           <th width="<?= (int)($c['w'] ?? 120) ?>"><?= h($c['label']) ?></th>
         <?php endforeach; ?>
+        <?php if ($tab === 'docs'): ?><th class="hg-entity-visibility-cell" scope="col" title="Visibilidad pública" aria-label="Visibilidad pública">Vis.</th><?php endif; ?>
         <th class="adm-th-actions" title="Acciones">Acc.</th>
       </tr>
     </thead>
@@ -445,15 +446,15 @@ function ui_short(string $s, int $n=120): string {
               <?php endif; ?>
             </td>
           <?php endforeach; ?>
+          <?php if ($tab === 'docs'): ?><td class="hg-entity-visibility-cell"><?= hg_admin_entity_visibility_switch('document',(int)$r[$pk]) ?></td><?php endif; ?>
           <td class="adm-cell-actions"><div class="adm-actions-inline">
-            <?php if ($tab === 'docs') echo hg_admin_entity_visibility_switch('document', (int)$r[$pk]); ?>
             <button class="btn adm-icon-btn" type="button" data-edit="<?= (int)$r[$pk] ?>" aria-label="Editar" title="Editar">✏</button>
             <button class="btn btn-red adm-icon-btn" type="button" data-del="<?= (int)$r[$pk] ?>" aria-label="Borrar" title="Borrar">🗑</button>
             </div></td>
         </tr>
       <?php endforeach; ?>
       <?php if (empty($rows)): ?>
-        <tr><td colspan="<?= count($META['list_cols'])+1 ?>" class="adm-color-muted">(Sin resultados)</td></tr>
+        <tr><td colspan="<?= count($META['list_cols'])+1+($tab === 'docs' ? 1 : 0) ?>" class="adm-color-muted">(Sin resultados)</td></tr>
       <?php endif; ?>
     </tbody>
   </table></div>
@@ -877,7 +878,7 @@ function syncEditorsToTextarea(){
     if (!tbody) return;
     ROWMAP = rowMap || {};
     if (!rows || !rows.length) {
-      tbody.innerHTML = '<tr><td colspan="' + (META.list_cols.length + 1) + '" class="adm-color-muted">(Sin resultados)</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="' + (META.list_cols.length + 1 + (TAB === 'docs' ? 1 : 0)) + '" class="adm-color-muted">(Sin resultados)</td></tr>';
       if (pagerCur) pagerCur.textContent = 'Total 0 (vista AJAX)';
       return;
     }
@@ -904,8 +905,9 @@ function syncEditorsToTextarea(){
         html += '<td>' + escapeHtml(shortText(val, 140)) + '</td>';
       });
       var rid = (parseInt(r.id || 0, 10) || 0);
-      html += '<td>' + (window.HGEntityVisibility?.markup('document',rid) || '') + '<button class="btn adm-icon-btn" type="button" data-edit="' + rid + '" aria-label="Editar" title="Editar">✏</button> ';
-      html += '<button class="btn btn-red adm-icon-btn" type="button" data-del="' + rid + '" aria-label="Borrar" title="Borrar">🗑</button></td>';
+      if (TAB === 'docs') html += '<td class="hg-entity-visibility-cell">' + (window.HGEntityVisibility?.markup('document',rid) || '') + '</td>';
+      html += '<td class="adm-cell-actions"><div class="adm-actions-inline"><button class="btn adm-icon-btn" type="button" data-edit="' + rid + '" aria-label="Editar" title="Editar">✏</button> ';
+      html += '<button class="btn btn-red adm-icon-btn" type="button" data-del="' + rid + '" aria-label="Borrar" title="Borrar">🗑</button></div></td>';
       html += '</tr>';
     });
 
