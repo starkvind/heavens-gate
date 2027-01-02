@@ -284,6 +284,7 @@ admin_panel_open('Línea temporal', $actions);
             <th>Crónica</th>
             <th class="adm-col-text">Vínculos</th>
             <th>Estado</th>
+            <th class="hg-entity-visibility-cell" scope="col" title="Visibilidad pública" aria-label="Visibilidad pública">Vis.</th>
             <th class="adm-th-actions" title="Acciones">Acc.</th>
         </tr>
     </thead>
@@ -460,8 +461,8 @@ function renderTable(){
                 <span title="Realidades"> R:${Number(e.realities_count || 0)}</span>
             </td>
             <td>${Number(e.is_active || 0) === 1 ? 'Activo' : 'Inactivo'}</td>
+            <td class="hg-entity-visibility-cell">${window.HGEntityVisibility?.markup('timeline_event',e.id) || ''}</td>
             <td class="adm-cell-actions"><div class="adm-actions-inline">
-                ${window.HGEntityVisibility?.markup('timeline_event',e.id) || ''}
                 <button class="btn adm-icon-btn" type="button" onclick="openEventModal(${Number(e.id)})" aria-label="Editar" title="Editar">✏</button>
                 <button class="btn btn-red adm-icon-btn" type="button" onclick="deleteEvent(${Number(e.id)})" aria-label="Borrar" title="Borrar">🗑</button>
             </div></td>

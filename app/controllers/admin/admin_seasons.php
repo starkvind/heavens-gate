@@ -359,6 +359,7 @@ unset($row);
             <?php if ($hasPrettyId): ?><th class="adm-w-220">Pretty ID</th><?php endif; ?>
             <?php if ($hasImageUrl): ?><th class="adm-w-220">Imagen</th><?php endif; ?>
             <?php if ($hasDescription): ?><th>Descripción</th><?php endif; ?>
+            <th class="hg-entity-visibility-cell" scope="col" title="Visibilidad pública" aria-label="Visibilidad pública">Vis.</th>
             <th class="adm-w-160">Acciones</th>
         </tr>
     </thead>
@@ -379,16 +380,16 @@ unset($row);
             <?php if ($hasFinished): ?><td><?= !empty($r['finished']) ? 'Si' : 'No' ?></td><?php endif; ?>
             <?php if ($hasPrettyId): ?><td><?= h((string)($r['pretty_id'] ?? '')) ?></td><?php endif; ?>
             <?php if ($hasImageUrl): ?><td><?= h(short_text((string)($r['image_url'] ?? ''), 70)) ?></td><?php endif; ?>
-            <td><?= h(short_text(strip_tags((string)($r['description'] ?? '')), 20)) ?></td>
+            <?php if ($hasDescription): ?><td><?= h(short_text(strip_tags((string)($r['description'] ?? '')), 20)) ?></td><?php endif; ?>
+            <td class="hg-entity-visibility-cell"><?= hg_admin_entity_visibility_switch('season',(int)$r['id']) ?></td>
             <td>
-                <?= hg_admin_entity_visibility_switch('season',(int)$r['id']) ?>
                 <button class="btn" type="button" onclick="openSeasonModal(<?= (int)$r['id'] ?>)">Editar</button>
                 <button class="btn btn-red" type="button" onclick="openSeasonDeleteModal(<?= (int)$r['id'] ?>)">Borrar</button>
             </td>
         </tr>
     <?php endforeach; ?>
     <?php if (empty($rows)): ?>
-        <tr><td colspan="<?= 4 + ($hasSortOrder?1:0) + ($hasSeasonCol?1:0) + ($hasChronicleId?1:0) + ($hasFinished?1:0) + ($hasPrettyId?1:0) + ($hasImageUrl?1:0) + ($hasDescription?1:0) ?>" class="adm-color-muted">(Sin temporadas)</td></tr>
+        <tr><td colspan="<?= 5 + ($hasSortOrder?1:0) + ($hasSeasonCol?1:0) + ($hasChronicleId?1:0) + ($hasFinished?1:0) + ($hasPrettyId?1:0) + ($hasImageUrl?1:0) + ($hasDescription?1:0) ?>" class="adm-color-muted">(Sin temporadas)</td></tr>
     <?php endif; ?>
     </tbody>
 </table>

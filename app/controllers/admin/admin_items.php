@@ -441,6 +441,7 @@ if ($ajaxSaveDelete) {
 			<th class="adm-col-name">Nombre</th>
 			<th>Tipo</th>
 			<th>Origen</th>
+			<th class="hg-entity-visibility-cell" scope="col" title="Visibilidad pública" aria-label="Visibilidad pública">Vis.</th>
 			<th class="adm-th-actions" title="Acciones">Acc.</th>
 		</tr>
 	</thead>
@@ -456,15 +457,15 @@ if ($ajaxSaveDelete) {
 			<td><?= h($r['name']) ?></td>
 			<td><?= h(type_name($types, $r['item_type_id'] ?? 0)) ?></td>
 			<td><?= h(origin_name($origins, $r['bibliography_id'] ?? 0)) ?></td>
+			<td class="hg-entity-visibility-cell"><?= hg_admin_entity_visibility_switch('item',(int)$r['id']) ?></td>
 			<td class="adm-cell-actions"><div class="adm-actions-inline">
-                <?= hg_admin_entity_visibility_switch('item',(int)$r['id']) ?>
 				<button class="btn adm-icon-btn" type="button" data-edit="<?= (int)$r['id'] ?>" aria-label="Editar" title="Editar">✏</button>
 				<button class="btn btn-red adm-icon-btn" type="button" data-del="<?= (int)$r['id'] ?>" aria-label="Borrar" title="Borrar">🗑</button>
 				</div></td>
 		</tr>
 	<?php endforeach; ?>
 	<?php if (empty($rows)): ?>
-		<tr><td colspan="5" class="adm-color-muted">(Sin objetos)</td></tr>
+		<tr><td colspan="6" class="adm-color-muted">(Sin objetos)</td></tr>
 	<?php endif; ?>
 	</tbody>
 </table></div>
@@ -652,7 +653,7 @@ function renderRows(rows){
 	const tbody = document.getElementById('itemsTbody');
 	if (!tbody) return;
 	if (!rows || !rows.length) {
-		tbody.innerHTML = '<tr><td colspan="5" class="adm-color-muted">(Sin objetos)</td></tr>';
+		tbody.innerHTML = '<tr><td colspan="6" class="adm-color-muted">(Sin objetos)</td></tr>';
 		bindRows();
 		return;
 	}
@@ -667,8 +668,9 @@ function renderRows(rows){
 			+ '<td>' + esc(r.name || '') + '</td>'
 			+ '<td>' + esc(typeName) + '</td>'
 			+ '<td>' + esc(originName) + '</td>'
-			+ '<td>' + (window.HGEntityVisibility?.markup('item',id) || '') + '<button class="btn adm-icon-btn" type="button" data-edit="' + id + '" aria-label="Editar" title="Editar">✏</button> '
-			+ '<button class="btn btn-red adm-icon-btn" type="button" data-del="' + id + '" aria-label="Borrar" title="Borrar">🗑</button></td>'
+			+ '<td class="hg-entity-visibility-cell">' + (window.HGEntityVisibility?.markup('item',id) || '') + '</td>'
+			+ '<td class="adm-cell-actions"><div class="adm-actions-inline"><button class="btn adm-icon-btn" type="button" data-edit="' + id + '" aria-label="Editar" title="Editar">✏</button> '
+			+ '<button class="btn btn-red adm-icon-btn" type="button" data-del="' + id + '" aria-label="Borrar" title="Borrar">🗑</button></div></td>'
 			+ '</tr>';
 	});
 	tbody.innerHTML = html;

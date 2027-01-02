@@ -56,6 +56,9 @@ const delay=ms=>new Promise(r=>setTimeout(r,ms));
   }
   async function wait(expression){for(let i=0;i<100;i++){if(await evaluate(expression))return;await delay(50);}throw new Error('Missing: '+expression);}
   await wait('document.querySelectorAll("[role=switch]:not(:disabled)").length===11');
+  if(!await evaluate('Array.from(document.querySelectorAll("[role=switch]")).every(b=>b.textContent==="" && b.getAttribute("aria-label") && document.getElementById(b.getAttribute("aria-describedby")) && b.title)'))throw Error('Compact switch lost its accessible description');
+  if(!await evaluate('Array.from(document.querySelectorAll("tbody .hg-entity-visibility-cell")).every(c=>!c.querySelector("a") && c.nextElementSibling.querySelector(".hg-entity-visibility__history--compact"))'))throw Error('History must remain in the actions cell');
+  if(!await evaluate('document.querySelector(\'[data-entity-visibility="character_relation"]\').closest("tr").querySelector(".hg-entity-visibility__history").getAttribute("href")==="/talim?s=admin_relations&visibility_entity=1#relationVisibilityHistory"'))throw Error('Relation history link changed');
   const cases=[];
   for(const kind of ['character','group','organization','chapter','season','chronicle','item','document','map_poi','timeline_event','character_relation']){
    const node='document.querySelector(\'[data-entity-visibility="'+kind+'"]\')';
@@ -68,9 +71,11 @@ const delay=ms=>new Promise(r=>setTimeout(r,ms));
   }
   if(!await evaluate('document.querySelector(\'[data-entity-visibility="chapter"]\').textContent.includes("Oculta por temporada")'))throw Error('Inherited state lost');
   if(!await evaluate('document.querySelector(\'[data-entity-visibility="season"]\').textContent.includes("Oculta por crónica")'))throw Error('Chronicle inherited state lost');
+  if(!await evaluate('document.querySelector(\'[data-entity-visibility="chapter"] button\').dataset.inheritedHidden==="true" && document.querySelector(\'[data-entity-visibility="chapter"] button\').title.includes("Oculta por temporada")'))throw Error('Inherited hidden state must remain apparent');
   await evaluate('window.rejectNextWrite=true;document.querySelector(\'[data-entity-visibility="character"] button\').click()');
   await wait('document.querySelector(\'[data-entity-visibility="character"] [role=status]\').dataset.error==="true"');
   if(!await evaluate('document.querySelector(\'[data-entity-visibility="character"]\').state.editorial_public'))throw Error('Failed write falsely changed state');
+  if(!await evaluate('document.querySelector(\'[data-entity-visibility="character"] button\').dataset.error==="true" && document.querySelector(\'[data-entity-visibility="character"] button\').title.includes("Fallo sintético")'))throw Error('Write error not shown in compact control');
   await evaluate('window.loseNextResponseAfterWrite=true;document.querySelector(\'[data-entity-visibility="character"] button\').click()');
   await wait('document.querySelector(\'[data-entity-visibility="character"]\').state?.editorial_public===false');
   await evaluate('document.querySelector(\'[data-entity-visibility="character"] button\').click()');
@@ -82,9 +87,11 @@ const delay=ms=>new Promise(r=>setTimeout(r,ms));
   await wait('document.querySelector(\'[data-entity-visibility="group"]\').state.editorial_public===true');
   for(const width of [1280,390]){
    await send('Emulation.setDeviceMetricsOverride',{width,height:900,deviceScaleFactor:1,mobile:width<500},sessionId);
-   if(!await evaluate('Array.from(document.querySelectorAll("[role=switch]")).every(b=>b.getBoundingClientRect().height>=36)'))throw Error('Unusable switch target');
+   if(!await evaluate('Array.from(document.querySelectorAll("[role=switch]")).every(b=>b.getBoundingClientRect().height>=36 && b.getBoundingClientRect().width>=36)'))throw Error('Unusable switch target');
+   if(!await evaluate('Array.from(document.querySelectorAll(".hg-entity-visibility-cell")).every(c=>c.getBoundingClientRect().width<=40)'))throw Error('Visibility column exceeds switch width');
+   if(!await evaluate('document.querySelectorAll(".hg-entity-visibility__history--compact").length===11'))throw Error('Duplicate or missing history actions');
   }
-  console.log(JSON.stringify({ok:true,cases,inheritance:true,writeFailure:true,lostResponseReconciled:true,dynamicRows:true,widths:[1280,390]}));
+  console.log(JSON.stringify({ok:true,cases,inheritance:true,writeFailure:true,lostResponseReconciled:true,dynamicRows:true,compactColumns:true,widths:[1280,390]}));
   ok=true;
  }catch(error){console.error(error.message);process.exitCode=1;}
  finally{

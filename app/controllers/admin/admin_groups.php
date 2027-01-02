@@ -64,15 +64,15 @@ function render_clans_table($link){
   $rows = $result['rows'];
 
   echo "<table class='table' id='clansTable'>
-          <thead><tr><th>ID</th><th>Organización</th><th>Manadas activas</th><th></th></tr></thead>
+          <thead><tr><th>ID</th><th>Organización</th><th>Manadas activas</th><th class='hg-entity-visibility-cell' scope='col' title='Visibilidad pública' aria-label='Visibilidad pública'>Vis.</th><th></th></tr></thead>
           <tbody>";
   foreach($rows as $r){
     echo "<tr class='row'>
             <td>".e($r['id'])."</td>
             <td><strong>".e($r['name'])."</strong></td>
             <td>".e((int)$r['groups_active'])."</td>
+            <td class='hg-entity-visibility-cell'>".hg_admin_entity_visibility_switch('organization',(int)$r['id'])."</td>
             <td>
-              ".hg_admin_entity_visibility_switch('organization',(int)$r['id'])."
               <button class='btn btn-edit-clan' data-id='".e($r['id'])."'>Gestionar</button>
             </td>
           </tr>";
@@ -86,7 +86,7 @@ function render_groups_table($link){
   $rows = $result['rows'];
 
   echo "<table class='table' id='groupsTable'>
-          <thead><tr><th>ID</th><th>Manada</th><th>Estado</th><th>Organización activa</th><th></th></tr></thead>
+          <thead><tr><th>ID</th><th>Manada</th><th>Estado</th><th>Organización activa</th><th class='hg-entity-visibility-cell' scope='col' title='Visibilidad pública' aria-label='Visibilidad pública'>Vis.</th><th></th></tr></thead>
           <tbody>";
   foreach($rows as $r){
     $isActive = (int)$r['activa']===1;
@@ -96,8 +96,8 @@ function render_groups_table($link){
             <td><strong>".e($r['name'])."</strong></td>
             <td>".ag_status_badge($isActive ? 'Activa' : 'Inactiva', $isActive)."</td>
             <td>".($organizationName !== '' ? e($organizationName) : "<span class='small'>Sin organización activa</span>")."</td>
+            <td class='hg-entity-visibility-cell'>".hg_admin_entity_visibility_switch('group',(int)$r['id'])."</td>
             <td>
-              ".hg_admin_entity_visibility_switch('group',(int)$r['id'])."
               <button class='btn btn-edit-group' data-id='".e($r['id'])."'>Gestionar</button>
             </td>
           </tr>";
