@@ -5,15 +5,27 @@
 <body id="mainBody" class="route-admin">
 <h1>Visibilidad editorial — prueba de interfaz con backend simulado</h1>
 <script type="application/json" id="hgEntityVisibilityConfig">{"endpoint":"/fixture","csrf":"synthetic-only"}</script>
+<a class="btn" id="recentHistory" href="/talim?s=admin_spoilers&amp;kind=character&amp;visibility_entity=0" data-entity-visibility-history="character" data-entity-id="0" aria-haspopup="dialog">Historial reciente</a>
 <div class="adm-table-scroll adm-sticky-actions"><table class="table adm-wide-table"><thead><tr><th>ID</th><th>Nombre</th><th>Descripción</th><th class="hg-entity-visibility-cell" scope="col" title="Visibilidad pública">Vis.</th><th class="adm-th-actions">Acc.</th></tr></thead><tbody id="controls"></tbody></table></div><pre id="result"></pre>
 <script>
 'use strict';
 const kinds=['character','group','organization','chapter','season','chronicle','item','document','map_poi','timeline_event','character_relation'];
 const states=Object.fromEntries(kinds.map(kind=>[kind,{id:1,editorial_public:true,effective_public:!['chapter','season'].includes(kind),inherited_hidden:['chapter','season'].includes(kind),inherited_from:kind==='season'?'chronicle':kind==='chapter'?'season':''}]));
-window.syntheticRequests=[];window.rejectNextWrite=false;window.loseNextResponseAfterWrite=false;
+window.initialHref=location.href;window.syntheticRequests=[];window.rejectNextWrite=false;window.loseNextResponseAfterWrite=false;
+window.rejectNextHistory=false;window.emptyNextHistory=false;window.longNextHistory=false;window.slowNextHistory=false;
 window.fetch=async function(url,options){
  const values=Object.fromEntries(new URLSearchParams(options.body));window.syntheticRequests.push(values);
  if(options.method!=='POST'||options.cache!=='no-store'||values.csrf!=='synthetic-only')throw Error('Unsafe request');
+ if(values.entity_visibility_action==='history'){
+  const slow=window.slowNextHistory;window.slowNextHistory=false;
+  await new Promise(resolve=>setTimeout(resolve,slow?250:30));
+  if(window.rejectNextHistory){window.rejectNextHistory=false;return {ok:false,json:async()=>({ok:false,message:'Historial no disponible'})};}
+  if(window.emptyNextHistory){window.emptyNextHistory=false;return {ok:true,json:async()=>({ok:true,data:[]})};}
+  const event={entity_id:Number(values.entity_id)||1,label:values.entity_kind+' <img src=x onerror=alert(1)>',action:'publish',actor:'Synthetic admin',changed_at:'2004-01-02 12:00:00'};
+  const data=window.longNextHistory?Array.from({length:100},()=>({...event})):values.entity_id==='0'?[event,{...event,entity_id:2,action:'hide'}]:[event];
+  window.longNextHistory=false;
+  return {ok:true,json:async()=>({ok:true,data})};
+ }
  await new Promise(resolve=>setTimeout(resolve,30));
  if(values.entity_visibility_action==='set'){
   if(window.rejectNextWrite){window.rejectNextWrite=false;return {ok:false,json:async()=>({ok:false,message:'Fallo sintético de almacenamiento'})};}
@@ -28,5 +40,9 @@ for(const kind of kinds){
  row.innerHTML='<td>1</td><td>'+kind+'</td><td>Información de prueba</td><td class="hg-entity-visibility-cell"><span class="hg-entity-visibility" data-entity-visibility="'+kind+'" data-entity-id="1"></span></td><td class="adm-cell-actions"><div class="adm-actions-inline"><button class="btn adm-icon-btn" type="button" aria-label="Editar">✏</button><button class="btn adm-icon-btn" type="button" aria-label="Borrar">×</button></div></td>';
  document.getElementById('controls').append(row);
 }
+if(new URLSearchParams(location.search).has('legacy')){
+ const fallback=document.createElement('details');fallback.open=true;fallback.dataset.entityVisibilityHistoryFallback='character_relation';fallback.dataset.entityId='1';fallback.textContent='Historial anterior';document.body.append(fallback);
+}
+const spacer=document.createElement('div');spacer.style.height='800px';document.body.append(spacer);
 </script><script src="../../assets/js/admin/entity-visibility.js"></script>
 </body></html>

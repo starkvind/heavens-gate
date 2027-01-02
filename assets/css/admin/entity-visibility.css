@@ -25,3 +25,27 @@ table th.hg-entity-visibility-cell,table td.hg-entity-visibility-cell,
 .hg-entity-visibility-cell .hg-entity-visibility__status{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .hg-entity-visibility__history--compact{display:inline-flex;vertical-align:middle;align-items:center;justify-content:center;width:24px;height:32px;font-size:18px;line-height:1;text-decoration:none}
 .hg-entity-visibility__history--compact:focus-visible{outline:2px solid #78b9ff;outline-offset:-2px}
+
+/* Native modal: centered in the viewport, above sticky table columns and other Admin content. */
+html:has(.hg-entity-visibility-history-modal[open]){overflow:hidden}
+dialog.hg-entity-visibility-history-modal{
+  position:fixed;inset:0;margin:auto;box-sizing:border-box;width:min(680px, calc(100% - 32px));max-width:calc(100% - 32px);
+  max-height:calc(100% - 32px);max-height:calc(100dvh - 32px);padding:0;overflow:hidden;
+  color:var(--adm-text,#e6e9ef);background:var(--adm-panel-bg,#05014e);border:1px solid var(--adm-border-soft,#41659a);
+  border-radius:12px;box-shadow:0 12px 48px rgba(0,0,0,.65);font:14px/1.45 Verdana,Arial,sans-serif
+}
+dialog.hg-entity-visibility-history-modal[open]{display:flex;flex-direction:column}
+dialog.hg-entity-visibility-history-modal::backdrop{background:rgba(0,0,15,.72)}
+.hg-entity-visibility-history-modal__header{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:16px;border-bottom:1px solid var(--adm-border,#1b4aa0);background:var(--adm-panel-head,#050b36)}
+.hg-entity-visibility-history-modal__header>div{min-width:0;overflow-wrap:anywhere}
+.hg-entity-visibility-history-modal__header h2{margin:0;color:var(--adm-accent,#9fe7ff);font-size:18px;line-height:1.3}
+.hg-entity-visibility-history-modal__header p{margin:6px 0 0;color:inherit;font-size:13px}
+.hg-entity-visibility-history-modal__close{flex:none;min-height:40px;padding:6px 10px;border:1px solid var(--adm-border-soft,#41659a);border-radius:7px;background:#0d3a7a;color:#fff;cursor:pointer;font:inherit;white-space:nowrap}
+.hg-entity-visibility-history-modal__close:focus-visible{outline:2px solid #78b9ff;outline-offset:2px}
+.hg-entity-visibility-history-modal__body{min-height:0;overflow:auto;overscroll-behavior:contain;padding:16px}
+.hg-entity-visibility-history-modal__status{margin:0 0 12px;overflow-wrap:anywhere}
+.hg-entity-visibility-history-modal__status[data-error="true"]{color:#ffb5b5}
+.hg-entity-visibility-history-modal__entries table{border-collapse:collapse;width:100%;font-size:12px}
+.hg-entity-visibility-history-modal__entries th,.hg-entity-visibility-history-modal__entries td{border-bottom:1px solid var(--adm-border,#1b4aa0);padding:8px 6px;text-align:left;vertical-align:top;overflow-wrap:anywhere;white-space:normal}
+.hg-entity-visibility-history-modal__entries th{color:var(--adm-accent,#9fe7ff)}
+[data-entity-visibility-history-fallback][hidden]{display:none}
