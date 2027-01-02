@@ -18,7 +18,8 @@ table th.hg-entity-visibility-cell,table td.hg-entity-visibility-cell,
 #mainBody.route-admin table.table td.hg-entity-visibility-cell,
 #mainBody.route-admin table.adm-wide-table th.hg-entity-visibility-cell,
 #mainBody.route-admin table.adm-wide-table td.hg-entity-visibility-cell{
-  box-sizing:content-box;width:36px;min-width:36px;max-width:36px;padding:0 !important;text-align:center !important;vertical-align:middle !important;white-space:nowrap
+  --adm-table-cell-padding:0;--adm-table-header-align:center;
+  box-sizing:content-box;width:36px;min-width:36px;max-width:36px;padding:0;text-align:center;vertical-align:middle;white-space:nowrap
 }
 .hg-entity-visibility-cell .hg-entity-visibility{position:relative;display:inline-flex;width:36px;margin:0;gap:0;vertical-align:middle}
 .hg-entity-visibility-cell .hg-entity-visibility__status{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
